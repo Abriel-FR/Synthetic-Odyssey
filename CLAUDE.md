@@ -19,3 +19,7 @@ Cette règle est la demande permanente de Jérémie d'utiliser ces deux sous-age
 - **Regrouper** les questions proches dans une seule mission, et n'envoyer qu'un agent à la fois sur une question.
 - **Ne pas refaire leur travail.** Le Chef ouvre seulement les passages cités dont dépend une décision.
 - Si le Commis ne suffit pas, passer au Sous-chef ; si le Sous-chef ne suffit pas, le Chef reprend la question.
+
+## Roadmap
+
+`ROADMAP.md` contient les sprints et le backlog. Le lire avant de commencer un travail sur le jeu, et le mettre à jour dans la même pull request que ce travail.

@@ -1,0 +1,121 @@
+# Roadmap
+
+Un sprint = une version que Jérémie peut lancer et essayer. Son retour ajuste la suite.
+
+**Où on en est :** conception terminée, sprint 1 en attente du feu vert de Jérémie.
+
+## Vue d'ensemble
+
+| Sprint | À la fin, tu peux… | État |
+| --- | --- | --- |
+| 0. Conception | lire toutes les règles du jeu | ✅ Terminé |
+| 1. Il marche | voir le pet marcher sur ta barre des tâches et tes fenêtres | ⏭️ Prochain |
+| 2. Il s'installe | le laisser tourner toute la journée sans qu'il gêne | À faire |
+| 3. Premier combat | le voir battre un glitch et l'aider d'un clic | À faire |
+| 4. Il progresse | le retrouver plus fort chaque jour | À faire |
+| 5. Butin | l'équiper et voir son armure changer | À faire |
+| 6. Variété | voir plusieurs styles de combat, armes et sets | À faire |
+| 7. Décors | attraper un objet et le lancer sur un ennemi | À faire |
+| 8. Événements | l'aider à atteindre une zone avec tes fenêtres | À faire |
+| 9. Marchand et raretés | acheter, vendre et chasser les objets uniques | À faire |
+| 10. Assistant | recevoir tes notifications Windows par le pet | À faire |
+
+Le jeu devient jouable au sprint 3 et son contenu de départ est complet au sprint 9.
+
+## Détail des sprints
+
+Seul le prochain sprint est vraiment détaillé. Les autres sont précisés au moment de les commencer.
+
+### Sprint 1 : Il marche
+
+- [ ] Pet dessiné en vectoriel, silhouette ramassée, avec visière
+- [ ] Animations : repos, marche, chute
+- [ ] Marche sur la barre des tâches
+- [ ] Marche sur le sommet des fenêtres, sans jamais entrer dedans
+- [ ] Chute sans dégâts si la fenêtre disparaît
+- [ ] Les clics passent à travers, sauf sur le pet
+- [ ] Mesure de la RAM, du CPU et du GPU sur le PC de Jérémie
+
+**À décider à la fin :** garder WPF, ou passer l'affichage en Direct2D si la consommation déçoit.
+Repères proposés : moins de 100 Mo de RAM, moins de 2 % d'un cœur au repos.
+
+### Sprint 2 : Il s'installe
+
+- [ ] Pause automatique en plein écran
+- [ ] Il se tient quand la fenêtre bouge lentement
+- [ ] Expressions de la visière et bulles d'emotes
+- [ ] Premier lancement : nom du pet, écran, sons, démarrage avec Windows
+- [ ] Icône près de l'horloge : pause et réglages
+- [ ] Sauvegarde
+
+### Sprint 3 : Premier combat
+
+- [ ] Premier glitch, qui apparaît toutes les 1 à 3 minutes
+- [ ] Lame et coup rapide, combat de 5 à 15 secondes
+- [ ] Clic sur l'ennemi = un coup du pet, avec effet d'impact
+- [ ] Défaite sans perte, redémarrage plus rapide si on l'aide
+
+### Sprint 4 : Il progresse
+
+- [ ] Niveaux et 5 stats : PV, attaque, défense, vitesse, chance
+- [ ] Page de stats en cliquant sur le pet
+- [ ] Ennemis plus dangereux avec les niveaux
+- [ ] Petite progression quand le PC est éteint
+
+### Sprint 5 : Butin
+
+- [ ] Fouille de trésors
+- [ ] 5 emplacements : arme, casque, torse, jambes, module
+- [ ] Raretés Commun à Légendaire
+- [ ] Set de récupération, visible sur le pet, et bonus de set complet
+- [ ] Inventaire de 20 places, équipement automatique, verrouillage
+- [ ] Recyclage en ferraille et noyaux, amélioration de l'équipement
+
+### Sprint 6 : Variété
+
+- [ ] Coup chargé, esquive avec contre, attaque spéciale par arme
+- [ ] Canon et poings
+- [ ] Sets militaire et prototype avancé
+- [ ] Nouveaux glitchs avec leurs propres attaques
+
+### Sprint 7 : Décors
+
+- [ ] Petits objets destructibles, qui donnent de la ferraille
+- [ ] Objets à attraper et à lancer : environ 3 coups du pet, et l'ennemi est étourdi
+- [ ] Décors qui changent par paliers de niveau
+
+### Sprint 8 : Événements
+
+- [ ] Déclenchement toutes les 20 à 40 minutes, sans perte si ignoré
+- [ ] Escalier de fenêtres
+- [ ] Vague d'ennemis
+- [ ] Pet coincé
+- [ ] Coffre à rythme
+- [ ] Glitch voleur
+
+### Sprint 9 : Marchand et raretés
+
+- [ ] Crédits et marchand ambulant
+- [ ] 3 objets uniques, un par type d'arme
+- [ ] Capacités à débloquer avec les noyaux, dont la marche sous les fenêtres
+- [ ] Équilibrage : premier set en 2 à 3 jours, tout le contenu en 3 à 4 semaines
+
+### Sprint 10 : Assistant
+
+- [ ] Lecture des notifications Windows (demande une application signée)
+- [ ] Annonce des mails, rendez-vous et messages système
+- [ ] Réactions du pet selon la notification
+
+## Backlog
+
+Idées et demandes pas encore placées dans un sprint. On ajoute ici, on trie entre deux sprints.
+
+- Nouveaux sets d'équipement après les 3 premiers
+- Sons du jeu (coupés par défaut)
+- Diffusion publique éventuelle
+
+## Mise à jour
+
+- **Nouvelle idée :** une ligne dans le backlog.
+- **Pendant un sprint :** cocher ce qui est livré.
+- **Fin de sprint :** Jérémie essaie, on note ses retours, on met à jour « Où on en est » et on détaille le sprint suivant.
