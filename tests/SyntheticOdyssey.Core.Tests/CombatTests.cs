@@ -52,13 +52,13 @@ public class CombatTests
     }
 
     [Fact]
-    public void Glitches_come_every_one_to_three_minutes()
+    public void Glitches_come_40_to_60_seconds_after_the_last_fight()
     {
         var game = new Game(new CombatTuning());
         for (int i = 0; i < 30; i++)
         {
             double wait = game.RunUntil(() => game.Combat.Fighting);
-            if (i > 0) Assert.InRange(wait, 59, 200); // it may be in the air when the time comes
+            if (i > 0) Assert.InRange(wait, 39, 70); // it may be in the air when the time comes
             game.RunUntil(() => !game.Combat.Fighting);
             if (!game.Pet.Powered) game.RunUntil(() => game.Pet.Powered);
         }
@@ -199,7 +199,7 @@ public class CombatTests
     }
 
     [Theory]
-    [InlineData(0, 10)] [InlineData(1, 12)]
+    [InlineData(0, 6)] [InlineData(1, 8)]
     public void Every_glitch_beaten_gives_experience(double pairChance, int xp)
     {
         var game = new Game(Quick with { PairChance = pairChance, MaxPairChance = 1 }, health: 1000);

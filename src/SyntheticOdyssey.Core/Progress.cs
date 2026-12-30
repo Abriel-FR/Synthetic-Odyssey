@@ -20,8 +20,8 @@ public sealed record ProgressTuning
     public double XpGrowth { get; init; } = 1.35;
 
     /// <summary>Experience for a glitch that came alone, and for each one of a pair.</summary>
-    public int GlitchXp { get; init; } = 10;
-    public int PairXp { get; init; } = 6;
+    public int GlitchXp { get; init; } = 6;
+    public int PairXp { get; init; } = 4;
 
     /// <summary>Time without the pet: about a quarter of what it earns when it is there, and no more than MaxAway.</summary>
     public double AwayXpPerHour { get; init; } = 60;
