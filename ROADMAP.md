@@ -13,14 +13,15 @@ Un sprint = une version que Jérémie peut lancer et essayer. Son retour ajuste 
 | 2. Il s'installe | le laisser tourner toute la journée sans qu'il gêne | À faire |
 | 3. Premier combat | le voir battre un glitch et l'aider d'un clic | À faire |
 | 4. Il progresse | le retrouver plus fort chaque jour | À faire |
-| 5. Butin | l'équiper et voir son armure changer | À faire |
-| 6. Variété | voir plusieurs styles de combat, armes et sets | À faire |
-| 7. Décors | attraper un objet et le lancer sur un ennemi | À faire |
-| 8. Événements | l'aider à atteindre une zone avec tes fenêtres | À faire |
-| 9. Marchand et raretés | acheter, vendre et chasser les objets uniques | À faire |
-| 10. Assistant | recevoir tes notifications Windows par le pet | À faire |
+| 5. Direction artistique | découvrir le vrai look du pet et des glitchs | À faire |
+| 6. Butin | l'équiper et voir son armure changer | À faire |
+| 7. Variété | voir plusieurs styles de combat, armes et sets | À faire |
+| 8. Décors | attraper un objet et le lancer sur un ennemi | À faire |
+| 9. Événements | l'aider à atteindre une zone avec tes fenêtres | À faire |
+| 10. Marchand et raretés | acheter, vendre et chasser les objets uniques | À faire |
+| 11. Assistant | recevoir tes notifications Windows par le pet | À faire |
 
-Le jeu devient jouable au sprint 3 et son contenu de départ est complet au sprint 9.
+Le jeu devient jouable au sprint 3 et son contenu de départ est complet au sprint 10.
 
 ## Détail des sprints
 
@@ -28,7 +29,7 @@ Seul le sprint en cours est vraiment détaillé. Les autres sont précisés au m
 
 ### Sprint 1 : Il marche
 
-- [ ] Pet dessiné en vectoriel, silhouette ramassée, avec visière
+- [ ] Pet en version simple : silhouette ramassée et visière, sans détails (le vrai dessin vient au sprint 5)
 - [ ] Animations : repos, marche, chute
 - [ ] Marche sur la barre des tâches
 - [ ] Marche sur le sommet des fenêtres, sans jamais entrer dedans
@@ -62,7 +63,16 @@ Repères proposés : moins de 100 Mo de RAM, moins de 2 % d'un cœur au repos.
 - [ ] Ennemis plus dangereux avec les niveaux
 - [ ] Petite progression quand le PC est éteint
 
-### Sprint 5 : Butin
+### Sprint 5 : Direction artistique
+
+Placé avant le butin, car l'équipement visible dépend du style final.
+
+- [ ] Dessin définitif du pet : armure, visière, couleur lumineuse
+- [ ] Animations retravaillées
+- [ ] Style des glitchs et des effets de combat
+- [ ] Règles de dessin pour les équipements, les décors et les fenêtres du jeu
+
+### Sprint 6 : Butin
 
 - [ ] Fouille de trésors
 - [ ] 5 emplacements : arme, casque, torse, jambes, module
@@ -71,20 +81,20 @@ Repères proposés : moins de 100 Mo de RAM, moins de 2 % d'un cœur au repos.
 - [ ] Inventaire de 20 places, équipement automatique, verrouillage
 - [ ] Recyclage en ferraille et noyaux, amélioration de l'équipement
 
-### Sprint 6 : Variété
+### Sprint 7 : Variété
 
 - [ ] Coup chargé, esquive avec contre, attaque spéciale par arme
 - [ ] Canon et poings
 - [ ] Sets militaire et prototype avancé
 - [ ] Nouveaux glitchs avec leurs propres attaques
 
-### Sprint 7 : Décors
+### Sprint 8 : Décors
 
 - [ ] Petits objets destructibles, qui donnent de la ferraille
 - [ ] Objets à attraper et à lancer : environ 3 coups du pet, et l'ennemi est étourdi
 - [ ] Décors qui changent par paliers de niveau
 
-### Sprint 8 : Événements
+### Sprint 9 : Événements
 
 - [ ] Déclenchement toutes les 20 à 40 minutes, sans perte si ignoré
 - [ ] Escalier de fenêtres
@@ -93,14 +103,14 @@ Repères proposés : moins de 100 Mo de RAM, moins de 2 % d'un cœur au repos.
 - [ ] Coffre à rythme
 - [ ] Glitch voleur
 
-### Sprint 9 : Marchand et raretés
+### Sprint 10 : Marchand et raretés
 
 - [ ] Crédits et marchand ambulant
 - [ ] 3 objets uniques, un par type d'arme
 - [ ] Capacités à débloquer avec les noyaux, dont la marche sous les fenêtres
 - [ ] Équilibrage : premier set en 2 à 3 jours, tout le contenu en 3 à 4 semaines
 
-### Sprint 10 : Assistant
+### Sprint 11 : Assistant
 
 - [ ] Lecture des notifications Windows (demande une application signée)
 - [ ] Annonce des mails, rendez-vous et messages système
