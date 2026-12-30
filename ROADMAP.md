@@ -2,7 +2,7 @@
 
 Un sprint = une version que Jérémie peut lancer et essayer. Son retour ajuste la suite.
 
-**Où on en est :** conception terminée, sprints 1 et 2 terminés et validés par Jérémie. Sprint 3 livré, à essayer par Jérémie.
+**Où on en est :** conception terminée, sprints 1 à 3 terminés et validés par Jérémie. Prochain : sprint 4.
 
 ## Vue d'ensemble
 
@@ -11,9 +11,9 @@ Un sprint = une version que Jérémie peut lancer et essayer. Son retour ajuste 
 | 0. Conception | lire toutes les règles du jeu | ✅ Terminé |
 | 1. Il marche | voir le pet marcher sur ta barre des tâches et tes fenêtres | ✅ Terminé |
 | 2. Il s'installe | le laisser tourner toute la journée sans qu'il gêne | ✅ Terminé |
-| 3. Premier combat | le voir battre un glitch et l'aider d'un clic | 🧪 À essayer |
-| 4. Il progresse | le retrouver plus fort chaque jour | À faire |
-| 5. Direction artistique | découvrir le vrai look du pet et des glitchs | À faire |
+| 3. Premier combat | le voir battre un glitch et l'aider d'un clic | ✅ Terminé |
+| 4. Il progresse | le retrouver plus fort chaque jour | ⏭️ Prochain |
+| 5. Direction artistique | découvrir le vrai look du jeu : pet, ennemis, équipement et menu | À faire |
 | 6. Butin | l'équiper et voir son armure changer | À faire |
 | 7. Variété | voir plusieurs styles de combat, armes et sets | À faire |
 | 8. Décors | attraper un objet et le lancer sur un ennemi | À faire |
@@ -95,6 +95,8 @@ Ajouté : un clic sur le pet lui fait plaisir (un cœur), en attendant la page d
 
 La RAM ne monte pas de combat en combat (vérifié pendant une minute de combats sans arrêt).
 
+**Retour de Jérémie :** le glitch est un peu fort, le pet perd souvent. L'équilibrage est prévu au sprint 10.
+
 Pour voir des combats sans attendre : option `--fight`, et `--lose` pour voir une défaite (voir le README).
 
 ### Sprint 4 : Il progresse
@@ -109,10 +111,12 @@ Pour voir des combats sans attendre : option `--fight`, et `--lose` pour voir un
 
 Placé avant le butin, car l'équipement visible dépend du style final.
 
-- [ ] Dessin définitif du pet : armure, visière, couleur lumineuse
-- [ ] Animations retravaillées
-- [ ] Style des glitchs et des effets de combat
-- [ ] Règles de dessin pour les équipements, les décors et les fenêtres du jeu
+- [ ] Personnage : dessin définitif, visière, couleur lumineuse, animations retravaillées
+- [ ] Ennemis : style des glitchs et des effets de combat
+- [ ] Armes
+- [ ] Armures
+- [ ] Menu et inventaire : le menu peut être intégré à l'inventaire
+- [ ] Règles de dessin pour les décors
 
 ### Sprint 6 : Butin
 
@@ -151,6 +155,7 @@ Placé avant le butin, car l'équipement visible dépend du style final.
 - [ ] 3 objets uniques, un par type d'arme
 - [ ] Capacités à débloquer avec les noyaux, dont la marche sous les fenêtres
 - [ ] Équilibrage : premier set en 2 à 3 jours, tout le contenu en 3 à 4 semaines
+- [ ] Équilibrage des combats : comprendre pourquoi Jérémie voit le pet perdre souvent, alors que les simulations du sprint 3 donnaient 80 à 93 % de victoires
 
 ### Sprint 11 : Assistant
 
