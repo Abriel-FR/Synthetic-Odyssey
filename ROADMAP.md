@@ -2,7 +2,7 @@
 
 Un sprint = une version que Jérémie peut lancer et essayer. Son retour ajuste la suite.
 
-**Où on en est :** conception terminée, sprints 1 et 2 terminés et validés par Jérémie. Sprint 3 en cours.
+**Où on en est :** conception terminée, sprints 1 et 2 terminés et validés par Jérémie. Sprint 3 livré, à essayer par Jérémie.
 
 ## Vue d'ensemble
 
@@ -11,7 +11,7 @@ Un sprint = une version que Jérémie peut lancer et essayer. Son retour ajuste 
 | 0. Conception | lire toutes les règles du jeu | ✅ Terminé |
 | 1. Il marche | voir le pet marcher sur ta barre des tâches et tes fenêtres | ✅ Terminé |
 | 2. Il s'installe | le laisser tourner toute la journée sans qu'il gêne | ✅ Terminé |
-| 3. Premier combat | le voir battre un glitch et l'aider d'un clic | 🔧 En cours |
+| 3. Premier combat | le voir battre un glitch et l'aider d'un clic | 🧪 À essayer |
 | 4. Il progresse | le retrouver plus fort chaque jour | À faire |
 | 5. Direction artistique | découvrir le vrai look du pet et des glitchs | À faire |
 | 6. Butin | l'équiper et voir son armure changer | À faire |
@@ -77,10 +77,25 @@ Ajouté : un clic sur le pet lui fait plaisir (un cœur), en attendant la page d
 
 ### Sprint 3 : Premier combat
 
-- [ ] Premier glitch, qui apparaît toutes les 1 à 3 minutes
-- [ ] Lame et coup rapide, combat de 5 à 15 secondes
-- [ ] Clic sur l'ennemi = un coup du pet, avec effet d'impact
-- [ ] Défaite sans perte, redémarrage plus rapide si on l'aide
+- [x] Premier glitch, qui apparaît toutes les 1 à 3 minutes, parfois par deux
+- [x] Lame et coup rapide, combat de 5 à 15 secondes
+- [x] Clic sur l'ennemi = un coup du pet, avec effet d'impact
+- [x] Défaite sans perte, redémarrage plus rapide si on l'aide
+
+**Règles choisies :** sans aide, le pet gagne entre 80 et 93 % de ses combats, en 8 secondes environ. Après 15 secondes, les glitchs s'en vont. Après une défaite, chaque clic sur le pet fait gagner 15 secondes sur les 2 à 3 minutes d'attente, et la barre de sa visière montre où il en est. Tous ces nombres sont dans `CombatTuning.cs`.
+
+**Résultat mesuré** (même PC, `tools/measure.ps1`, 24 secondes, les quatre en même temps) :
+
+| Action | RAM privée | CPU (% d'un cœur) | GPU |
+| --- | --- | --- | --- |
+| Repos | 23 Mo | 1,2 % | 0 % |
+| Marche | 26 Mo | 2,6 % | 0 % |
+| Combats sans arrêt | 23 à 32 Mo | 3,7 % | 0 % |
+| Pause | 15 Mo | 0 % | 0 % |
+
+La RAM ne monte pas de combat en combat (vérifié pendant une minute de combats sans arrêt).
+
+Pour voir des combats sans attendre : option `--fight`, et `--lose` pour voir une défaite (voir le README).
 
 ### Sprint 4 : Il progresse
 
