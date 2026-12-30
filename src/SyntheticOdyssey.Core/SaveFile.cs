@@ -62,8 +62,12 @@ public sealed class SaveFile(string folder)
     {
         if (!File.Exists(FilePath)) return null;
         if (Read(FilePath) is { } data) return data;
-        File.Move(FilePath, Path.Combine(folder, "save.broken.json"), overwrite: true);
-        return File.Exists(BackupPath) ? Read(BackupPath) : null;
+        File.Copy(FilePath, Path.Combine(folder, "save.broken.json"), overwrite: true);
+        var backup = File.Exists(BackupPath) ? Read(BackupPath) : null;
+        // At once: without a save, a game that stops before its next one would start again from level 1.
+        if (backup is null) File.Delete(FilePath);
+        else File.Move(WriteDraft(backup), FilePath, overwrite: true);
+        return backup;
     }
 
     private static SaveData? Read(string path)
@@ -79,14 +83,18 @@ public sealed class SaveFile(string folder)
     public void Write(SaveData data)
     {
         Directory.CreateDirectory(folder);
-        string draft = FilePath + ".tmp";
-        using (var stream = File.Create(draft))
-        {
-            JsonSerializer.Serialize(stream, data, SaveJson.Default.SaveData);
-            stream.Flush(flushToDisk: true); // otherwise a power cut could leave an empty file under the final name
-        }
+        string draft = WriteDraft(data);
         if (File.Exists(FilePath)) File.Copy(FilePath, BackupPath, overwrite: true);
         File.Move(draft, FilePath, overwrite: true);
+    }
+
+    private string WriteDraft(SaveData data)
+    {
+        string draft = FilePath + ".tmp";
+        using var stream = File.Create(draft);
+        JsonSerializer.Serialize(stream, data, SaveJson.Default.SaveData);
+        stream.Flush(flushToDisk: true); // otherwise a power cut could leave an empty file under the final name
+        return draft;
     }
 }
 
