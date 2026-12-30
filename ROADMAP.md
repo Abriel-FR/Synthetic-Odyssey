@@ -103,6 +103,7 @@ Pour voir des combats sans attendre : option `--fight`, et `--lose` pour voir un
 
 - [x] Niveaux et 5 stats : PV, attaque, défense, vitesse, chance
 - [x] Page de stats en cliquant sur le pet, ou par le menu du clic droit
+- [x] Page de stats déplaçable à la souris, qui se rouvre au même endroit (demande de Abriel-FR)
 - [x] Ennemis plus dangereux avec les niveaux
 - [x] Petite progression quand le PC est éteint
 - [x] Sauvegarde qui résiste à une coupure de courant pendant l'écriture, avant d'y mettre les niveaux
@@ -137,7 +138,7 @@ Placé avant le butin, car l'équipement visible dépend du style final.
 - [ ] Ennemis : style des glitchs et des effets de combat
 - [ ] Armes
 - [ ] Armures
-- [ ] Menu et inventaire : le menu peut être intégré à l'inventaire
+- [ ] Menu et inventaire : le menu peut être intégré à l'inventaire, et l'inventaire accolé à la page de stats
 - [ ] Règles de dessin pour les décors
 
 ### Sprint 6 : Butin
