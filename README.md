@@ -13,7 +13,7 @@ dotnet run --project src/SyntheticOdyssey.App -c Release
 The first launch asks for the name of your pet and a few settings. Then:
 
 - Drag the pet to move it. Click it to please it and see its level and stats, click again to hide them. Drag the stats where you like: they open there from then on.
-- A glitch attacks every 1 to 3 minutes. Click it to help: one click is worth one blow of the pet.
+- A glitch attacks 40 to 60 seconds after the last fight. Click it to help: one click is worth one blow of the pet.
 - When the pet loses, it switches off for 2 to 3 minutes and loses nothing. Click it to start it again sooner.
 - Every glitch beaten gives experience. Each level raises the five stats, and glitches grow with the pet.
 - While it is closed, paused or the computer is off, it still earns a little, for 8 hours at most.
