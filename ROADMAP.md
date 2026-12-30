@@ -2,7 +2,7 @@
 
 Un sprint = une version que Jérémie peut lancer et essayer. Son retour ajuste la suite.
 
-**Où on en est :** conception terminée, sprints 1 à 4 terminés et validés par Jérémie. Prochain : sprint 5, en attente de son feu vert.
+**Où on en est :** conception terminée, sprints 1 à 4 terminés et validés par Jérémie. Sprint 5 en cours : personnage, armures, armes et effets de combat validés, ennemis en cours.
 
 ## Vue d'ensemble
 
@@ -13,7 +13,7 @@ Un sprint = une version que Jérémie peut lancer et essayer. Son retour ajuste 
 | 2. Il s'installe | le laisser tourner toute la journée sans qu'il gêne | ✅ Terminé |
 | 3. Premier combat | le voir battre un glitch et l'aider d'un clic | ✅ Terminé |
 | 4. Il progresse | le retrouver plus fort chaque jour | ✅ Terminé |
-| 5. Direction artistique | découvrir le vrai look du jeu : pet, ennemis, équipement et menu | ⏭️ Prochain |
+| 5. Direction artistique | découvrir le vrai look du jeu : pet, ennemis, équipement et menu | 🔧 En cours |
 | 6. Butin | l'équiper et voir son armure changer | À faire |
 | 7. Variété | voir plusieurs styles de combat, armes et sets | À faire |
 | 8. Décors | attraper un objet et le lancer sur un ennemi | À faire |
@@ -135,12 +135,21 @@ Pas testé : une vraie coupure de courant. Les tests simulent une sauvegarde ab�
 
 Placé avant le butin, car l'équipement visible dépend du style final.
 
-- [ ] Personnage : dessin définitif, visière, couleur lumineuse, animations retravaillées
-- [ ] Ennemis : style des glitchs et des effets de combat
-- [ ] Armes
-- [ ] Armures
+**Méthode :** chaque élément est modélisé en 3D dans Blender, puis transformé en images que le jeu affiche. Jérémie valide les éléments un par un, avant l'intégration dans le jeu.
+
+- [x] Personnage : « Sentinelle », avec visière noire et yeux lumineux à 4 expressions
+- [x] Armures : récupération, militaire et prototype avancé
+- [x] Armes : 15 armes, soit 5 types (lame, canon, poings, grande hache à deux mains, paire de dagues) en 3 styles
+- [x] Effets de combat
+- [ ] Ennemis, avec un léger effet glitch :
+  - [x] Drone, araignée et fauve
+  - [ ] Gros costaud simiesque, entre le gorille et le tank
+  - [ ] Méduse « plug and play »
+  - [ ] Bipède
+- [ ] Réaction du pet quand il est touché
+- [ ] Petits décors
 - [ ] Menu et inventaire : le menu peut être intégré à l'inventaire, et l'inventaire accolé à la page de stats
-- [ ] Règles de dessin pour les décors
+- [ ] Intégration dans le jeu : pet de 120 à 150 pixels de haut, vitesse de marche accordée à cette taille, consommation mesurée
 
 ### Sprint 6 : Butin
 
@@ -154,7 +163,7 @@ Placé avant le butin, car l'équipement visible dépend du style final.
 ### Sprint 7 : Variété
 
 - [ ] Coup chargé, esquive avec contre, attaque spéciale par arme
-- [ ] Canon et poings
+- [ ] Canon, poings, grande hache à deux mains et paire de dagues
 - [ ] Sets militaire et prototype avancé
 - [ ] Nouveaux glitchs avec leurs propres attaques
 
@@ -176,10 +185,11 @@ Placé avant le butin, car l'équipement visible dépend du style final.
 ### Sprint 10 : Marchand et raretés
 
 - [ ] Crédits et marchand ambulant
-- [ ] 3 objets uniques, un par type d'arme
+- [ ] 5 objets uniques, un par type d'arme
 - [ ] Capacités à débloquer avec les noyaux, dont la marche sous les fenêtres
 - [ ] Équilibrage : premier set en 2 à 3 jours, tout le contenu en 3 à 4 semaines
 - [ ] Équilibrage des combats : comprendre pourquoi Jérémie voit le pet perdre souvent, alors que les simulations du sprint 3 donnaient 80 à 93 % de victoires
+- [ ] Ennemis plus faibles après une défaite, le temps que le pet progresse
 - [ ] Équilibrage du clic : Jérémie le trouve un peu trop fort (aujourd'hui, un clic vaut un coup du pet)
 
 ### Sprint 11 : Assistant
