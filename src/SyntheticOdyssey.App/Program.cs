@@ -1,3 +1,4 @@
+using System.IO;
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media;
@@ -6,7 +7,8 @@ using SyntheticOdyssey.Core;
 namespace SyntheticOdyssey.App;
 
 /// <summary>
-/// Options, all meant for measuring: --idle (never walks), --walk (never rests),
+/// Options: --data followed by a folder keeps another save there, for a second pet that does not touch the first.
+/// For measuring: --idle (never walks), --walk (never rests), --paused (starts paused),
 /// --software and --hardware (who draws: the CPU or the graphics card).
 /// </summary>
 public static class Program
@@ -14,7 +16,12 @@ public static class Program
     [STAThread]
     public static void Main(string[] args)
     {
-        using var onlyOne = new Mutex(true, @"Local\SyntheticOdyssey", out bool isFirst);
+        int option = Array.IndexOf(args, "--data");
+        string? otherFolder = option >= 0 && option + 1 < args.Length ? Path.GetFullPath(args[option + 1]) : null;
+        string folder = otherFolder ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "SyntheticOdyssey");
+
+        string mutexName = @"Local\SyntheticOdyssey" + otherFolder?.ToUpperInvariant().Replace('\\', '/');
+        using var onlyOne = new Mutex(true, mutexName, out bool isFirst);
         if (!isFirst) return;
 
         if (!args.Contains("--hardware"))
@@ -24,6 +31,19 @@ public static class Program
         if (args.Contains("--idle")) tuning = tuning with { MinRest = 1e9, MaxRest = 1e9 };
         if (args.Contains("--walk")) tuning = tuning with { MinRest = 0, MaxRest = 0.05, MinWalk = 1e9, MaxWalk = 1e9 };
 
-        new Application().Run(new PetWindow(tuning));
+        var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        var file = new SaveFile(folder);
+        var data = file.Load();
+        if (data is null)
+        {
+            data = new SaveData();
+            var welcome = new SettingsWindow(data.Settings, firstLaunch: true, chosen => file.Write(data = data with { Settings = chosen }));
+            welcome.ShowDialog();
+            if (!welcome.Saved) return;
+        }
+        if (otherFolder is null) Autostart.Refresh();
+
+        app.ShutdownMode = ShutdownMode.OnMainWindowClose;
+        app.Run(new PetWindow(tuning, file, data, args.Contains("--paused")));
     }
 }

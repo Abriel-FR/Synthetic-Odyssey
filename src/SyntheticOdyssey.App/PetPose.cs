@@ -2,7 +2,7 @@ using SyntheticOdyssey.Core;
 
 namespace SyntheticOdyssey.App;
 
-public enum Expression { Neutral, Happy, Surprised, Dazed, Blink }
+public enum Expression { Neutral, Happy, Surprised, Dazed, Blink, Curious, Sleepy }
 
 /// <summary>
 /// Joint angles in degrees, 0 = straight down and positive = backwards for a pet that looks right.
@@ -21,7 +21,7 @@ public record struct PetPose
 /// <summary>Turns what the pet is doing into a pose.</summary>
 public static class PetAnimator
 {
-    public static PetPose PoseOf(Pet pet)
+    public static PetPose PoseOf(Pet pet, Emote emote = Emote.None)
     {
         double t = pet.ActionTime;
         var pose = new PetPose { Stretch = 1, NearThigh = 8, NearKnee = 4, FarThigh = -9, FarKnee = 4, NearArm = 12, NearElbow = -25, FarArm = -8, FarElbow = -24 };
@@ -97,6 +97,16 @@ public static class PetAnimator
                 pose.Expression = Expression.Happy;
                 break;
         }
+
+        // An emote changes the face, unless the action already did.
+        if (pose.Expression == Expression.Neutral)
+            pose.Expression = emote switch
+            {
+                Emote.Heart or Emote.Music => Expression.Happy,
+                Emote.Question => Expression.Curious,
+                Emote.Sleep => Expression.Sleepy,
+                _ => Expression.Neutral,
+            };
         return pose;
     }
 }

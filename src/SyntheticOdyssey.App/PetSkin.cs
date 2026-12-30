@@ -71,6 +71,15 @@ public sealed class SimpleSkin : IPetSkin
                 case Expression.Blink:
                     dc.DrawLine(EyePen, new Point(x - 8, y + 4), new Point(x + 8, y + 4));
                     break;
+                case Expression.Curious:
+                    // One eye wide open, the other half closed.
+                    double open = x > 10 ? 16 : 7;
+                    dc.DrawRoundedRectangle(Glow, null, new Rect(x - 8, y - open, 16, open * 2), 7, 7);
+                    break;
+                case Expression.Sleepy:
+                    dc.DrawLine(EyePen, new Point(x - 9, y + 2), new Point(x, y + 9));
+                    dc.DrawLine(EyePen, new Point(x, y + 9), new Point(x + 9, y + 2));
+                    break;
                 case Expression.Happy:
                     dc.DrawLine(EyePen, new Point(x - 9, y + 5), new Point(x, y - 7));
                     dc.DrawLine(EyePen, new Point(x, y - 7), new Point(x + 9, y + 5));
