@@ -7,7 +7,7 @@ using SyntheticOdyssey.Core;
 namespace SyntheticOdyssey.App;
 
 /// <summary>
-/// A small card above the pet: its stats, or what it did while it was away. A click on it closes it.
+/// A small card above the pet: its stats, or what it did while it was away. A click on it closes it, and it can be dragged.
 /// It never takes the keyboard. The look is simple on purpose: the art direction sprint will draw the real one.
 /// </summary>
 internal sealed class PetPanel : OverlayWindow
@@ -20,6 +20,15 @@ internal sealed class PetPanel : OverlayWindow
 
     /// <summary>Refreshes the stats, or does nothing for a report.</summary>
     private Action _refresh = () => { };
+
+    private Box _area;
+    private double _scale = 1;
+    private NativeMethods.Point? _pressedAt;
+    private (int X, int Y) _cornerAtPress;
+    private bool _dragged;
+
+    /// <summary>The owner dropped it there.</summary>
+    public event Action<SavedPlace>? Dropped;
 
     private PetPanel() : base(PanelWidth)
     {
@@ -90,11 +99,18 @@ internal sealed class PetPanel : OverlayWindow
 
     public void Refresh() => _refresh();
 
-    /// <summary>Opens above the pet, or beside it when there is no room above.</summary>
+    /// <summary>Opens at the chosen place, or else above the pet, or beside it when there is no room above.</summary>
     /// <param name="petHeight">In screen pixels, like the position of the pet.</param>
-    public void ShowNear(Pet pet, double petHeight, Screen screen)
+    public void ShowNear(Pet pet, double petHeight, Screen screen, SavedPlace? place)
     {
         Show();
+        _area = screen.Area;
+        _scale = screen.Scale;
+        if (place is not null)
+        {
+            MoveInside(place.Left, place.Top);
+            return;
+        }
         double width = ActualWidth * screen.Scale, height = ActualHeight * screen.Scale, gap = Gap * screen.Scale;
         double left = pet.X - width / 2, top = pet.Y - petHeight - gap - height;
         if (top < screen.Area.Top)
@@ -103,10 +119,44 @@ internal sealed class PetPanel : OverlayWindow
             left = pet.X + petHeight / 2 + gap;
             if (left + width > screen.Area.Right) left = pet.X - petHeight / 2 - gap - width;
         }
-        MoveTo(Math.Clamp(left, screen.Area.Left, screen.Area.Right - width), top);
+        MoveInside(left, top);
     }
 
-    protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e) => Close();
+    private void MoveInside(double left, double top) => MoveTo(
+        Math.Max(_area.Left, Math.Min(left, _area.Right - ActualWidth * _scale)),
+        Math.Max(_area.Top, Math.Min(top, _area.Bottom - ActualHeight * _scale)));
+
+    protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
+    {
+        if (!CaptureMouse()) return;
+        NativeMethods.GetCursorPos(out var point);
+        _pressedAt = point;
+        _cornerAtPress = Corner;
+        _dragged = false;
+    }
+
+    protected override void OnMouseMove(MouseEventArgs e)
+    {
+        if (_pressedAt is not { } start) return;
+        NativeMethods.GetCursorPos(out var now);
+        int dx = now.X - start.X, dy = now.Y - start.Y;
+        _dragged |= Math.Abs(dx) + Math.Abs(dy) >= PetWindow.DragThreshold;
+        if (_dragged) MoveInside(_cornerAtPress.X + dx, _cornerAtPress.Y + dy);
+    }
+
+    protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
+    {
+        bool clicked = _pressedAt is not null && !_dragged;
+        ReleaseMouseCapture();
+        if (clicked) Close();
+    }
+
+    protected override void OnLostMouseCapture(MouseEventArgs e)
+    {
+        if (_pressedAt is null) return;
+        _pressedAt = null;
+        if (_dragged) Dropped?.Invoke(new SavedPlace { Left = Corner.X, Top = Corner.Y });
+    }
 
     private static string Duration(TimeSpan time) =>
         time.TotalDays >= 2 ? $"{(int)time.TotalDays} days" : time.TotalHours >= 1 ? $"{(int)time.TotalHours} h {time.Minutes:00}" : $"{(int)time.TotalMinutes} min";

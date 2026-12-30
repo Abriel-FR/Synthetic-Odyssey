@@ -42,6 +42,9 @@ internal abstract class OverlayWindow : Window
         _shownAt = default; // Windows moved the window
     }
 
+    /// <summary>Its top left corner, in screen pixels.</summary>
+    protected (int X, int Y) Corner => _shownAt;
+
     protected void MoveTo(double left, double top)
     {
         var at = ((int)Math.Round(left), (int)Math.Round(top));

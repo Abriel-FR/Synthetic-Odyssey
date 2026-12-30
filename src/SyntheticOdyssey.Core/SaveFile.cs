@@ -25,6 +25,13 @@ public sealed record SavedProgress
     public int Xp { get; set; }
 }
 
+/// <summary>A place on the screen, in pixels.</summary>
+public sealed record SavedPlace
+{
+    public double Left { get; set; }
+    public double Top { get; set; }
+}
+
 /// <summary>Everything kept between two launches.</summary>
 public sealed record SaveData
 {
@@ -38,6 +45,9 @@ public sealed record SaveData
 
     /// <summary>When the pet was last running, or null in a save from before the levels.</summary>
     public DateTimeOffset? LastSeen { get; set; }
+
+    /// <summary>Where the owner dragged the stats, or null to open them above the pet.</summary>
+    public SavedPlace? StatsPlace { get; set; }
 
     internal bool IsValid =>
         Settings is { PetName: not null, Screen: not null }

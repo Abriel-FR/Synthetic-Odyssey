@@ -17,7 +17,7 @@ namespace SyntheticOdyssey.App;
 internal sealed class PetWindow : OverlayWindow
 {
     private const double SkinHeight = 300, CanvasUnits = 376, FeetFromTop = 326;
-    private const double DragThreshold = 4;
+    internal const double DragThreshold = 4;
 
     /// <summary>A shorter absence still earns something, but is not worth a card on the screen.</summary>
     private static readonly TimeSpan MinReported = TimeSpan.FromHours(1), ReportLength = TimeSpan.FromMinutes(1);
@@ -257,16 +257,25 @@ internal sealed class PetWindow : OverlayWindow
         }
     }
 
-    private void OpenStats() => Open(PetPanel.ForStats(_data.Settings.PetName, _progress));
+    private void OpenStats()
+    {
+        var panel = PetPanel.ForStats(_data.Settings.PetName, _progress);
+        panel.Dropped += place =>
+        {
+            _data = _data with { StatsPlace = place };
+            Remember();
+        };
+        Open(panel, _data.StatsPlace);
+    }
 
-    private void Open(PetPanel panel)
+    private void Open(PetPanel panel, SavedPlace? place = null)
     {
         _panel?.Close();
         _reportUntil = DateTimeOffset.MaxValue;
         _panel = panel;
         panel.Owner = this;
         panel.Closed += (_, _) => { if (_panel == panel) _panel = null; };
-        panel.ShowNear(_pet!, _baseTuning.Height * 1.1 * _screen.Scale, _screen);
+        panel.ShowNear(_pet!, _baseTuning.Height * 1.1 * _screen.Scale, _screen, place);
     }
 
     private void ShowGlitches()
