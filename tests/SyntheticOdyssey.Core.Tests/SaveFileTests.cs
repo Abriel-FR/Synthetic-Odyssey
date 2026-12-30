@@ -49,6 +49,7 @@ public sealed class SaveFileTests : IDisposable
         File.Write(new SaveData { Progress = new SavedProgress { Level = 5 } });
         System.IO.File.WriteAllText(File.FilePath, "\0\0\0");
         Assert.Equal(older, File.Load());
+        Assert.Equal(older, File.Load()); // even when the game stopped before it saved again
         File.Write(older); // and the game goes on
         Assert.Equal(older, File.Load());
     }

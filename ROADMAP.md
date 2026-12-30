@@ -105,7 +105,7 @@ Pour voir des combats sans attendre : option `--fight`, et `--lose` pour voir un
 - [x] Page de stats en cliquant sur le pet, ou par le menu du clic droit
 - [x] Ennemis plus dangereux avec les niveaux
 - [x] Petite progression quand le PC est éteint
-- [ ] Sauvegarde qui résiste à une coupure de courant pendant l'écriture, avant d'y mettre les niveaux
+- [x] Sauvegarde qui résiste à une coupure de courant pendant l'écriture, avant d'y mettre les niveaux
 
 **Règles choisies :**
 
