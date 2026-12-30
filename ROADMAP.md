@@ -2,7 +2,7 @@
 
 Un sprint = une version que Abriel-FR peut lancer et essayer. Son retour ajuste la suite.
 
-**Où on en est :** conception terminée, sprint 1 terminé et validé par Abriel-FR. Prochain : sprint 2.
+**Où on en est :** conception terminée, sprint 1 terminé et validé par Abriel-FR. Sprint 2 livré, à essayer par Abriel-FR.
 
 ## Vue d'ensemble
 
@@ -10,7 +10,7 @@ Un sprint = une version que Abriel-FR peut lancer et essayer. Son retour ajuste 
 | --- | --- | --- |
 | 0. Conception | lire toutes les règles du jeu | ✅ Terminé |
 | 1. Il marche | voir le pet marcher sur ta barre des tâches et tes fenêtres | ✅ Terminé |
-| 2. Il s'installe | le laisser tourner toute la journée sans qu'il gêne | ⏭️ Prochain |
+| 2. Il s'installe | le laisser tourner toute la journée sans qu'il gêne | 🧪 À essayer |
 | 3. Premier combat | le voir battre un glitch et l'aider d'un clic | À faire |
 | 4. Il progresse | le retrouver plus fort chaque jour | À faire |
 | 5. Direction artistique | découvrir le vrai look du pet et des glitchs | À faire |
@@ -54,12 +54,26 @@ Ajouté pour pouvoir l'essayer : attraper le pet à la souris et le déposer, et
 
 ### Sprint 2 : Il s'installe
 
-- [ ] Pause automatique en plein écran
+- [x] Pause automatique en plein écran : le pet se cache pendant un jeu, une vidéo ou une présentation
 - [x] Il se tient quand la fenêtre bouge lentement (fait au sprint 1)
-- [ ] Expressions de la visière et bulles d'emotes
-- [ ] Premier lancement : nom du pet, écran, sons, démarrage avec Windows
-- [ ] Icône près de l'horloge : pause et réglages
-- [ ] Sauvegarde
+- [x] Expressions de la visière et bulles d'emotes
+- [x] Premier lancement : nom du pet, écran, sons (coupés, et sans effet pour le moment), démarrage avec Windows
+- [x] Icône près de l'horloge : pause et réglages
+- [x] Sauvegarde des réglages et de la position
+
+**Résultat mesuré** (même PC, `tools/measure.ps1`) :
+
+| Action | RAM privée | CPU (% d'un cœur) | GPU |
+| --- | --- | --- | --- |
+| Repos | 21 Mo | 1,0 % | 0 % |
+| Marche | 23 Mo | 3 à 4 % | 0 % |
+| Pause | 15 Mo | 0 % | 0 % |
+
+Mesurées en même temps, les versions des sprints 1 et 2 consomment autant en marche (3,5 %). Après l'ouverture des réglages, la RAM monte à environ 31 Mo jusqu'au prochain lancement.
+
+Pas encore essayé : plusieurs écrans, car le PC n'en a qu'un.
+
+Ajouté : un clic sur le pet lui fait plaisir (un cœur), en attendant la page de stats du sprint 4.
 
 ### Sprint 3 : Premier combat
 
