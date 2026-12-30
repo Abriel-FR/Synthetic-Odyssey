@@ -2,7 +2,7 @@
 
 Un sprint = une version que Jérémie peut lancer et essayer. Son retour ajuste la suite.
 
-**Où on en est :** conception terminée, sprints 1 à 3 terminés et validés par Jérémie. Prochain : sprint 4.
+**Où on en est :** conception terminée, sprints 1 à 3 terminés et validés par Jérémie. Sprint 4 livré, à essayer par Jérémie.
 
 ## Vue d'ensemble
 
@@ -12,7 +12,7 @@ Un sprint = une version que Jérémie peut lancer et essayer. Son retour ajuste 
 | 1. Il marche | voir le pet marcher sur ta barre des tâches et tes fenêtres | ✅ Terminé |
 | 2. Il s'installe | le laisser tourner toute la journée sans qu'il gêne | ✅ Terminé |
 | 3. Premier combat | le voir battre un glitch et l'aider d'un clic | ✅ Terminé |
-| 4. Il progresse | le retrouver plus fort chaque jour | ⏭️ Prochain |
+| 4. Il progresse | le retrouver plus fort chaque jour | 🧪 À essayer |
 | 5. Direction artistique | découvrir le vrai look du jeu : pet, ennemis, équipement et menu | À faire |
 | 6. Butin | l'équiper et voir son armure changer | À faire |
 | 7. Variété | voir plusieurs styles de combat, armes et sets | À faire |
@@ -101,11 +101,33 @@ Pour voir des combats sans attendre : option `--fight`, et `--lose` pour voir un
 
 ### Sprint 4 : Il progresse
 
-- [ ] Niveaux et 5 stats : PV, attaque, défense, vitesse, chance
-- [ ] Page de stats en cliquant sur le pet
-- [ ] Ennemis plus dangereux avec les niveaux
-- [ ] Petite progression quand le PC est éteint
+- [x] Niveaux et 5 stats : PV, attaque, défense, vitesse, chance
+- [x] Page de stats en cliquant sur le pet, ou par le menu du clic droit
+- [x] Ennemis plus dangereux avec les niveaux
+- [x] Petite progression quand le PC est éteint
 - [ ] Sauvegarde qui résiste à une coupure de courant pendant l'écriture, avant d'y mettre les niveaux
+
+**Règles choisies :**
+
+- Un glitch seul rapporte 10 XP, un glitch en duo 6 XP, même si le combat est perdu ensuite. Il n'y a pas de niveau maximum.
+- À 8 heures d'utilisation par jour, une simulation atteint le niveau 30 en 3 à 4 semaines.
+- Les PV et les dégâts des glitchs suivent le niveau du pet, et les duos deviennent un peu plus fréquents. Sans aide, le pet gagne entre 80 et 93 % de ses combats aux niveaux 1, 10, 30 et 60 en simulation, toujours en moins de 15 secondes.
+- PC éteint, en veille ou pet en pause : 60 XP par heure, environ un quart du rythme normal, avec 8 heures comptées au maximum. Le résumé s'affiche après une heure d'absence.
+- La chance est affichée et monte, mais elle ne sert à rien avant le butin du sprint 6.
+- La sauvegarde est écrite après chaque combat gagné, avec une copie de la précédente. Si elle est abîmée, le jeu reprend la copie.
+- Les nombres sont dans `CombatTuning.cs` et `Progress.cs`. La force du clic a maintenant son propre réglage (`ClickPower`), encore à 1.
+
+**Résultat mesuré** (même PC, `tools/measure.ps1`, 24 secondes, versions des sprints 3 et 4 en même temps) :
+
+| Action | RAM privée, sprint 3 | RAM privée, sprint 4 | CPU, sprint 3 | CPU, sprint 4 | GPU |
+| --- | --- | --- | --- | --- | --- |
+| Repos | 23 Mo | 23 Mo | 1,4 % | 1,2 % | 0 % |
+| Marche | 26 Mo | 25 Mo | 3,4 % | 3,3 % | 0 % |
+| Combats sans arrêt | 27 Mo | 27 à 30 Mo | 4,1 à 5,5 % | 4,6 à 5,2 % | 0 % |
+
+Le sprint 4 ne coûte donc rien de plus. Les deux versions dépassent les 3,7 % notés au sprint 3, car davantage de pets tournaient pendant la mesure. Ouvrir la page de stats ajoute 4 à 8 Mo.
+
+Pas testé : une vraie coupure de courant. Les tests simulent une sauvegarde abîmée ou à moitié écrite.
 
 ### Sprint 5 : Direction artistique
 

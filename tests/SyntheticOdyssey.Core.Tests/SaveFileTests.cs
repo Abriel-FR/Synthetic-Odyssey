@@ -16,11 +16,11 @@ public sealed class SaveFileTests : IDisposable
     [Fact]
     public void Gives_back_what_was_saved()
     {
-        var data = new SaveData { Settings = new Settings { PetName = "Zoé 🤖", Screen = @"\\.\DISPLAY2", Sounds = true }, PetPosition = 0.25 };
+        var data = new SaveData { Settings = new Settings { PetName = "Zoé 🤖", Screen = @"\\.\DISPLAY2", Sounds = true }, PetPosition = 0.25, Progress = new SavedProgress { Level = 7, Xp = 120 }, LastSeen = DateTimeOffset.UtcNow };
         File.Write(new SaveData());
         File.Write(data);
         Assert.Equal(data, File.Load());
-        Assert.Equal(["save.json"], Directory.GetFiles(_folder).Select(Path.GetFileName));
+        Assert.Equal(["save.backup.json", "save.json"], Directory.GetFiles(_folder).Select(Path.GetFileName).Order());
     }
 
     [Theory]
@@ -29,6 +29,9 @@ public sealed class SaveFileTests : IDisposable
     [InlineData("null")]
     [InlineData("{ \"Settings\": null }")]
     [InlineData("{ \"PetPosition\": 7 }")]
+    [InlineData("{ \"Progress\": null }")]
+    [InlineData("{ \"Progress\": { \"Level\": 0 } }")]
+    [InlineData("\0\0\0\0")]
     public void Sets_an_unreadable_save_aside(string text)
     {
         Directory.CreateDirectory(_folder);
@@ -36,6 +39,38 @@ public sealed class SaveFileTests : IDisposable
         Assert.Null(File.Load());
         Assert.Equal(text, System.IO.File.ReadAllText(Path.Combine(_folder, "save.broken.json")));
         Assert.False(System.IO.File.Exists(File.FilePath));
+    }
+
+    [Fact]
+    public void An_unreadable_save_is_replaced_by_the_backup()
+    {
+        var older = new SaveData { Progress = new SavedProgress { Level = 4 } };
+        File.Write(older);
+        File.Write(new SaveData { Progress = new SavedProgress { Level = 5 } });
+        System.IO.File.WriteAllText(File.FilePath, "\0\0\0");
+        Assert.Equal(older, File.Load());
+        File.Write(older); // and the game goes on
+        Assert.Equal(older, File.Load());
+    }
+
+    [Fact]
+    public void A_draft_left_by_a_power_cut_is_ignored()
+    {
+        File.Write(new SaveData { PetPosition = 0.2 });
+        System.IO.File.WriteAllText(File.FilePath + ".tmp", "{ \"Vers");
+        Assert.Equal(0.2, File.Load()!.PetPosition);
+        File.Write(new SaveData { PetPosition = 0.3 });
+        Assert.Equal(0.3, File.Load()!.PetPosition);
+    }
+
+    [Fact]
+    public void Reads_a_save_from_before_the_levels()
+    {
+        Directory.CreateDirectory(_folder);
+        System.IO.File.WriteAllText(File.FilePath, """
+            { "Version": 1, "Settings": { "PetName": "Ody", "Screen": "", "Sounds": false }, "PetPosition": 0.455 }
+            """);
+        Assert.Equal(new SaveData { PetPosition = 0.455 }, File.Load());
     }
 
     [Fact]

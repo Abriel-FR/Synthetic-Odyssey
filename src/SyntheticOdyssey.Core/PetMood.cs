@@ -1,7 +1,7 @@
 namespace SyntheticOdyssey.Core;
 
 /// <summary>Small pictures the pet shows in a bubble, so that it never needs words.</summary>
-public enum Emote { None, Heart, Music, Question, Sleep, Alert, Sweat, Dizzy }
+public enum Emote { None, Heart, Music, Question, Sleep, Alert, Sweat, Dizzy, LevelUp }
 
 /// <summary>Chooses when the pet shows an emote: as a reaction, or now and then while it rests.</summary>
 public sealed class PetMood(Random random)

@@ -9,6 +9,7 @@ public sealed class Combat
     private enum Phase { Calm, Fight, Rebooting }
 
     private readonly CombatTuning _tuning;
+    private readonly Progress _progress;
     private readonly Random _random;
     private readonly List<Glitch> _glitches = [];
     private Phase _phase;
@@ -16,19 +17,20 @@ public sealed class Combat
     private double _calmFor, _fightTime, _strikeIn, _rebootIn, _rebootLength;
     private bool _landed;
 
-    public Combat(CombatTuning tuning, Random random)
+    public Combat(CombatTuning tuning, Progress progress, Random random)
     {
         _tuning = tuning;
+        _progress = progress;
         _random = random;
         _calmFor = Between(tuning.MinCalm, tuning.MaxCalm);
-        PetHealth = tuning.PetHealth;
+        PetHealth = PetMaxHealth;
     }
 
     /// <summary>The glitches to draw, including the ones that are vanishing.</summary>
     public IReadOnlyList<Glitch> Glitches => _glitches;
     public bool Fighting => _phase == Phase.Fight;
     public int PetHealth { get; private set; }
-    public int PetMaxHealth => _tuning.PetHealth;
+    public int PetMaxHealth => _progress.Stats.Health;
 
     /// <summary>Seconds since the pet was last hit, and since its owner last helped it start again.</summary>
     public double PetHitAgo { get; private set; } = double.PositiveInfinity;
@@ -60,8 +62,8 @@ public sealed class Combat
         _glitches.RemoveAll(g => g.Gone);
     }
 
-    /// <summary>A click on a glitch: worth one blow of the pet.</summary>
-    public void Click(Glitch glitch, Pet pet) => HitGlitch(glitch, pet);
+    /// <summary>A click on a glitch helps the pet.</summary>
+    public void Click(Glitch glitch, Pet pet) => HitGlitch(glitch, pet, _tuning.ClickPower);
 
     /// <summary>A click on the pet while it is switched off.</summary>
     public void HelpReboot()
@@ -76,9 +78,16 @@ public sealed class Combat
         _phase = Phase.Fight;
         _fightTime = 0;
         _strikeIn = 0;
-        PetHealth = _tuning.PetHealth;
+        PetHealth = PetMaxHealth;
 
-        bool pair = _random.NextDouble() < _tuning.PairChance;
+        // Measured against a pet of this level without anything else, so that whatever it wears is a real advantage.
+        var tuning = _progress.Tuning;
+        int level = _progress.Level;
+        PetStats first = tuning.FirstLevel, now = tuning.StatsAt(level);
+        double toughness = (double)now.Attack / first.Attack * StrikeRate(now.Speed);
+        double strength = (double)now.Health / first.Health * DamageTaken(first.Defense) / DamageTaken(now.Defense);
+
+        bool pair = _random.NextDouble() < Math.Min(_tuning.MaxPairChance, _tuning.PairChance + _tuning.PairChancePerLevel * (level - 1));
         int side = HasRoom(pet.Facing, _tuning.SpawnDistance, pet, area) ? pet.Facing : -pet.Facing;
         AddGlitch(side);
         if (pair) AddGlitch(-side);
@@ -87,7 +96,9 @@ public sealed class Combat
         {
             int health = pair ? _random.Next(_tuning.MinPairHealth, _tuning.MaxPairHealth + 1) : _random.Next(_tuning.MinHealth, _tuning.MaxHealth + 1);
             double x = Math.Clamp(pet.X + at * _tuning.SpawnDistance, area.Left, area.Right);
-            _glitches.Add(new Glitch(x, pet.Y, at, health, pair ? _tuning.PairDamage : 1) { AttackIn = NextAttack() });
+            var glitch = new Glitch(x, pet.Y, at, (int)Math.Round(health * toughness), pair ? strength * _tuning.PairDamage : strength, pair ? tuning.PairXp : tuning.GlitchXp);
+            glitch.AttackIn = NextAttack();
+            _glitches.Add(glitch);
         }
     }
 
@@ -121,13 +132,13 @@ public sealed class Combat
             pet.Guard(target.X < pet.X ? -1 : 1);
             if (_strikeIn > 0 || !InReach(target, pet)) return;
             pet.Strike();
-            _strikeIn = Between(_tuning.MinStrikeDelay, _tuning.MaxStrikeDelay);
+            _strikeIn = Between(_tuning.MinStrikeDelay, _tuning.MaxStrikeDelay) / StrikeRate(_progress.Stats.Speed);
             _landed = false;
         }
         else if (pet.Action == PetAction.Strike && !_landed && pet.ActionTime >= Pet.StrikeHitTime)
         {
             _landed = true;
-            if (InReach(target, pet)) HitGlitch(target, pet);
+            if (InReach(target, pet)) HitGlitch(target, pet, 1);
         }
     }
 
@@ -191,10 +202,11 @@ public sealed class Combat
         int SideOf(Glitch g) => HasRoom(g.Side, _tuning.Standoff, pet, area) ? g.Side : -g.Side;
     }
 
-    private void HitGlitch(Glitch glitch, Pet pet)
+    private void HitGlitch(Glitch glitch, Pet pet, double power)
     {
         if (_phase != Phase.Fight || !glitch.Active) return;
-        glitch.TakeHit(_tuning.PetAttack);
+        glitch.TakeHit(Math.Max(1, (int)Math.Round(_progress.Stats.Attack * power)));
+        if (!glitch.Active) _progress.Gain(glitch.Xp);
         if (Nearest(pet) is not null) return;
         pet.Celebrate();
         BeCalm();
@@ -202,8 +214,8 @@ public sealed class Combat
 
     private void HitPet(Glitch glitch, Pet pet)
     {
-        double damage = _random.Next(_tuning.MinDamage, _tuning.MaxDamage + 1) * glitch.DamageFactor;
-        PetHealth = Math.Max(0, PetHealth - (int)Math.Round(damage));
+        double damage = _random.Next(_tuning.MinDamage, _tuning.MaxDamage + 1) * glitch.Strength * DamageTaken(_progress.Stats.Defense);
+        PetHealth = Math.Max(0, PetHealth - Math.Max(1, (int)Math.Round(damage)));
         PetHitAgo = 0;
         if (PetHealth > 0) return;
 
@@ -239,6 +251,13 @@ public sealed class Combat
     private static bool Near(Glitch glitch, Pet pet, double distance) =>
         Math.Abs(glitch.X - pet.X) <= distance && Math.Abs(glitch.Y - pet.Y) <= distance;
 
-    private double NextAttack() => Between(_tuning.MinAttackDelay, _tuning.MaxAttackDelay);
+    /// <summary>Part of the damage that goes through this much defense.</summary>
+    private double DamageTaken(int defense) => _tuning.HalvingDefense / (_tuning.HalvingDefense + defense);
+
+    /// <summary>How often the pet strikes with this speed, 1 at level 1.</summary>
+    private double StrikeRate(int speed) => Math.Max(0.1, 1 + (speed - _progress.Tuning.FirstLevel.Speed) * _tuning.StrikesPerSpeed);
+
+    private double NextAttack() =>
+        Between(_tuning.MinAttackDelay, _tuning.MaxAttackDelay) / (1 + (_progress.Level - 1) * _tuning.AttacksPerLevel);
     private double Between(double min, double max) => min + _random.NextDouble() * (max - min);
 }

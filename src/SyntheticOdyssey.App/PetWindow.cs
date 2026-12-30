@@ -12,18 +12,23 @@ namespace SyntheticOdyssey.App;
 
 /// <summary>
 /// A small transparent window that follows the pet. Only the pet itself can be clicked.
-/// It also runs the fights, and holds the icon next to the clock, the pause and the save, which all live as long as the pet.
+/// It also runs the fights and the levels, and holds the icon next to the clock, the pause and the save, which all live as long as the pet.
 /// </summary>
 internal sealed class PetWindow : OverlayWindow
 {
     private const double SkinHeight = 300, CanvasUnits = 376, FeetFromTop = 326;
     private const double DragThreshold = 4;
 
+    /// <summary>A shorter absence still earns something, but is not worth a card on the screen.</summary>
+    private static readonly TimeSpan MinReported = TimeSpan.FromHours(1), ReportLength = TimeSpan.FromMinutes(1);
+
     private readonly PetTuning _baseTuning;
     private readonly CombatTuning _baseCombatTuning;
     private readonly List<GlitchWindow> _glitchWindows = [];
     private readonly double _unit;
     private readonly SaveFile _file;
+    private readonly bool _trial;
+    private readonly Progress _progress;
     private readonly PetMood _mood = new(Random.Shared);
     private readonly IPetSkin _skin = new SimpleSkin();
     private readonly PetView _view;
@@ -40,14 +45,26 @@ internal sealed class PetWindow : OverlayWindow
     private Combat? _combat;
     private DesktopScanner? _scanner;
     private NativeMethods.Point? _pressedAt;
+    private PetPanel? _panel;
+    private DateTimeOffset? _lastSeen;
+    private DateTimeOffset _reportUntil = DateTimeOffset.MaxValue;
+    private AwayReport? _report;
+    private SavedProgress _written;
+    private int _celebratedLevel;
 
-    public PetWindow(PetTuning tuning, CombatTuning combatTuning, SaveFile file, SaveData data, bool paused)
+    /// <param name="trial">For looking at fights: only the settings are saved.</param>
+    public PetWindow(PetTuning tuning, CombatTuning combatTuning, ProgressTuning progressTuning, SaveFile file, SaveData data, bool paused, bool trial)
         : base(CanvasUnits * tuning.Height / SkinHeight)
     {
         _baseTuning = tuning;
         _baseCombatTuning = combatTuning;
         _file = file;
         _data = data;
+        _trial = trial;
+        _progress = new Progress(progressTuning, data.Progress);
+        _written = data.Progress;
+        _celebratedLevel = _progress.Level;
+        _lastSeen = data.LastSeen;
         _pausedByOwner = paused;
         _unit = tuning.Height / SkinHeight;
         Content = _view = new PetView(this, _unit);
@@ -89,9 +106,10 @@ internal sealed class PetWindow : OverlayWindow
         _scanner = new DesktopScanner(screen, tuning.Height);
         if (sameScreen) return;
 
+        _panel?.Close();
         _pixelsPerUnit = tuning.Height / SkinHeight;
         _pet = new Pet(tuning, Random.Shared, screen.Area.Left + screen.Area.Width * _data.PetPosition, screen.Area.Top + tuning.Height);
-        _combat = new Combat(_baseCombatTuning.ScaledBy(screen.Scale), Random.Shared);
+        _combat = new Combat(_baseCombatTuning.ScaledBy(screen.Scale), _progress, Random.Shared);
     }
 
     /// <summary>While paused the pet is hidden. Nothing runs, except a look once a second for the end of a full screen.</summary>
@@ -101,6 +119,8 @@ internal sealed class PetWindow : OverlayWindow
         if (Paused)
         {
             ReleaseMouseCapture();
+            _panel?.Close();
+            Remember();
             Hide();
             foreach (var window in _glitchWindows) window.Free();
             _timer.Interval = TimeSpan.FromSeconds(1);
@@ -140,9 +160,12 @@ internal sealed class PetWindow : OverlayWindow
 
     private void Remember()
     {
+        if (_trial) return;
         RememberPosition();
+        _written = _progress.Saved;
+        _data = _data with { Progress = _written, LastSeen = _lastSeen };
         try { _file.Write(_data); }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } // only the position is lost
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } // the next save tries again
     }
 
     private nint OnMessage(nint hwnd, int message, nint wParam, nint lParam, ref bool handled)
@@ -175,9 +198,11 @@ internal sealed class PetWindow : OverlayWindow
             return;
         }
         if (Paused) return;
+        NoticeAbsence();
         pet.Step(seconds, map);
         _combat!.Step(seconds, pet, _screen.Area);
         _mood.Step(seconds, pet);
+        ShowProgress(pet);
 
         MoveTo(pet.X - CanvasUnits / 2 * _pixelsPerUnit, pet.Y - FeetFromTop * _pixelsPerUnit);
         _view.InvalidateVisual();
@@ -193,6 +218,55 @@ internal sealed class PetWindow : OverlayWindow
         };
         var interval = TimeSpan.FromSeconds(1 / framesPerSecond);
         if (_timer.Interval != interval) _timer.Interval = interval;
+    }
+
+    /// <summary>
+    /// The time since the last frame, when it is long, is time without the pet: it was closed or paused,
+    /// or the computer was off or asleep.
+    /// </summary>
+    private void NoticeAbsence()
+    {
+        var now = DateTimeOffset.UtcNow;
+        if (_lastSeen is { } before && _progress.ComeBack(now - before) is { } report && report.Away >= MinReported) _report = report;
+        _lastSeen = now;
+    }
+
+    /// <summary>Tells what changed once the pet is on its feet, and saves it.</summary>
+    private void ShowProgress(Pet pet)
+    {
+        if (_lastSeen > _reportUntil) _panel?.Close();
+        if (_combat!.Fighting || !pet.Powered) return;
+
+        if (_progress.Saved != _written)
+        {
+            _panel?.Refresh();
+            if (_trial) _written = _progress.Saved;
+            else Remember();
+        }
+        if (pet.Action is not (PetAction.Idle or PetAction.Walk or PetAction.Celebrate)) return;
+        if (_celebratedLevel != _progress.Level)
+        {
+            _celebratedLevel = _progress.Level;
+            _mood.Show(Emote.LevelUp, 3);
+        }
+        if (_report is { } report)
+        {
+            _report = null;
+            Open(PetPanel.ForReport(_data.Settings.PetName, report));
+            _reportUntil = DateTimeOffset.UtcNow + ReportLength;
+        }
+    }
+
+    private void OpenStats() => Open(PetPanel.ForStats(_data.Settings.PetName, _progress));
+
+    private void Open(PetPanel panel)
+    {
+        _panel?.Close();
+        _reportUntil = DateTimeOffset.MaxValue;
+        _panel = panel;
+        panel.Owner = this;
+        panel.Closed += (_, _) => { if (_panel == panel) _panel = null; };
+        panel.ShowNear(_pet!, _baseTuning.Height * 1.1 * _screen.Scale, _screen);
     }
 
     private void ShowGlitches()
@@ -237,12 +311,27 @@ internal sealed class PetWindow : OverlayWindow
         if (_pressedAt is not null && _pet!.Action != PetAction.Carried) Tick();
     }
 
-    protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e) => ReleaseMouseCapture();
+    protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
+    {
+        bool clicked = _pressedAt is not null && _pet!.Action != PetAction.Carried;
+        ReleaseMouseCapture();
+        if (clicked) Click(_pet!);
+    }
+
+    /// <summary>Helps a pet that is switched off. Otherwise it is pleased, and shows or hides its stats.</summary>
+    private void Click(Pet pet)
+    {
+        if (pet.Action == PetAction.Off) _combat!.HelpReboot();
+        else if (_panel is not null) _panel.Close();
+        else if (pet.Action is PetAction.Idle or PetAction.Walk)
+        {
+            _mood.Show(Emote.Heart, 2);
+            OpenStats();
+        }
+    }
 
     protected override void OnLostMouseCapture(MouseEventArgs e)
     {
-        if (_pressedAt is not null && _pet!.Action == PetAction.Off) _combat!.HelpReboot();
-        else if (_pressedAt is not null && _pet!.Action is PetAction.Idle or PetAction.Walk) _mood.Show(Emote.Heart, 2);
         _pressedAt = null;
         _pet?.Release();
     }
@@ -252,9 +341,10 @@ internal sealed class PetWindow : OverlayWindow
     /// <summary>Same menu on the pet and on the icon next to the clock.</summary>
     private void OpenMenu()
     {
-        const int pause = 1, settings = 2, quit = 3;
+        const int pause = 1, settings = 2, quit = 3, stats = 4;
         GetCursorPos(out var point);
         nint menu = CreatePopupMenu();
+        if (!Paused) AppendMenuW(menu, 0, stats, "Stats");
         AppendMenuW(menu, 0, pause, _pausedByOwner ? "Resume" : "Pause");
         AppendMenuW(menu, 0, settings, "Settings...");
         AppendMenuW(menu, 0, quit, "Quit");
@@ -264,6 +354,7 @@ internal sealed class PetWindow : OverlayWindow
         DestroyMenu(menu);
 
         if (choice == pause) { _pausedByOwner = !_pausedByOwner; ApplyPause(); }
+        else if (choice == stats) OpenStats();
         else if (choice == settings) OpenSettings();
         else if (choice == quit) Close();
     }
