@@ -18,6 +18,7 @@ public static class EmoteBubble
         Question = Shape("M-11,-10 C-11,-26 13,-26 12,-10 C11,0 0,-2 0,8"),
         Exclamation = Shape("M0,-21 L0,6"),
         Spiral = Shape("M0,0 C5,-9 15,-2 10,9 C3,22 -20,16 -19,-3 C-18,-22 9,-28 21,-12"),
+        Star = Shape("M0,-27 L7,-9 L26,-8 L11,4 L16,23 L0,12 L-16,23 L-11,4 L-26,-8 L-7,-9 Z"),
         Zs = Shape("M-20,-4 L-3,-4 L-20,18 L-3,18 M5,-22 L18,-22 L5,-6 L18,-6");
 
     private static readonly Pen BluePen = Stroke(Blue, 8), AmberPen = Stroke(Amber, 10), InkPen = Stroke(Ink, 7);
@@ -43,6 +44,7 @@ public static class EmoteBubble
             case Emote.Sweat: dc.DrawGeometry(Blue, null, Drop); break;
             case Emote.Dizzy: dc.DrawGeometry(null, AmberPen, Spiral); break;
             case Emote.Sleep: dc.DrawGeometry(null, BluePen, Zs); break;
+            case Emote.LevelUp: dc.DrawGeometry(Amber, null, Star); break;
             case Emote.Music:
                 dc.DrawGeometry(null, InkPen, Note);
                 dc.DrawEllipse(Ink, null, new Point(-10, 16), 10, 8);

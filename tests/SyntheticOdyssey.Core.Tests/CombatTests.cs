@@ -7,18 +7,23 @@ public class CombatTests
     private static readonly CombatTuning Quick = new() { MinCalm = 1, MaxCalm = 1 };
     private const double Tick = 1 / 30.0;
 
-    private sealed class Game
+    internal sealed class Game
     {
         public Pet Pet { get; }
         public Combat Combat { get; }
+        public Progress Progress { get; }
         public DesktopMap Map { get; set; } = Taskbar;
         public double Time { get; private set; }
 
-        public Game(CombatTuning? tuning = null, int seed = 1, double x = 900, double y = 1032)
+        public Game(CombatTuning? tuning = null, int seed = 1, double x = 900, double y = 1032, int level = 1, int? health = null)
         {
             var random = new Random(seed);
             Pet = new Pet(new PetTuning(), random, x, y);
-            Combat = new Combat(tuning ?? Quick, random);
+            var levels = new ProgressTuning();
+            if (health is { } fixedHealth)
+                levels = levels with { FirstLevel = levels.FirstLevel with { Health = fixedHealth }, PerLevel = levels.PerLevel with { Health = 0 } };
+            Progress = new Progress(levels, new SavedProgress { Level = level });
+            Combat = new Combat(tuning ?? Quick, Progress, random);
         }
 
         public void Step()
@@ -59,14 +64,15 @@ public class CombatTests
         }
     }
 
-    [Fact]
-    public void Fights_are_short_and_mostly_won_without_help()
+    [Theory]
+    [InlineData(1)] [InlineData(10)] [InlineData(30)] [InlineData(60)]
+    public void Fights_are_short_and_mostly_won_without_help(int level)
     {
         int won = 0;
         const int fights = 1000;
         for (int seed = 0; seed < fights; seed++)
         {
-            var game = new Game(seed: seed);
+            var game = new Game(seed: seed, level: level);
             game.RunUntil(() => game.Combat.Fighting);
             Assert.InRange(game.Combat.Glitches.Count, 1, 2);
             double length = game.RunUntil(() => !game.Combat.Fighting);
@@ -107,7 +113,7 @@ public class CombatTests
     [Fact]
     public void Starts_again_by_itself_after_a_defeat()
     {
-        var game = new Game(Quick with { PetHealth = 1 });
+        var game = new Game(health: 1);
         game.RunUntil(() => !game.Pet.Powered);
         Assert.Equal(PetAction.Off, game.Pet.Action);
         double off = game.RunUntil(() => game.Pet.Powered);
@@ -121,7 +127,7 @@ public class CombatTests
     [Fact]
     public void Starts_again_sooner_with_clicks()
     {
-        var game = new Game(Quick with { PetHealth = 1 });
+        var game = new Game(health: 1);
         game.RunUntil(() => !game.Pet.Powered);
         for (int i = 0; i < 12; i++) game.Combat.HelpReboot();
         Assert.True(game.RunUntil(() => game.Pet.Powered) < 1);
@@ -130,7 +136,7 @@ public class CombatTests
     [Fact]
     public void Stays_off_when_carried_and_dropped()
     {
-        var game = new Game(Quick with { PetHealth = 1 });
+        var game = new Game(health: 1);
         game.RunUntil(() => !game.Pet.Powered);
         game.Pet.PickUp();
         game.Pet.CarryTo(300, 500);
@@ -158,7 +164,7 @@ public class CombatTests
     public void The_fight_goes_on_after_a_fall()
     {
         var window = new DesktopMap(Area, [new DesktopWindow(1, new Box(600, 500, 1300, 700))], 88);
-        var game = new Game(Quick with { PairChance = 0, PetHealth = 1000, TimeLimit = 60 }, y: 400) { Map = window };
+        var game = new Game(Quick with { PairChance = 0, TimeLimit = 60 }, y: 400, health: 1000) { Map = window };
         game.RunUntil(() => game.Combat.Glitches is [{ Action: GlitchAction.WindUp }]);
         Assert.Equal(500, game.Pet.Y);
         game.Map = Taskbar;
@@ -170,7 +176,7 @@ public class CombatTests
     [InlineData(20)] [InlineData(1900)]
     public void Fights_at_the_edge_of_the_screen(double x)
     {
-        var game = new Game(Quick with { PairChance = 1, PetHealth = 1000 }, x: x);
+        var game = new Game(Quick with { PairChance = 1, MaxPairChance = 1 }, x: x, health: 1000);
         game.RunUntil(() => game.Combat.Fighting);
         game.RunUntil(() =>
         {
@@ -178,5 +184,45 @@ public class CombatTests
             return !game.Combat.Fighting;
         });
         Assert.Equal(PetAction.Celebrate, game.Pet.Action);
+    }
+
+    [Fact]
+    public void A_weaker_click_only_changes_the_click()
+    {
+        var game = new Game(Quick with { PairChance = 0, MinHealth = 30, MaxHealth = 30, ClickPower = 0.5 });
+        game.RunUntil(() => game.Combat.Fighting);
+        var glitch = Assert.Single(game.Combat.Glitches);
+        game.Combat.Click(glitch, game.Pet);
+        Assert.Equal(25, glitch.Health);
+        game.RunUntil(() => glitch.Health < 25);
+        Assert.Equal(15, glitch.Health);
+    }
+
+    [Theory]
+    [InlineData(0, 10)] [InlineData(1, 12)]
+    public void Every_glitch_beaten_gives_experience(double pairChance, int xp)
+    {
+        var game = new Game(Quick with { PairChance = pairChance, MaxPairChance = 1 }, health: 1000);
+        game.RunUntil(() => game.Combat.Fighting);
+        game.RunUntil(() => !game.Combat.Fighting);
+        Assert.Equal((1, xp), (game.Progress.Level, game.Progress.Xp));
+    }
+
+    [Fact]
+    public void Glitches_hit_harder_as_the_pet_grows()
+    {
+        Assert.True(FirstWound(level: 30) > 3 * FirstWound(level: 1));
+
+        static double FirstWound(int level)
+        {
+            double total = 0;
+            for (int seed = 0; seed < 50; seed++)
+            {
+                var game = new Game(Quick with { PairChance = 0, PairChancePerLevel = 0 }, seed, level: level);
+                game.RunUntil(() => game.Combat.PetHealth < game.Combat.PetMaxHealth);
+                total += game.Combat.PetMaxHealth - game.Combat.PetHealth;
+            }
+            return total;
+        }
     }
 }

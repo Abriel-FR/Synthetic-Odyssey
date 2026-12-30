@@ -19,6 +19,12 @@ public sealed record Settings
     public bool Sounds { get; set; }
 }
 
+public sealed record SavedProgress
+{
+    public int Level { get; set; } = 1;
+    public int Xp { get; set; }
+}
+
 /// <summary>Everything kept between two launches.</summary>
 public sealed record SaveData
 {
@@ -27,35 +33,59 @@ public sealed record SaveData
 
     /// <summary>Where the pet was, from 0 (left of the screen) to 1 (right).</summary>
     public double PetPosition { get; set; } = 0.5;
+
+    public SavedProgress Progress { get; set; } = new();
+
+    /// <summary>When the pet was last running, or null in a save from before the levels.</summary>
+    public DateTimeOffset? LastSeen { get; set; }
+
+    internal bool IsValid =>
+        Settings is { PetName: not null, Screen: not null }
+        && PetPosition is >= 0 and <= 1
+        && Progress is { Level: >= 1 and <= 1000, Xp: >= 0 and <= 1_000_000_000 };
 }
 
-/// <summary>The save on disk. A crash while writing never damages the previous save.</summary>
+/// <summary>
+/// The save on disk. A crash or a power cut while writing never damages it: the new save is complete on the disk
+/// before it takes the place of the old one, which stays as save.backup.json.
+/// </summary>
 public sealed class SaveFile(string folder)
 {
     public string FilePath { get; } = Path.Combine(folder, "save.json");
+    private string BackupPath { get; } = Path.Combine(folder, "save.backup.json");
 
     /// <summary>
     /// The save, or null when there is none. An unreadable save is set aside as save.broken.json
-    /// instead of being overwritten.
+    /// instead of being overwritten, and the backup is used.
     /// </summary>
     public SaveData? Load()
     {
         if (!File.Exists(FilePath)) return null;
+        if (Read(FilePath) is { } data) return data;
+        File.Move(FilePath, Path.Combine(folder, "save.broken.json"), overwrite: true);
+        return File.Exists(BackupPath) ? Read(BackupPath) : null;
+    }
+
+    private static SaveData? Read(string path)
+    {
         try
         {
-            var data = JsonSerializer.Deserialize(File.ReadAllText(FilePath), SaveJson.Default.SaveData);
-            if (data is { Settings: { PetName: not null, Screen: not null } } && data.PetPosition is >= 0 and <= 1) return data;
+            var data = JsonSerializer.Deserialize(File.ReadAllText(path), SaveJson.Default.SaveData);
+            return data is { IsValid: true } ? data : null;
         }
-        catch (JsonException) { }
-        File.Move(FilePath, Path.Combine(folder, "save.broken.json"), overwrite: true);
-        return null;
+        catch (JsonException) { return null; }
     }
 
     public void Write(SaveData data)
     {
         Directory.CreateDirectory(folder);
         string draft = FilePath + ".tmp";
-        File.WriteAllText(draft, JsonSerializer.Serialize(data, SaveJson.Default.SaveData));
+        using (var stream = File.Create(draft))
+        {
+            JsonSerializer.Serialize(stream, data, SaveJson.Default.SaveData);
+            stream.Flush(flushToDisk: true); // otherwise a power cut could leave an empty file under the final name
+        }
+        if (File.Exists(FilePath)) File.Copy(FilePath, BackupPath, overwrite: true);
         File.Move(draft, FilePath, overwrite: true);
     }
 }
