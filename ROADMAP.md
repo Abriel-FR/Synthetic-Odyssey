@@ -2,7 +2,7 @@
 
 Un sprint = une version que Jérémie peut lancer et essayer. Son retour ajuste la suite.
 
-**Où on en est :** conception terminée, sprints 1 à 4 terminés et validés par Jérémie. Sprint 5 en cours : personnage, armures, armes et effets de combat validés, ennemis en cours.
+**Où on en est :** conception terminée, sprints 1 à 4 terminés et validés par Jérémie. Sprint 5 en cours : personnage, armures, armes, effets de combat, ennemis et petits décors validés. Menu et inventaire en cours.
 
 ## Vue d'ensemble
 
@@ -138,16 +138,12 @@ Placé avant le butin, car l'équipement visible dépend du style final.
 **Méthode :** chaque élément est modélisé en 3D dans Blender, puis transformé en images que le jeu affiche. Jérémie valide les éléments un par un, avant l'intégration dans le jeu.
 
 - [x] Personnage : « Sentinelle », avec visière noire et yeux lumineux à 4 expressions
-- [x] Armures : récupération, militaire et prototype avancé
-- [x] Armes : 15 armes, soit 5 types (lame, canon, poings, grande hache à deux mains, paire de dagues) en 3 styles
+- [x] Armures : 4 sets, soit le set de base (blanc, d'après la Sentinelle), récupération, militaire et prototype avancé
+- [x] Armes : 20 armes, soit 5 types (lame, canon, poings, grande hache à deux mains, paire de dagues) pour chacun des 4 sets
 - [x] Effets de combat
-- [ ] Ennemis, avec un léger effet glitch :
-  - [x] Drone, araignée et fauve
-  - [ ] Gros costaud simiesque, entre le gorille et le tank
-  - [ ] Méduse « plug and play »
-  - [ ] Bipède
+- [x] Ennemis, avec un léger effet glitch : drone, araignée, fauve, gros costaud simiesque, méduse « plug and play » et bipède
+- [x] Petits décors : 21 objets, soit 7 par lieu (décharge, ruelle néon et laboratoire)
 - [ ] Réaction du pet quand il est touché
-- [ ] Petits décors
 - [ ] Menu et inventaire : le menu peut être intégré à l'inventaire, et l'inventaire accolé à la page de stats
 - [ ] Intégration dans le jeu : pet de 120 à 150 pixels de haut, vitesse de marche accordée à cette taille, consommation mesurée
 
@@ -156,6 +152,7 @@ Placé avant le butin, car l'équipement visible dépend du style final.
 - [ ] Fouille de trésors
 - [ ] 5 emplacements : arme, casque, torse, jambes, module
 - [ ] Raretés Commun à Légendaire
+- [ ] Set de base : le pet commence avec l'armure blanche et l'épée, et les autres armes blanches se trouvent en butin
 - [ ] Set de récupération, visible sur le pet, et bonus de set complet
 - [ ] Inventaire de 20 places, équipement automatique, verrouillage
 - [ ] Recyclage en ferraille et noyaux, amélioration de l'équipement
@@ -171,7 +168,7 @@ Placé avant le butin, car l'équipement visible dépend du style final.
 
 - [ ] Petits objets destructibles, qui donnent de la ferraille
 - [ ] Objets à attraper et à lancer : environ 3 coups du pet, et l'ennemi est étourdi
-- [ ] Décors qui changent par paliers de niveau
+- [ ] Décors qui changent par paliers de niveau, avec les 3 lieux du sprint 5
 
 ### Sprint 9 : Événements
 
@@ -202,7 +199,7 @@ Placé avant le butin, car l'équipement visible dépend du style final.
 
 Idées et demandes pas encore placées dans un sprint. On ajoute ici, on trie entre deux sprints.
 
-- Nouveaux sets d'équipement après les 3 premiers
+- Nouveaux sets d'équipement après les 4 premiers
 - Sons du jeu (coupés par défaut)
 - Version installée : pour l'instant, le démarrage avec Windows pointe vers le dossier de compilation et échoue si ce dossier est nettoyé ou déplacé
 - Diffusion publique éventuelle
