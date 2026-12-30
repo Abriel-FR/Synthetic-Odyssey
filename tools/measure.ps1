@@ -1,11 +1,12 @@
 <#
-Measures the RAM, CPU and GPU use of the pet, resting and walking, drawn by the CPU or by the graphics card.
-Quit the pet first. Takes about one minute.
+Measures the RAM, CPU and GPU use of the pet: resting, walking and paused. Takes about one minute.
+Add '--hardware --idle' to the options to compare with drawing by the graphics card.
+It starts its own pets with a temporary save, so yours can stay open and is not changed.
 #>
 param(
     [string]$Exe = "$PSScriptRoot\..\src\SyntheticOdyssey.App\bin\Release\net10.0-windows\SyntheticOdyssey.exe",
     [int]$Seconds = 12,
-    [string[]]$Options = @('--software --idle', '--software --walk', '--hardware --idle', '--hardware --walk')
+    [string[]]$Options = @('--idle', '--walk', '--paused')
 )
 
 # Busy time of each GPU engine used by the process, in units of 100 ns.
@@ -17,10 +18,12 @@ function Read-GpuTime([int]$Id) {
     }
 }
 
-if (Get-Process SyntheticOdyssey -ErrorAction SilentlyContinue) { throw 'The pet is already running. Quit it first.' }
+$data = Join-Path ([IO.Path]::GetTempPath()) "SyntheticOdyssey-measure-$PID"
+New-Item -ItemType Directory $data | Out-Null
+'{ "Version": 1 }' | Out-File "$data\save.json" -Encoding ascii # skips the first launch screen
 
 foreach ($option in $Options) {
-    $pet = Start-Process $Exe -ArgumentList $option -PassThru
+    $pet = Start-Process $Exe -ArgumentList "$option --data `"$data`"" -PassThru
     Start-Sleep -Seconds 4 # let it fall on the taskbar and get up
 
     $gpu1 = Read-GpuTime $pet.Id
@@ -40,3 +43,4 @@ foreach ($option in $Options) {
     Stop-Process -Id $pet.Id
     $pet.WaitForExit()
 }
+Remove-Item -Recurse $data

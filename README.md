@@ -10,11 +10,17 @@ Needs Windows and the [.NET 10 SDK](https://dotnet.microsoft.com/download).
 dotnet run --project src/SyntheticOdyssey.App -c Release
 ```
 
-Drag the pet to move it. Right-click it to quit.
+The first launch asks for the name of your pet and a few settings. Then:
+
+- Drag the pet to move it, click it to please it.
+- Right-click it, or click its icon next to the clock, to pause it, change the settings or quit. Windows may keep that icon behind the `^` arrow.
+- It hides by itself while a game, a video or a presentation is full screen.
+
+The save is `%APPDATA%\SyntheticOdyssey\save.json`. Delete it to see the first launch again.
 
 ## Code
 
-- `src/SyntheticOdyssey.Core`: movement rules, with no display code.
-- `src/SyntheticOdyssey.App`: transparent window, window detection and drawing. The look is only in `PetSkin.cs`.
+- `src/SyntheticOdyssey.Core`: rules of movement, emotes, full screen and save, with no display code.
+- `src/SyntheticOdyssey.App`: transparent window, window detection, settings, icon next to the clock and drawing. The look is only in `PetSkin.cs`, `EmoteBubble.cs` and `pet.ico`.
 - `tests/SyntheticOdyssey.Core.Tests`: run with `dotnet test`.
 - `tools/measure.ps1`: RAM, CPU and GPU use.

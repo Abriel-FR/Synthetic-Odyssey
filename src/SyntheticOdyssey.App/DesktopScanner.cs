@@ -6,17 +6,22 @@ using static SyntheticOdyssey.App.NativeMethods;
 namespace SyntheticOdyssey.App;
 
 /// <summary>
-/// Reads the open windows and the main screen, without the taskbar.
+/// Reads the open windows and the screen of the pet, without the taskbar.
 /// The map stays the same object until something moves.
 /// </summary>
-internal sealed class DesktopScanner(double petHeight)
+internal sealed class DesktopScanner(Screen screen, double petHeight)
 {
     private const double SecondsBetweenScans = 0.25;
 
     private readonly StringBuilder _className = new(64);
+    private readonly List<ScreenWindow> _shown = [];
     private List<DesktopWindow> _found = [];
+    private Screen _screen = screen;
     private double _sinceScan;
     private DesktopMap? _map;
+
+    /// <summary>True when a game, a video or a presentation fills the screen of the pet.</summary>
+    public bool FullScreen { get; private set; }
 
     /// <param name="ridden">The window under the pet, checked on every call because it may be moving.</param>
     public DesktopMap Read(double seconds, nint ridden)
@@ -34,15 +39,20 @@ internal sealed class DesktopScanner(double petHeight)
     {
         _sinceScan = 0;
         _found = new List<DesktopWindow>(_found.Count);
+        _shown.Clear();
         EnumWindows((hwnd, _) =>
         {
-            if (IsWalkable(hwnd, out var bounds)) _found.Add(new DesktopWindow(hwnd, bounds));
+            if (!IsWalkable(hwnd, out var bounds)) return true;
+            _found.Add(new DesktopWindow(hwnd, bounds));
+            _shown.Add(new ScreenWindow(bounds,
+                StaysOnTop: (GetWindowLongW(hwnd, GwlExStyle) & WsExTopmost) != 0,
+                HasTitleBar: (GetWindowLongW(hwnd, GwlStyle) & WsCaption) == WsCaption));
             return true;
         }, 0);
 
-        var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
-        GetMonitorInfoW(MonitorFromPoint(default, 1), ref info);
-        var area = ToBox(info.Work);
+        _screen = Screens.Read(_screen.Handle) ?? _screen;
+        var area = _screen.Area;
+        FullScreen = Core.FullScreen.IsActive(_screen.Bounds, area, _shown);
 
         if (_map is null || _map.Area != area || !_map.Windows.SequenceEqual(_found))
             _map = new DesktopMap(area, _found, petHeight);
@@ -62,9 +72,7 @@ internal sealed class DesktopScanner(double petHeight)
         if (_className.ToString() is "Progman" or "WorkerW" or "Shell_TrayWnd" or "Windows.UI.Core.CoreWindow") return false;
 
         if (DwmGetWindowAttribute(hwnd, DwmwaExtendedFrameBounds, out Rect rect, Marshal.SizeOf<Rect>()) != 0) return false;
-        bounds = ToBox(rect);
+        bounds = Screens.ToBox(rect);
         return bounds.Width >= 100 && bounds.Height >= 40;
     }
-
-    private static Box ToBox(Rect r) => new(r.Left, r.Top, r.Right, r.Bottom);
 }
