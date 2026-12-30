@@ -16,7 +16,7 @@ public sealed class SaveFileTests : IDisposable
     [Fact]
     public void Gives_back_what_was_saved()
     {
-        var data = new SaveData { Settings = new Settings { PetName = "Zoé 🤖", Screen = @"\\.\DISPLAY2", Sounds = true }, PetPosition = 0.25, Progress = new SavedProgress { Level = 7, Xp = 120 }, LastSeen = DateTimeOffset.UtcNow };
+        var data = new SaveData { Settings = new Settings { PetName = "Zoé 🤖", Screen = @"\\.\DISPLAY2", Sounds = true }, PetPosition = 0.25, Progress = new SavedProgress { Level = 7, Xp = 120 }, LastSeen = DateTimeOffset.UtcNow, StatsPlace = new SavedPlace { Left = -300, Top = 40.5 } };
         File.Write(new SaveData());
         File.Write(data);
         Assert.Equal(data, File.Load());
