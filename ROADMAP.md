@@ -2,7 +2,7 @@
 
 Un sprint = une version que Abriel-FR peut lancer et essayer. Son retour ajuste la suite.
 
-**Où on en est :** conception terminée, sprint 1 terminé et validé par Abriel-FR. Sprint 2 livré, à essayer par Abriel-FR.
+**Où on en est :** conception terminée, sprints 1 et 2 terminés et validés par Abriel-FR. Sprint 3 en cours.
 
 ## Vue d'ensemble
 
@@ -10,8 +10,8 @@ Un sprint = une version que Abriel-FR peut lancer et essayer. Son retour ajuste 
 | --- | --- | --- |
 | 0. Conception | lire toutes les règles du jeu | ✅ Terminé |
 | 1. Il marche | voir le pet marcher sur ta barre des tâches et tes fenêtres | ✅ Terminé |
-| 2. Il s'installe | le laisser tourner toute la journée sans qu'il gêne | 🧪 À essayer |
-| 3. Premier combat | le voir battre un glitch et l'aider d'un clic | À faire |
+| 2. Il s'installe | le laisser tourner toute la journée sans qu'il gêne | ✅ Terminé |
+| 3. Premier combat | le voir battre un glitch et l'aider d'un clic | 🔧 En cours |
 | 4. Il progresse | le retrouver plus fort chaque jour | À faire |
 | 5. Direction artistique | découvrir le vrai look du pet et des glitchs | À faire |
 | 6. Butin | l'équiper et voir son armure changer | À faire |
@@ -71,7 +71,7 @@ Ajouté pour pouvoir l'essayer : attraper le pet à la souris et le déposer, et
 
 Mesurées en même temps, les versions des sprints 1 et 2 consomment autant en marche (3,5 %). Après l'ouverture des réglages, la RAM monte à environ 31 Mo jusqu'au prochain lancement.
 
-Pas encore essayé : plusieurs écrans, car le PC n'en a qu'un.
+Pas encore vérifié : plusieurs écrans, car le PC n'en a qu'un, et la pause pendant un vrai jeu.
 
 Ajouté : un clic sur le pet lui fait plaisir (un cœur), en attendant la page de stats du sprint 4.
 
@@ -88,6 +88,7 @@ Ajouté : un clic sur le pet lui fait plaisir (un cœur), en attendant la page d
 - [ ] Page de stats en cliquant sur le pet
 - [ ] Ennemis plus dangereux avec les niveaux
 - [ ] Petite progression quand le PC est éteint
+- [ ] Sauvegarde qui résiste à une coupure de courant pendant l'écriture, avant d'y mettre les niveaux
 
 ### Sprint 5 : Direction artistique
 
@@ -148,6 +149,7 @@ Idées et demandes pas encore placées dans un sprint. On ajoute ici, on trie en
 
 - Nouveaux sets d'équipement après les 3 premiers
 - Sons du jeu (coupés par défaut)
+- Version installée : pour l'instant, le démarrage avec Windows pointe vers le dossier de compilation et échoue si ce dossier est nettoyé ou déplacé
 - Diffusion publique éventuelle
 
 ## Mise à jour
