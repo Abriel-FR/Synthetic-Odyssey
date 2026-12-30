@@ -2,14 +2,14 @@
 
 Un sprint = une version que Jérémie peut lancer et essayer. Son retour ajuste la suite.
 
-**Où on en est :** conception terminée, sprint 1 en attente du feu vert de Jérémie.
+**Où on en est :** conception terminée, sprint 1 en cours.
 
 ## Vue d'ensemble
 
 | Sprint | À la fin, tu peux… | État |
 | --- | --- | --- |
 | 0. Conception | lire toutes les règles du jeu | ✅ Terminé |
-| 1. Il marche | voir le pet marcher sur ta barre des tâches et tes fenêtres | ⏭️ Prochain |
+| 1. Il marche | voir le pet marcher sur ta barre des tâches et tes fenêtres | 🔧 En cours |
 | 2. Il s'installe | le laisser tourner toute la journée sans qu'il gêne | À faire |
 | 3. Premier combat | le voir battre un glitch et l'aider d'un clic | À faire |
 | 4. Il progresse | le retrouver plus fort chaque jour | À faire |
@@ -24,7 +24,7 @@ Le jeu devient jouable au sprint 3 et son contenu de départ est complet au spri
 
 ## Détail des sprints
 
-Seul le prochain sprint est vraiment détaillé. Les autres sont précisés au moment de les commencer.
+Seul le sprint en cours est vraiment détaillé. Les autres sont précisés au moment de les commencer.
 
 ### Sprint 1 : Il marche
 
