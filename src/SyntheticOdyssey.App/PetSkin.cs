@@ -1,0 +1,132 @@
+using System.Windows;
+using System.Windows.Media;
+
+namespace SyntheticOdyssey.App;
+
+/// <summary>
+/// Draws a pose. The feet are at (0, 0), the pet looks right and is 300 units tall.
+/// The final art only has to replace this.
+/// </summary>
+public interface IPetSkin
+{
+    void Draw(DrawingContext dc, in PetPose pose);
+}
+
+/// <summary>Placeholder look: a stocky android made of thick lines and rounded boxes.</summary>
+public sealed class SimpleSkin : IPetSkin
+{
+    private const double Hip = 92, Leg = 36, Foot = 20, Shoulder = 166, Arm = 34, Outline = 10;
+
+    private static readonly Brush Shell = Frozen("#F4F7FB"), Shade = Frozen("#BCC8D6"), Joint = Frozen("#262D3A"),
+        Ink = Frozen("#0D1119"), Glow = Frozen("#39D5FF");
+    private static readonly Pen InkPen = Line(Ink, 6), EyePen = Line(Glow, 8);
+    private static readonly Pen LegInk = Line(Ink, 28 + Outline), LegShell = Line(Shell, 28), LegShade = Line(Shade, 28);
+    private static readonly Pen ArmInk = Line(Ink, 22 + Outline), ArmShell = Line(Shell, 22), ArmShade = Line(Shade, 22);
+
+    public void Draw(DrawingContext dc, in PetPose pose)
+    {
+        // The lower foot touches the ground, whatever the legs are doing.
+        double reach = Math.Max(LegReach(pose.NearThigh, pose.NearKnee), LegReach(pose.FarThigh, pose.FarKnee));
+
+        dc.PushTransform(new RotateTransform(pose.Spin, 0, -140));
+        dc.PushTransform(new ScaleTransform(2 - pose.Stretch, pose.Stretch));
+        dc.PushTransform(new TranslateTransform(0, Hip - reach));
+
+        DrawLeg(dc, 14, pose.FarThigh, pose.FarKnee, LegShade, Shade);
+        DrawLeg(dc, -12, pose.NearThigh, pose.NearKnee, LegShell, Shell);
+
+        dc.PushTransform(new RotateTransform(pose.Lean, 0, -Hip));
+        dc.PushTransform(new TranslateTransform(0, pose.Bob));
+        DrawArm(dc, 26, pose.FarArm, pose.FarElbow, ArmShade);
+        dc.DrawRoundedRectangle(Joint, InkPen, new Rect(-30, -Shoulder - 34, 60, 50), 8, 8);
+        dc.DrawRoundedRectangle(Shell, InkPen, new Rect(-38, -Shoulder - 12, 76, 84), 24, 24);
+        dc.DrawEllipse(Glow, null, new Point(14, -Shoulder + 24), 9, 9);
+        DrawHead(dc, pose.Expression);
+        DrawArm(dc, -26, pose.NearArm, pose.NearElbow, ArmShell);
+        dc.Pop();
+        dc.Pop();
+
+        dc.Pop();
+        dc.Pop();
+        dc.Pop();
+    }
+
+    private static void DrawHead(DrawingContext dc, Expression expression)
+    {
+        dc.DrawRoundedRectangle(Shell, InkPen, new Rect(-62, -297, 124, 104), 42, 42);
+        dc.DrawRoundedRectangle(Ink, null, new Rect(-24, -270, 82, 54), 18, 18);
+        dc.DrawEllipse(Joint, InkPen, new Point(-42, -242), 11, 11);
+
+        foreach (double x in (ReadOnlySpan<double>)[2, 36])
+        {
+            const double y = -243;
+            switch (expression)
+            {
+                case Expression.Neutral:
+                    dc.DrawRoundedRectangle(Glow, null, new Rect(x - 8, y - 14, 16, 28), 7, 7);
+                    break;
+                case Expression.Surprised:
+                    dc.DrawEllipse(null, EyePen, new Point(x, y), 9, 12);
+                    break;
+                case Expression.Blink:
+                    dc.DrawLine(EyePen, new Point(x - 8, y + 4), new Point(x + 8, y + 4));
+                    break;
+                case Expression.Happy:
+                    dc.DrawLine(EyePen, new Point(x - 9, y + 5), new Point(x, y - 7));
+                    dc.DrawLine(EyePen, new Point(x, y - 7), new Point(x + 9, y + 5));
+                    break;
+                case Expression.Dazed:
+                    dc.DrawLine(EyePen, new Point(x - 8, y - 9), new Point(x + 8, y + 9));
+                    dc.DrawLine(EyePen, new Point(x + 8, y - 9), new Point(x - 8, y + 9));
+                    break;
+            }
+        }
+    }
+
+    private static void DrawLeg(DrawingContext dc, double x, double thigh, double knee, Pen pen, Brush foot)
+    {
+        var hip = new Point(x, -Hip);
+        var bend = Along(hip, thigh, Leg);
+        var ankle = Along(bend, thigh + knee, Leg);
+        DrawLimb(dc, hip, bend, ankle, LegInk, pen);
+        dc.DrawRoundedRectangle(foot, InkPen, new Rect(ankle.X - 19, ankle.Y - 2, 50, Foot - 1), 9, 9);
+    }
+
+    private static void DrawArm(DrawingContext dc, double x, double shoulder, double elbow, Pen pen)
+    {
+        var from = new Point(x, -Shoulder);
+        var bend = Along(from, shoulder, Arm);
+        var hand = Along(bend, shoulder + elbow, Arm);
+        DrawLimb(dc, from, bend, hand, ArmInk, pen);
+        dc.DrawEllipse(Joint, InkPen, hand, 12, 12);
+    }
+
+    private static void DrawLimb(DrawingContext dc, Point a, Point b, Point c, Pen ink, Pen fill)
+    {
+        dc.DrawLine(ink, a, b);
+        dc.DrawLine(ink, b, c);
+        dc.DrawLine(fill, a, b);
+        dc.DrawLine(fill, b, c);
+    }
+
+    private static double LegReach(double thigh, double knee) => Leg * Cos(thigh) + Leg * Cos(thigh + knee) + Foot;
+
+    private static Point Along(Point from, double degrees, double length) =>
+        new(from.X - length * Math.Sin(degrees * Math.PI / 180), from.Y + length * Cos(degrees));
+
+    private static double Cos(double degrees) => Math.Cos(degrees * Math.PI / 180);
+
+    private static Brush Frozen(string color)
+    {
+        var brush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(color));
+        brush.Freeze();
+        return brush;
+    }
+
+    private static Pen Line(Brush brush, double width)
+    {
+        var pen = new Pen(brush, width) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round };
+        pen.Freeze();
+        return pen;
+    }
+}

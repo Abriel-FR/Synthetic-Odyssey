@@ -1,0 +1,12 @@
+bin/
+obj/
+publish/
+.vs/
+*.user
+TestResults/
+
+# Reference pictures by other artists: never commit them
+/*.webp
+/*.jpg
+/*.jpeg
+/*.png
