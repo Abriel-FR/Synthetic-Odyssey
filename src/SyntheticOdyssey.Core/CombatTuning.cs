@@ -3,9 +3,9 @@ namespace SyntheticOdyssey.Core;
 /// <summary>Numbers of the fights: seconds, health points, and pixels at 100 % display scale.</summary>
 public sealed record CombatTuning
 {
-    /// <summary>Quiet time between two fights.</summary>
-    public double MinCalm { get; init; } = 60;
-    public double MaxCalm { get; init; } = 180;
+    /// <summary>Quiet time between the end of a fight, or of a reboot, and the next fight.</summary>
+    public double MinCalm { get; init; } = 40;
+    public double MaxCalm { get; init; } = 60;
 
     /// <summary>The glitches give up after this time: a fight is never long.</summary>
     public double TimeLimit { get; init; } = 15;

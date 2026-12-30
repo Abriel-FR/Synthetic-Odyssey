@@ -77,7 +77,7 @@ Ajouté : un clic sur le pet lui fait plaisir (un cœur), en attendant la page d
 
 ### Sprint 3 : Premier combat
 
-- [x] Premier glitch, qui apparaît toutes les 1 à 3 minutes, parfois par deux
+- [x] Premier glitch, qui apparaît toutes les 1 à 3 minutes, parfois par deux (40 secondes à 1 minute depuis le sprint 4)
 - [x] Lame et coup rapide, combat de 5 à 15 secondes
 - [x] Clic sur l'ennemi = un coup du pet, avec effet d'impact
 - [x] Défaite sans perte, redémarrage plus rapide si on l'aide
@@ -110,7 +110,8 @@ Pour voir des combats sans attendre : option `--fight`, et `--lose` pour voir un
 
 **Règles choisies :**
 
-- Un glitch seul rapporte 10 XP, un glitch en duo 6 XP, même si le combat est perdu ensuite. Il n'y a pas de niveau maximum.
+- Un glitch arrive 40 secondes à 1 minute après la fin du combat précédent, au lieu de 1 à 3 minutes : Abriel-FR trouvait le rythme trop lent.
+- Un glitch seul rapporte 6 XP, un glitch en duo 4 XP, même si le combat est perdu ensuite. Il n'y a pas de niveau maximum.
 - À 8 heures d'utilisation par jour, une simulation atteint le niveau 30 en 3 à 4 semaines.
 - Les PV et les dégâts des glitchs suivent le niveau du pet, et les duos deviennent un peu plus fréquents. Sans aide, le pet gagne entre 80 et 93 % de ses combats aux niveaux 1, 10, 30 et 60 en simulation, toujours en moins de 15 secondes.
 - PC éteint, en veille ou pet en pause : 60 XP par heure, environ un quart du rythme normal, avec 8 heures comptées au maximum. Le résumé s'affiche après une heure d'absence.
