@@ -3,7 +3,7 @@ namespace SyntheticOdyssey.Core;
 public enum GlitchAction { Appear, Hover, WindUp, Strike, Die, Leave }
 
 /// <summary>An enemy. It floats, so windows and falls do not matter to it. X and Y are the ground point under it.</summary>
-public sealed class Glitch(double x, double y, int side, int health, double damageFactor)
+public sealed class Glitch(double x, double y, int side, int health, double strength, int xp)
 {
     public const double AppearLength = 0.6, WindUpLength = 0.45, StrikeLength = 0.35, DieLength = 0.45, LeaveLength = 0.6;
 
@@ -12,7 +12,10 @@ public sealed class Glitch(double x, double y, int side, int health, double dama
 
     /// <summary>The side of the pet it prefers: -1 for left, 1 for right.</summary>
     internal int Side { get; } = side;
-    internal double DamageFactor { get; } = damageFactor;
+
+    /// <summary>How much harder it hits than a lone glitch of level 1.</summary>
+    internal double Strength { get; } = strength;
+    internal int Xp { get; } = xp;
     internal double AttackIn { get; set; }
     internal double StrikeFrom { get; set; }
     internal bool Landed { get; set; }
