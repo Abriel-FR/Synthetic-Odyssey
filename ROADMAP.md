@@ -2,7 +2,7 @@
 
 Un sprint = une version que Abriel-FR peut lancer et essayer. Son retour ajuste la suite.
 
-**Où on en est :** conception terminée, sprints 1 à 3 terminés et validés par Abriel-FR. Sprint 4 livré, à essayer par Abriel-FR.
+**Où on en est :** conception terminée, sprints 1 à 4 terminés et validés par Abriel-FR. Prochain : sprint 5, en attente de son feu vert.
 
 ## Vue d'ensemble
 
@@ -12,8 +12,8 @@ Un sprint = une version que Abriel-FR peut lancer et essayer. Son retour ajuste 
 | 1. Il marche | voir le pet marcher sur ta barre des tâches et tes fenêtres | ✅ Terminé |
 | 2. Il s'installe | le laisser tourner toute la journée sans qu'il gêne | ✅ Terminé |
 | 3. Premier combat | le voir battre un glitch et l'aider d'un clic | ✅ Terminé |
-| 4. Il progresse | le retrouver plus fort chaque jour | 🧪 À essayer |
-| 5. Direction artistique | découvrir le vrai look du jeu : pet, ennemis, équipement et menu | À faire |
+| 4. Il progresse | le retrouver plus fort chaque jour | ✅ Terminé |
+| 5. Direction artistique | découvrir le vrai look du jeu : pet, ennemis, équipement et menu | ⏭️ Prochain |
 | 6. Butin | l'équiper et voir son armure changer | À faire |
 | 7. Variété | voir plusieurs styles de combat, armes et sets | À faire |
 | 8. Décors | attraper un objet et le lancer sur un ennemi | À faire |
