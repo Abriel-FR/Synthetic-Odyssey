@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SyntheticOdyssey.App/SyntheticOdyssey.App.csproj" />
+    <Project Path="src/SyntheticOdyssey.Core/SyntheticOdyssey.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SyntheticOdyssey.Core.Tests/SyntheticOdyssey.Core.Tests.csproj" />
+  </Folder>
+</Solution>

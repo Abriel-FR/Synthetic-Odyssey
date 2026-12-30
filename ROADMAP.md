@@ -2,14 +2,14 @@
 
 Un sprint = une version que Jérémie peut lancer et essayer. Son retour ajuste la suite.
 
-**Où on en est :** conception terminée, sprint 1 en cours.
+**Où on en est :** conception terminée, sprint 1 livré, à essayer par Jérémie.
 
 ## Vue d'ensemble
 
 | Sprint | À la fin, tu peux… | État |
 | --- | --- | --- |
 | 0. Conception | lire toutes les règles du jeu | ✅ Terminé |
-| 1. Il marche | voir le pet marcher sur ta barre des tâches et tes fenêtres | 🔧 En cours |
+| 1. Il marche | voir le pet marcher sur ta barre des tâches et tes fenêtres | 🧪 À essayer |
 | 2. Il s'installe | le laisser tourner toute la journée sans qu'il gêne | À faire |
 | 3. Premier combat | le voir battre un glitch et l'aider d'un clic | À faire |
 | 4. Il progresse | le retrouver plus fort chaque jour | À faire |
@@ -29,21 +29,33 @@ Seul le sprint en cours est vraiment détaillé. Les autres sont précisés au m
 
 ### Sprint 1 : Il marche
 
-- [ ] Pet en version simple : silhouette ramassée et visière, sans détails (le vrai dessin vient au sprint 5)
-- [ ] Animations : repos, marche, chute
-- [ ] Marche sur la barre des tâches
-- [ ] Marche sur le sommet des fenêtres, sans jamais entrer dedans
-- [ ] Chute sans dégâts si la fenêtre disparaît
-- [ ] Les clics passent à travers, sauf sur le pet
-- [ ] Mesure de la RAM, du CPU et du GPU sur le PC de Jérémie
+- [x] Pet en version simple : silhouette ramassée et visière, sans détails (le vrai dessin vient au sprint 5)
+- [x] Animations : repos, marche, chute
+- [x] Marche sur la barre des tâches
+- [x] Marche sur le sommet des fenêtres, sans jamais entrer dedans
+- [x] Chute sans dégâts si la fenêtre disparaît
+- [x] Les clics passent à travers, sauf sur le pet
+- [x] Mesure de la RAM, du CPU et du GPU sur le PC de Jérémie
 
-**À décider à la fin :** garder WPF, ou passer l'affichage en Direct2D si la consommation déçoit.
-Repères proposés : moins de 100 Mo de RAM, moins de 2 % d'un cœur au repos.
+**Résultat mesuré** (Ryzen 5 3600, RTX 3060, écran 3840 × 1080, `tools/measure.ps1`, 12 secondes par mesure) :
+
+| Dessin par | Action | RAM privée | CPU (% d'un cœur) | GPU |
+| --- | --- | --- | --- | --- |
+| Processeur (choisi) | Repos | 21 Mo | 0,9 % | 0 % |
+| Processeur (choisi) | Marche | 22 Mo | 2,9 % | 0 % |
+| Carte graphique | Repos | 31 Mo | 5,3 % | 0,1 % |
+| Carte graphique | Marche | 29 Mo | 4,7 % | 0,2 % |
+
+En comptant les bibliothèques partagées avec Windows, la RAM est d'environ 80 Mo.
+
+**Décision proposée :** garder WPF, avec le dessin par le processeur. Les repères (moins de 100 Mo de RAM, moins de 2 % d'un cœur au repos) sont tenus.
+
+Ajouté pour pouvoir l'essayer : attraper le pet à la souris et le déposer, et clic droit puis « Quit » pour le fermer.
 
 ### Sprint 2 : Il s'installe
 
 - [ ] Pause automatique en plein écran
-- [ ] Il se tient quand la fenêtre bouge lentement
+- [x] Il se tient quand la fenêtre bouge lentement (fait au sprint 1)
 - [ ] Expressions de la visière et bulles d'emotes
 - [ ] Premier lancement : nom du pet, écran, sons, démarrage avec Windows
 - [ ] Icône près de l'horloge : pause et réglages
