@@ -23,3 +23,12 @@ Cette règle est la demande permanente de Jérémie d'utiliser ces deux sous-age
 ## Roadmap
 
 `ROADMAP.md` contient les sprints et le backlog. Le lire avant de commencer un travail sur le jeu, et le mettre à jour dans la même pull request que ce travail.
+
+## Fiches Obsidian
+
+Règle de Jérémie : les fiches Obsidian sont le deuxième cerveau du projet. La documentation se construit à partir d'elles, et elles restent à jour.
+
+- **Où :** sur le PC de Jérémie, dans le coffre `J:\Obsidian Vault\Claude`. Partir de la fiche « Synthetic Odyssey », dans `Projets`, reliée depuis `INDEX`.
+- **Sur ce PC :** lire cette fiche avant de travailler, puis les notes liées qui concernent la tâche.
+- **Dans le cloud :** le coffre n'est pas accessible. S'appuyer sur la mémoire du projet et `ROADMAP.md`.
+- **Mise à jour :** le fil « Ranger le projet dans Obsidian » est le seul à modifier les fiches, selon les bonnes pratiques d'Obsidian. Lui faire transmettre chaque décision, validation ou étape terminée.
