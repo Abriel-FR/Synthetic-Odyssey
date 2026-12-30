@@ -156,6 +156,7 @@ Placé avant le butin, car l'équipement visible dépend du style final.
 - [ ] Capacités à débloquer avec les noyaux, dont la marche sous les fenêtres
 - [ ] Équilibrage : premier set en 2 à 3 jours, tout le contenu en 3 à 4 semaines
 - [ ] Équilibrage des combats : comprendre pourquoi Jérémie voit le pet perdre souvent, alors que les simulations du sprint 3 donnaient 80 à 93 % de victoires
+- [ ] Équilibrage du clic : Jérémie le trouve un peu trop fort (aujourd'hui, un clic vaut un coup du pet)
 
 ### Sprint 11 : Assistant
 
