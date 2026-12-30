@@ -1,0 +1,54 @@
+namespace SyntheticOdyssey.Core;
+
+public enum GlitchAction { Appear, Hover, WindUp, Strike, Die, Leave }
+
+/// <summary>An enemy. It floats, so windows and falls do not matter to it. X and Y are the ground point under it.</summary>
+public sealed class Glitch(double x, double y, int side, int health, double damageFactor)
+{
+    public const double AppearLength = 0.6, WindUpLength = 0.45, StrikeLength = 0.35, DieLength = 0.45, LeaveLength = 0.6;
+
+    public double X { get; internal set; } = x;
+    public double Y { get; internal set; } = y;
+
+    /// <summary>The side of the pet it prefers: -1 for left, 1 for right.</summary>
+    internal int Side { get; } = side;
+    internal double DamageFactor { get; } = damageFactor;
+    internal double AttackIn { get; set; }
+    internal double StrikeFrom { get; set; }
+    internal bool Landed { get; set; }
+
+    public int Facing { get; internal set; } = -side;
+    public int MaxHealth { get; } = health;
+    public int Health { get; private set; } = health;
+    public GlitchAction Action { get; private set; } = GlitchAction.Appear;
+
+    /// <summary>Seconds since the current action began.</summary>
+    public double ActionTime { get; private set; }
+
+    /// <summary>Seconds since it was last hit.</summary>
+    public double HitAgo { get; private set; } = double.PositiveInfinity;
+
+    /// <summary>It can still fight and be hit.</summary>
+    public bool Active => Action is not (GlitchAction.Die or GlitchAction.Leave);
+
+    internal bool Gone => Action == GlitchAction.Die && ActionTime > DieLength || Action == GlitchAction.Leave && ActionTime > LeaveLength;
+
+    internal void Age(double seconds)
+    {
+        ActionTime += seconds;
+        HitAgo += seconds;
+    }
+
+    internal void Begin(GlitchAction action)
+    {
+        Action = action;
+        ActionTime = 0;
+    }
+
+    internal void TakeHit(int damage)
+    {
+        Health = Math.Max(0, Health - damage);
+        HitAgo = 0;
+        if (Health == 0) Begin(GlitchAction.Die);
+    }
+}

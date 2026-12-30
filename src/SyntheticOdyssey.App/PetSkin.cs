@@ -18,16 +18,29 @@ public sealed class SimpleSkin : IPetSkin
     private const double Hip = 92, Leg = 36, Foot = 20, Shoulder = 166, Arm = 34, Outline = 10;
 
     private static readonly Brush Shell = Frozen("#F4F7FB"), Shade = Frozen("#BCC8D6"), Joint = Frozen("#262D3A"),
-        Ink = Frozen("#0D1119"), Glow = Frozen("#39D5FF");
+        Ink = Frozen("#0D1119");
+    public static readonly Brush Glow = Frozen("#39D5FF");
     private static readonly Pen InkPen = Line(Ink, 6), EyePen = Line(Glow, 8);
     private static readonly Pen LegInk = Line(Ink, 28 + Outline), LegShell = Line(Shell, 28), LegShade = Line(Shade, 28);
     private static readonly Pen ArmInk = Line(Ink, 22 + Outline), ArmShell = Line(Shell, 22), ArmShade = Line(Shade, 22);
+
+    private static readonly Pen BladeInk = Line(Ink, 24), BladeGlow = Line(Glow, 15), BladeCore = Line(Brushes.White, 5);
+    private static readonly Geometry SlashTrail = Shape("M10,-322 A160,160 0 0 1 112,-76 A205,205 0 0 0 10,-322 Z"),
+        SlashCore = Shape("M50,-306 A160,160 0 0 1 124,-100 A182,182 0 0 0 50,-306 Z");
 
     public void Draw(DrawingContext dc, in PetPose pose)
     {
         // The lower foot touches the ground, whatever the legs are doing.
         double reach = Math.Max(LegReach(pose.NearThigh, pose.NearKnee), LegReach(pose.FarThigh, pose.FarKnee));
 
+        dc.PushTransform(new TranslateTransform(pose.Lunge, 0));
+        if (pose.Slash > 0)
+        {
+            dc.PushOpacity(pose.Slash);
+            dc.DrawGeometry(Glow, null, SlashTrail);
+            dc.DrawGeometry(Brushes.White, null, SlashCore);
+            dc.Pop();
+        }
         dc.PushTransform(new RotateTransform(pose.Spin, 0, -140));
         dc.PushTransform(new ScaleTransform(2 - pose.Stretch, pose.Stretch));
         dc.PushTransform(new TranslateTransform(0, Hip - reach));
@@ -41,7 +54,8 @@ public sealed class SimpleSkin : IPetSkin
         dc.DrawRoundedRectangle(Joint, InkPen, new Rect(-30, -Shoulder - 34, 60, 50), 8, 8);
         dc.DrawRoundedRectangle(Shell, InkPen, new Rect(-38, -Shoulder - 12, 76, 84), 24, 24);
         dc.DrawEllipse(Glow, null, new Point(14, -Shoulder + 24), 9, 9);
-        DrawHead(dc, pose.Expression);
+        DrawHead(dc, pose.Expression, pose.Charge);
+        if (pose.Blade > 0) DrawBlade(dc, -26, pose.NearArm, pose.NearElbow, pose.Blade);
         DrawArm(dc, -26, pose.NearArm, pose.NearElbow, ArmShell);
         dc.Pop();
         dc.Pop();
@@ -49,13 +63,21 @@ public sealed class SimpleSkin : IPetSkin
         dc.Pop();
         dc.Pop();
         dc.Pop();
+        dc.Pop();
     }
 
-    private static void DrawHead(DrawingContext dc, Expression expression)
+    private static void DrawHead(DrawingContext dc, Expression expression, double charge)
     {
         dc.DrawRoundedRectangle(Shell, InkPen, new Rect(-62, -297, 124, 104), 42, 42);
         dc.DrawRoundedRectangle(Ink, null, new Rect(-24, -270, 82, 54), 18, 18);
         dc.DrawEllipse(Joint, InkPen, new Point(-42, -242), 11, 11);
+
+        if (expression == Expression.Off)
+        {
+            dc.DrawRoundedRectangle(Joint, null, new Rect(-12, -249, 58, 12), 6, 6);
+            dc.DrawRoundedRectangle(Glow, null, new Rect(-12, -249, 12 + 46 * charge, 12), 6, 6);
+            return;
+        }
 
         foreach (double x in (ReadOnlySpan<double>)[2, 36])
         {
@@ -70,6 +92,13 @@ public sealed class SimpleSkin : IPetSkin
                     break;
                 case Expression.Blink:
                     dc.DrawLine(EyePen, new Point(x - 8, y + 4), new Point(x + 8, y + 4));
+                    break;
+                case Expression.Angry:
+                    // Both eyes slant down to the middle of the face.
+                    double inner = x > 10 ? -9 : 9;
+                    dc.DrawLine(EyePen, new Point(x - inner, y - 8), new Point(x + inner, y + 2));
+                    dc.DrawLine(EyePen, new Point(x - inner, y - 8), new Point(x - inner * 0.6, y + 8));
+                    dc.DrawLine(EyePen, new Point(x - inner * 0.6, y + 8), new Point(x + inner, y + 8));
                     break;
                 case Expression.Curious:
                     // One eye wide open, the other half closed.
@@ -110,6 +139,16 @@ public sealed class SimpleSkin : IPetSkin
         dc.DrawEllipse(Joint, InkPen, hand, 12, 12);
     }
 
+    /// <summary>A blade of light that continues the forearm.</summary>
+    private static void DrawBlade(DrawingContext dc, double x, double shoulder, double elbow, double length)
+    {
+        var hand = Along(Along(new Point(x, -Shoulder), shoulder, Arm), shoulder + elbow, Arm);
+        var tip = Along(hand, shoulder + elbow, 14 + 88 * length);
+        dc.DrawLine(BladeInk, hand, tip);
+        dc.DrawLine(BladeGlow, hand, tip);
+        dc.DrawLine(BladeCore, hand, tip);
+    }
+
     private static void DrawLimb(DrawingContext dc, Point a, Point b, Point c, Pen ink, Pen fill)
     {
         dc.DrawLine(ink, a, b);
@@ -124,6 +163,13 @@ public sealed class SimpleSkin : IPetSkin
         new(from.X - length * Math.Sin(degrees * Math.PI / 180), from.Y + length * Cos(degrees));
 
     private static double Cos(double degrees) => Math.Cos(degrees * Math.PI / 180);
+
+    private static Geometry Shape(string path)
+    {
+        var shape = Geometry.Parse(path);
+        shape.Freeze();
+        return shape;
+    }
 
     private static Brush Frozen(string color)
     {

@@ -1,6 +1,6 @@
 namespace SyntheticOdyssey.Core;
 
-public enum PetAction { Idle, Walk, Jump, Fall, Land, HoldOn, Carried }
+public enum PetAction { Idle, Walk, Jump, Fall, Land, HoldOn, Carried, Guard, Strike, Celebrate, Off, Reboot }
 
 /// <summary>
 /// Movement rules of the pet. Knows nothing about how it is drawn or where windows come from.
@@ -8,12 +8,13 @@ public enum PetAction { Idle, Walk, Jump, Fall, Land, HoldOn, Carried }
 /// </summary>
 public sealed class Pet(PetTuning tuning, Random random, double x, double y)
 {
+    public const double StrikeHitTime = 0.16, StrikeLength = 0.4, CelebrateLength = 1.4, RebootLength = 1.2;
     private const double SoftLanding = 0.18, HardLanding = 1.3, GripRelease = 0.4;
 
     private readonly HashSet<nint> _covering = [];
     private DesktopMap? _map;
     private Box _supportBounds;
-    private double _vx, _vy, _highestY = y, _decisionIn, _windowSpeed, _stillFor;
+    private double _vx, _vy, _highestY = y, _decisionIn, _windowSpeed, _stillFor = GripRelease;
 
     public double X { get; private set; } = x;
     public double Y { get; private set; } = y;
@@ -28,6 +29,15 @@ public sealed class Pet(PetTuning tuning, Random random, double x, double y)
 
     /// <summary>The window it stands on, or 0 on the taskbar and in the air.</summary>
     public nint SupportWindow { get; private set; }
+
+    /// <summary>False after a defeat, until it starts again.</summary>
+    public bool Powered { get; private set; } = true;
+
+    /// <summary>The window under it is moving, or was a moment ago.</summary>
+    public bool Riding => SupportWindow != 0 && _stillFor < GripRelease;
+
+    /// <summary>On its feet with nothing else to do.</summary>
+    public bool CanFight => Action is PetAction.Idle or PetAction.Walk or PetAction.Guard;
 
     private Box Body => BodyAt(X, Y);
     private bool Airborne => Action is PetAction.Jump or PetAction.Fall;
@@ -49,6 +59,42 @@ public sealed class Pet(PetTuning tuning, Random random, double x, double y)
         if (Action != PetAction.Carried) return;
         _map = null; // look again at which windows are around the pet
         StartFalling();
+    }
+
+    /// <summary>Stops and faces an enemy.</summary>
+    public void Guard(int facing)
+    {
+        if (!CanFight) return;
+        Facing = facing;
+        if (Action != PetAction.Guard) Begin(PetAction.Guard);
+    }
+
+    public void Strike()
+    {
+        if (CanFight) Begin(PetAction.Strike);
+    }
+
+    public void Celebrate()
+    {
+        if (CanFight || Action == PetAction.Strike) Begin(PetAction.Celebrate);
+    }
+
+    /// <summary>Goes back to its walk after a fight that nobody won.</summary>
+    public void StandDown()
+    {
+        if (Action is PetAction.Guard or PetAction.Strike) Rest();
+    }
+
+    public void PowerOff()
+    {
+        Powered = false;
+        if (CanFight || Action == PetAction.Strike) Rest();
+    }
+
+    public void PowerOn()
+    {
+        Powered = true;
+        if (Action == PetAction.Off) Begin(PetAction.Reboot);
     }
 
     public void Step(double seconds, DesktopMap map)
@@ -89,12 +135,12 @@ public sealed class Pet(PetTuning tuning, Random random, double x, double y)
 
         X += dx;
         Y += dy;
+        _stillFor = moved ? 0 : _stillFor + seconds;
         if (moved)
         {
-            _stillFor = 0;
-            if (Action != PetAction.HoldOn) Begin(PetAction.HoldOn);
+            if (Powered && Action != PetAction.HoldOn) Begin(PetAction.HoldOn);
         }
-        else if (Action == PetAction.HoldOn && (_stillFor += seconds) > GripRelease)
+        else if (Action == PetAction.HoldOn && _stillFor > GripRelease)
         {
             Rest();
         }
@@ -125,6 +171,13 @@ public sealed class Pet(PetTuning tuning, Random random, double x, double y)
         {
             case PetAction.Land when ActionTime > (Tumbling ? HardLanding : SoftLanding):
                 Tumbling = false;
+                Rest();
+                break;
+            case PetAction.Strike when ActionTime > StrikeLength:
+                Begin(PetAction.Guard);
+                break;
+            case PetAction.Celebrate when ActionTime > CelebrateLength:
+            case PetAction.Reboot when ActionTime > RebootLength:
                 Rest();
                 break;
             case PetAction.Idle when _covering.Count > 0 && ExitDirection(map) is var exit and not 0:
@@ -305,7 +358,7 @@ public sealed class Pet(PetTuning tuning, Random random, double x, double y)
     private void Rest()
     {
         _decisionIn = Between(tuning.MinRest, tuning.MaxRest);
-        Begin(PetAction.Idle);
+        Begin(Powered ? PetAction.Idle : PetAction.Off);
     }
 
     private void StartWalking()

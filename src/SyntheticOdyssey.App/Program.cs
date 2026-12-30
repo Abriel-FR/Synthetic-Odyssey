@@ -8,6 +8,7 @@ namespace SyntheticOdyssey.App;
 
 /// <summary>
 /// Options: --data followed by a folder keeps another save there, for a second pet that does not touch the first.
+/// To see fights: --fight (one after another, with a short reboot), --lose (the pet loses the first time it is hit).
 /// For measuring: --idle (never walks), --walk (never rests), --paused (starts paused),
 /// --software and --hardware (who draws: the CPU or the graphics card).
 /// </summary>
@@ -31,6 +32,11 @@ public static class Program
         if (args.Contains("--idle")) tuning = tuning with { MinRest = 1e9, MaxRest = 1e9 };
         if (args.Contains("--walk")) tuning = tuning with { MinRest = 0, MaxRest = 0.05, MinWalk = 1e9, MaxWalk = 1e9 };
 
+        var combat = new CombatTuning();
+        if (args.Contains("--fight")) combat = combat with { MinCalm = 0, MaxCalm = 0.5, MinReboot = 3, MaxReboot = 3 };
+        if (args.Contains("--lose")) combat = combat with { PetHealth = 1 };
+        if (args.Contains("--idle") || args.Contains("--walk")) combat = combat with { MinCalm = 1e9, MaxCalm = 1e9 };
+
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         var file = new SaveFile(folder);
         var data = file.Load();
@@ -44,6 +50,6 @@ public static class Program
         if (otherFolder is null) Autostart.Refresh();
 
         app.ShutdownMode = ShutdownMode.OnMainWindowClose;
-        app.Run(new PetWindow(tuning, file, data, args.Contains("--paused")));
+        app.Run(new PetWindow(tuning, combat, file, data, args.Contains("--paused")));
     }
 }
