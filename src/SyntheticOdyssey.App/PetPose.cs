@@ -127,10 +127,10 @@ public static class PetAnimator
 
             case PetAction.Celebrate:
                 double cheer = Math.Abs(Math.Sin(t * 9));
-                pose.NearArm = -150; pose.NearElbow = 20;
+                pose.NearArm = 140; pose.NearElbow = 5;
                 pose.FarArm = -120; pose.FarElbow = -40;
                 pose.Bob = -cheer * 10;
-                pose.Blade = Math.Clamp((Pet.CelebrateLength - t) / 0.2, 0, 1);
+                pose.Blade = 0.9 * Math.Clamp((Pet.CelebrateLength - t) / 0.2, 0, 1);
                 pose.Expression = Expression.Happy;
                 break;
 
