@@ -2,15 +2,15 @@
 
 Un sprint = une version que Abriel-FR peut lancer et essayer. Son retour ajuste la suite.
 
-**Où on en est :** conception terminée, sprint 1 livré, à essayer par Abriel-FR.
+**Où on en est :** conception terminée, sprint 1 terminé et validé par Abriel-FR. Prochain : sprint 2.
 
 ## Vue d'ensemble
 
 | Sprint | À la fin, tu peux… | État |
 | --- | --- | --- |
 | 0. Conception | lire toutes les règles du jeu | ✅ Terminé |
-| 1. Il marche | voir le pet marcher sur ta barre des tâches et tes fenêtres | 🧪 À essayer |
-| 2. Il s'installe | le laisser tourner toute la journée sans qu'il gêne | À faire |
+| 1. Il marche | voir le pet marcher sur ta barre des tâches et tes fenêtres | ✅ Terminé |
+| 2. Il s'installe | le laisser tourner toute la journée sans qu'il gêne | ⏭️ Prochain |
 | 3. Premier combat | le voir battre un glitch et l'aider d'un clic | À faire |
 | 4. Il progresse | le retrouver plus fort chaque jour | À faire |
 | 5. Direction artistique | découvrir le vrai look du pet et des glitchs | À faire |
@@ -48,7 +48,7 @@ Seul le sprint en cours est vraiment détaillé. Les autres sont précisés au m
 
 En comptant les bibliothèques partagées avec Windows, la RAM est d'environ 80 Mo.
 
-**Décision proposée :** garder WPF, avec le dessin par le processeur. Les repères (moins de 100 Mo de RAM, moins de 2 % d'un cœur au repos) sont tenus.
+**Décision (30/12/2026) :** garder WPF, avec le dessin par le processeur. Les repères (moins de 100 Mo de RAM, moins de 2 % d'un cœur au repos) sont tenus.
 
 Ajouté pour pouvoir l'essayer : attraper le pet à la souris et le déposer, et clic droit puis « Quit » pour le fermer.
 
