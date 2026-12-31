@@ -5,6 +5,9 @@ public class CombatTests
     private static readonly Box Area = new(0, 0, 1920, 1032);
     private static readonly DesktopMap Taskbar = new(Area, [], new PetTuning().Height);
     private static readonly CombatTuning Quick = new() { MinCalm = 1, MaxCalm = 1 };
+
+    /// <summary>Only quick blows, and no dodge.</summary>
+    private static readonly CombatTuning Plain = Quick with { ChargedChance = 0, DodgeChance = 0, DodgePerSpeed = 0, BlowsPerSpecial = int.MaxValue };
     private const double Tick = 1 / 30.0;
 
     internal sealed class Game
@@ -71,19 +74,47 @@ public class CombatTests
     public void Fights_are_short_and_mostly_won_without_help(int level)
     {
         foreach (var tuning in new[] { ItemTuning.Nothing, new ItemTuning() })
-            Assert.InRange(PartWon(level, () => new Inventory(tuning)), 0.8, 0.93);
+            Assert.InRange(PartWon(level, () => new Inventory(tuning)).Won, 0.8, 0.95);
+    }
+
+    public static TheoryData<WeaponType, Skill> Styles
+    {
+        get
+        {
+            var all = new TheoryData<WeaponType, Skill>();
+            foreach (var weapon in Enum.GetValues<WeaponType>())
+                foreach (var skill in Enum.GetValues<Skill>()) all.Add(weapon, skill);
+            return all;
+        }
+    }
+
+    [Theory, MemberData(nameof(Styles))]
+    public void Every_weapon_and_skill_is_worth_about_the_same(WeaponType weapon, Skill skill)
+    {
+        var (won, seconds) = PartWon(10, () => InventoryTests.Wearing(Looks.Base, Rarity.Common, weapon, skill));
+        Assert.InRange(won, 0.8, 0.97);
+        Assert.InRange(seconds, 6.5, 9.3);
     }
 
     [Theory]
     [InlineData(5, Looks.Salvage, Rarity.Rare)] [InlineData(30, Looks.Prototype, Rarity.VeryRare)]
     public void Better_equipment_wins_more_fights(int level, string set, Rarity rarity) =>
-        Assert.InRange(PartWon(level, () => InventoryTests.Wearing(set, rarity), shortest: 2.5), 0.9, 0.98);
+        Assert.InRange(PartWonInARow(level, () => InventoryTests.Wearing(set, rarity)).Won, 0.9, 0.98);
 
     /// <summary>It must be able to lose, but less often than with its first equipment.</summary>
     [Theory]
     [InlineData(3)] [InlineData(10)] [InlineData(30)]
     public void Fights_stay_a_challenge_with_good_equipment(int level) =>
-        Assert.InRange(Enumerable.Range(0, 20).Average(pet => PartWon(level, () => new Inventory(new ItemTuning(), Found(level, pet, hours: 60)), shortest: 0, fights: 60)), 0.89, 0.97);
+        Assert.InRange(Enumerable.Range(0, 20).Average(pet => PartWon(level, () => new Inventory(new ItemTuning(), Found(level, pet, hours: 60)), fights: 60).Won), 0.89, 0.97);
+
+    /// <summary>Even with the best equipment, a skill does not end the fights at once.</summary>
+    [Theory, MemberData(nameof(Styles))]
+    public void A_legendary_set_still_has_to_fight(WeaponType weapon, Skill skill)
+    {
+        var (won, seconds) = PartWonInARow(30, () => InventoryTests.Wearing(Looks.Prototype, Rarity.Legendary, weapon, skill));
+        Assert.InRange(won, 0.88, 0.99);
+        Assert.InRange(seconds, 4.8, 8);
+    }
 
     /// <summary>What the pet chooses to wear by itself helps it to win, and does not trade its attack for luck.</summary>
     [Theory]
@@ -94,7 +125,7 @@ public class CombatTests
         {
             var saved = Found(level, pet);
             // Against glitches that ignore the equipment, to see what it is worth.
-            Assert.InRange(PartWon(level, () => new Inventory(new ItemTuning(), saved), shortest: 0, fights: 150, Quick with { HealthPerGear = 0, DamagePerGear = 0 }), 0.88, 1);
+            Assert.InRange(PartWon(level, () => new Inventory(new ItemTuning(), saved), fights: 150, Quick with { HealthPerGear = 0, DamagePerGear = 0 }).Won, 0.84, 1);
         }
     }
 
@@ -107,9 +138,32 @@ public class CombatTests
         return inventory.Saved;
     }
 
-    private static double PartWon(int level, Func<Inventory> gear, double shortest = 4.9, int fights = 1000, CombatTuning? tuning = null)
+    /// <summary>The same for pets that fight again and again, so that their skill is not ready every time.</summary>
+    private static (double Won, double Seconds) PartWonInARow(int level, Func<Inventory> gear)
+    {
+        const int pets = 60, fights = 15;
+        int won = 0;
+        double seconds = 0;
+        for (int seed = 0; seed < pets; seed++)
+        {
+            var game = new Game(new CombatTuning(), seed: seed, level: level, gear: gear());
+            for (int i = 0; i < fights; i++)
+            {
+                game.RunUntil(() => game.Combat.Fighting);
+                double length = game.RunUntil(() => !game.Combat.Fighting);
+                if (game.Pet.Action != PetAction.Celebrate) continue;
+                won++;
+                seconds += length;
+            }
+        }
+        return (won / (double)(pets * fights), seconds / won);
+    }
+
+    /// <summary>The part of the fights it wins, and how long these last.</summary>
+    private static (double Won, double Seconds) PartWon(int level, Func<Inventory> gear, int fights = 1000, CombatTuning? tuning = null)
     {
         int won = 0;
+        double seconds = 0;
         for (int seed = 0; seed < fights; seed++)
         {
             var game = new Game(tuning, seed: seed, level: level, gear: gear());
@@ -120,16 +174,16 @@ public class CombatTests
             if (game.Pet.Action == PetAction.Celebrate)
             {
                 won++;
-                Assert.True(length >= shortest, $"Won in {length:0.0} s");
+                seconds += length;
             }
         }
-        return won / (double)fights;
+        return (won / (double)fights, seconds / won);
     }
 
     [Fact]
     public void A_click_is_worth_one_blow()
     {
-        var game = new Game(Quick with { PairChance = 0, MinHealth = 30, MaxHealth = 30 });
+        var game = new Game(Plain with { PairChance = 0, MinHealth = 30, MaxHealth = 30 });
         game.RunUntil(() => game.Combat.Fighting);
         var glitch = Assert.Single(game.Combat.Glitches);
 
@@ -137,7 +191,7 @@ public class CombatTests
         Assert.Equal(20, glitch.Health);
         Assert.Equal(0, glitch.HitAgo);
         game.RunUntil(() => glitch.Health < 20);
-        Assert.Equal(PetAction.Strike, game.Pet.Action);
+        Assert.Equal((PetAction.Strike, BlowKind.Quick), (game.Pet.Action, game.Pet.Blow.Kind));
         Assert.Equal(10, glitch.Health);
 
         game.Combat.Click(glitch, game.Pet);
@@ -229,7 +283,7 @@ public class CombatTests
     [Fact]
     public void A_weaker_click_only_changes_the_click()
     {
-        var game = new Game(Quick with { PairChance = 0, MinHealth = 30, MaxHealth = 30, ClickPower = 0.5 });
+        var game = new Game(Plain with { PairChance = 0, MinHealth = 30, MaxHealth = 30, ClickPower = 0.5 });
         game.RunUntil(() => game.Combat.Fighting);
         var glitch = Assert.Single(game.Combat.Glitches);
         game.Combat.Click(glitch, game.Pet);

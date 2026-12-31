@@ -7,7 +7,7 @@ public enum GlitchAction { Appear, Hover, WindUp, Strike, Die, Leave }
 /// <summary>An enemy. It follows the pet wherever it goes, so windows and falls do not matter to it. X and Y are the ground point under it.</summary>
 public sealed class Glitch(GlitchKind kind, double x, double y, int side, int health, double strength, int xp)
 {
-    public const double AppearLength = 14 / 24.0, WindUpLength = 0.35, StrikeLength = 26 / 24.0 - WindUpLength, StrikeHitTime = 13 / 24.0 - WindUpLength, DieLength = 16 / 24.0, LeaveLength = 14 / 24.0;
+    public const double AppearLength = 14 / 24.0, DieLength = 16 / 24.0, LeaveLength = 14 / 24.0;
 
     public GlitchKind Kind { get; } = kind;
 
@@ -24,7 +24,21 @@ public sealed class Glitch(GlitchKind kind, double x, double y, int side, int he
     internal double Strength { get; } = strength;
     internal int Xp { get; } = xp;
     internal double AttackIn { get; set; }
-    internal bool Landed { get; set; }
+
+    /// <summary>The attack it is making, or the last one it made.</summary>
+    public GlitchAttack Attack { get; private set; } = GlitchAttack.Plain;
+
+    /// <summary>The next attack is the one that only its kind has. It makes it every other time.</summary>
+    internal bool OwnNext { get; set; }
+
+    /// <summary>Hits of the current attack that are over, whether they touched the pet or not.</summary>
+    internal int HitsMade { get; set; }
+
+    /// <summary>Seconds since the start of the current attack, wind up included.</summary>
+    internal double AttackTime => Action == GlitchAction.Strike ? Attack.WindUp + ActionTime : ActionTime;
+
+    /// <summary>The picture of its attack animation to show while it winds up and strikes.</summary>
+    public int AttackFrame => Attack.FrameAt(AttackTime);
 
     public int Facing { get; internal set; } = -side;
     public int MaxHealth { get; } = health;
@@ -42,8 +56,12 @@ public sealed class Glitch(GlitchKind kind, double x, double y, int side, int he
 
     internal bool Gone => Action == GlitchAction.Die && ActionTime > DieLength || Action == GlitchAction.Leave && ActionTime > LeaveLength;
 
+    /// <summary>Seconds during which it can neither move nor attack.</summary>
+    public double StunnedFor { get; private set; }
+
     internal void Age(double seconds)
     {
+        StunnedFor = Math.Max(0, StunnedFor - seconds);
         ActionTime += seconds;
         HitAgo += seconds;
     }
@@ -52,6 +70,24 @@ public sealed class Glitch(GlitchKind kind, double x, double y, int side, int he
     {
         Action = action;
         ActionTime = 0;
+    }
+
+    internal void WindUp()
+    {
+        Attack = OwnNext ? GlitchAttack.Of(Kind) : GlitchAttack.Plain;
+        OwnNext = !OwnNext;
+        HitsMade = 0;
+        Begin(GlitchAction.WindUp);
+    }
+
+    internal void Repair(double part) => Health = Math.Min(MaxHealth, Health + (int)Math.Round(MaxHealth * part));
+
+    /// <summary>Loses the attack it was preparing.</summary>
+    internal void Stun(double seconds)
+    {
+        if (!Active || Action == GlitchAction.Appear) return;
+        StunnedFor = Math.Max(StunnedFor, seconds);
+        if (Action != GlitchAction.Hover) Begin(GlitchAction.Hover);
     }
 
     internal void TakeHit(int damage)

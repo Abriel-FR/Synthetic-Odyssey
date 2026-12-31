@@ -70,6 +70,16 @@ public class LootTests
         Assert.InRange(Part(Rarity.Legendary), 0.005, 0.02);
     }
 
+    [Fact]
+    public void Weapons_and_modules_come_in_every_kind()
+    {
+        var items = Items(1);
+        foreach (var kind in items.Where(item => item.Weapon is not null).GroupBy(item => item.Weapon!.Type).Select(g => g.Count()).Concat(items.Where(item => item.Skill is not null).GroupBy(item => item.Skill).Select(g => g.Count())))
+            Assert.InRange(kind / (double)items.Count, 0.02, 0.06);
+        Assert.Equal(5, items.Where(item => item.Weapon is not null).Select(item => item.Weapon!.Type).Distinct().Count());
+        Assert.Equal(5, items.Select(item => item.Skill).OfType<Skill>().Distinct().Count());
+    }
+
     [Theory]
     [InlineData(1)] [InlineData(30)]
     public void High_rarities_come_in_reasonable_numbers(int level)

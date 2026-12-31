@@ -5,7 +5,8 @@ namespace SyntheticOdyssey.Core;
 /// or a piece that belongs to no set: heads "drifter", "diver", "oni"; torsos "courier", "reactor", "officer";
 /// legs "cargos", "loader", "duelist". The module, the rarity and the upgrades do not show.
 /// </summary>
-public sealed record Outfit(string Helmet, string Torso, string Legs, string Weapon)
+/// <param name="Weapon">The style of the weapon.</param>
+public sealed record Outfit(string Helmet, string Torso, string Legs, string Weapon, WeaponType WeaponType = WeaponType.Blade)
 {
     public static readonly Outfit Base = new("base", "base", "base", "base");
 }
