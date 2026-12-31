@@ -25,15 +25,15 @@ function Shot($name, $r) {
   $m = New-Object IO.MemoryStream; $b.Save($m, [Drawing.Imaging.ImageFormat]::Png); $t = [Convert]::ToBase64String($m.ToArray())
   Write-Host "IMG-BEGIN $name"; for ($i = 0; $i -lt $t.Length; $i += 4000) { Write-Host ("IMG:" + $t.Substring($i, [Math]::Min(4000, $t.Length - $i))) }; Write-Host "IMG-END"
 }
-function Start-Pet($folder, $more) { $script:pet = Start-Process publish\SyntheticOdyssey.exe -ArgumentList (@('--data', $folder) + $more) -PassThru; Start-Sleep 6 }
+function Start-Pet($folder, $more) { $script:pet = Start-Process publish\SyntheticOdyssey.exe -ArgumentList (@('--data', $folder) + $more) -PassThru; Start-Sleep 12 }
 function At($r, $x, $y) { [W]::Click($r[0] + $x, $r[1] + $y) }
 $f = "$PWD\d"; mkdir $f | Out-Null
 Copy-Item .github\try\save.json $f\save.json
 Start-Pet $f @('--idle')
 $p = Rect 'SyntheticOdysseySprite*'
-[W]::Click([int](($p[0] + $p[2]) / 2), [int](($p[1] + $p[3]) / 2)); Start-Sleep 1
+[W]::Click([int](($p[0] + $p[2]) / 2), $p[1] + 55); Start-Sleep 2
 $r = Rect 'HwndWrapper*'; "panel $r"
-Shot 'open' $null
+if ($r.Count -ne 4) { Shot "open" $null; exit 1 }; Shot "open" $r
 At $r 44 60; Shot 'more' (Rect 'HwndWrapper*')
 . .github\try\steps.ps1
 "alive: $(-not $pet.HasExited)"
