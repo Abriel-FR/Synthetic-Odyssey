@@ -2,7 +2,7 @@
 
 Un sprint = une version que Abriel-FR peut lancer et essayer. Son retour ajuste la suite.
 
-**Où on en est :** conception terminée, sprints 1 à 4 terminés et validés par Abriel-FR. Sprint 5 en cours : personnage, armures, armes, effets de combat, ennemis et petits décors validés. Menu et inventaire en cours.
+**Où on en est :** conception terminée, sprints 1 à 4 terminés et validés par Abriel-FR. Sprint 5 en cours : tout le style est validé, il reste l'intégration dans le jeu.
 
 ## Vue d'ensemble
 
@@ -143,8 +143,10 @@ Placé avant le butin, car l'équipement visible dépend du style final.
 - [x] Effets de combat
 - [x] Ennemis, avec un léger effet glitch : drone, araignée, fauve, gros costaud simiesque, méduse « plug and play » et bipède
 - [x] Petits décors : 21 objets, soit 7 par lieu (décharge, ruelle néon et laboratoire)
-- [ ] Réaction du pet quand il est touché
-- [ ] Menu et inventaire : le menu peut être intégré à l'inventaire, et l'inventaire accolé à la page de stats
+- [x] Réactions du pet : coup reçu et défaite
+- [x] Mouvements sur les fenêtres : saut, montée en s'accrochant au bord, tenue, chute, pet attrapé à la souris
+- [x] Compétences des modules : bouclier (Barrier), soin (Nano Repair), onde de choc (Shockwave), rayon (Rail Beam) et salve de missiles (Missile Swarm)
+- [x] Maquette du menu et de l'inventaire
 - [ ] Intégration dans le jeu : pet de 120 à 150 pixels de haut, vitesse de marche accordée à cette taille, consommation mesurée
 
 ### Sprint 6 : Butin
@@ -154,13 +156,16 @@ Placé avant le butin, car l'équipement visible dépend du style final.
 - [ ] Raretés Commun à Légendaire
 - [ ] Set de base : le pet commence avec l'armure blanche et l'épée, et les autres armes blanches se trouvent en butin
 - [ ] Set de récupération, visible sur le pet, et bonus de set complet
-- [ ] Inventaire de 20 places, équipement automatique, verrouillage
-- [ ] Recyclage en ferraille et noyaux, amélioration de l'équipement
+- [ ] Module : un bonus de stat, puis une compétence au sprint 7
+- [ ] Inventaire de 20 places, équipement automatique ; une pièce équipée par le joueur se verrouille
+- [ ] Recyclage : ferraille pour Commun et Rare, noyaux pour Très rare et Légendaire
+- [ ] Amélioration de l'équipement, jusqu'à +5
 
 ### Sprint 7 : Variété
 
 - [ ] Coup chargé, esquive avec contre, attaque spéciale par arme
 - [ ] Canon, poings, grande hache à deux mains et paire de dagues
+- [ ] Compétences des modules : chaque module en donne une au hasard parmi les 5, qui se redéclenche après un délai. L'effet et le délai sont meilleurs selon la rareté, et les chiffres se règlent en jouant
 - [ ] Sets militaire et prototype avancé
 - [ ] Nouveaux glitchs avec leurs propres attaques
 
@@ -182,7 +187,7 @@ Placé avant le butin, car l'équipement visible dépend du style final.
 ### Sprint 10 : Marchand et raretés
 
 - [ ] Crédits et marchand ambulant
-- [ ] 5 objets uniques, un par type d'arme
+- [ ] 5 objets uniques, un par type d'arme, à dessiner
 - [ ] Capacités à débloquer avec les noyaux, dont la marche sous les fenêtres
 - [ ] Équilibrage : premier set en 2 à 3 jours, tout le contenu en 3 à 4 semaines
 - [ ] Équilibrage des combats : comprendre pourquoi Abriel-FR voit le pet perdre souvent, alors que les simulations du sprint 3 donnaient 80 à 93 % de victoires
