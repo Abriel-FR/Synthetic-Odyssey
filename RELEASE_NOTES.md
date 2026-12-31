@@ -1,14 +1,11 @@
-Sprint 7 is complete: every weapon has its own way of fighting, and so does every glitch.
+Sprint 8 is complete: small props appear on your taskbar, and you can throw them at glitches.
 
 ## What's new
 
-- **Weapons:** 5 types (blade, cannon, fists, axe and daggers) in 4 styles, so 20 weapons to find, all shown on the pet.
-- **Attacks:** charged blows, dodges followed by a counter, and a special attack for each type of weapon: Cyclone, Barrage, Knockout, Quake and Flurry.
-- **Skills:** each module now carries one of 5 skills: Barrier, Nano Repair, Shockwave, Rail Beam or Missile Swarm. A rarer module makes its skill stronger and ready sooner.
-- **Glitches:** each of the 6 has its own attack. The spider pins the pet, the jellyfish drains it, the stalker feints.
-- **Smoother walk:** the head, torso and legs no longer shift by a pixel from each other.
-
-The first start, and each change of outfit, takes a few seconds while the game prepares the look of the pet.
+- **Props:** 21 objects from 3 places. The scrapyard comes first, the neon alley from level 10 and the laboratory from level 20.
+- **Break them:** three clicks break a prop, which gives scrap. The pet breaks one by itself from time to time.
+- **Throw them:** grab a prop with the mouse and throw it at a glitch. It hits as hard as 3 blows of the pet and stuns for 3 seconds.
+- **Always something new:** broken props are replaced after a few minutes, and the ones nobody touches make room for others.
 
 ## Install
 
