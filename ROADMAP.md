@@ -354,7 +354,7 @@ The `.exe` goes from 19.9 to 36.7 MB: 16 more weapons, and 8 more moves drawn fo
 **Rules chosen:**
 
 - **Credits:** a glitch alone drops 1 to 3, each one of a pair 1. A won event gives 15 to 30, a perfect chest 30 to 50, a boss 40 to 60. PC off or pet paused: 20 an hour, with 8 hours counted at most.
-- **Merchant:** a small robot that waits on the taskbar for 10 minutes, and 2 more when its shop is open. It comes after 2 or 3 other events, so 4 or 5 times in 8 hours. The other events are now 11 or 12 in 8 hours instead of 16.
+- **Merchant:** a smuggler in a long coat who waits on the taskbar for 10 minutes, and 2 more when its shop is open. It comes after 2 or 3 other events, so 4 or 5 times in 8 hours. The other events are now 11 or 12 in 8 hours instead of 16. It takes 1.6 seconds to arrive, and its shop only opens after that. It leaves in 1.4 seconds.
 - It sells 3 or 4 things, taken from two items, 1 to 3 cores (100 credits each) and a boost (80 credits). Its items are never Common: 60 credits for Rare, 220 for Very rare, 700 for Legendary, 2,500 for a unique one.
 - It buys the unlocked pieces of the bag: 4, 10, 35, 110 or 400 credits by rarity, and 10% more for each upgrade.
 - **Boosts** last one hour of play, and buying the same one again adds an hour: Overclock (+15% attack), Plating (+20% health), Lucky Signal (+50 luck), Data Stream (+50% experience). The glitches do not get stronger with them.

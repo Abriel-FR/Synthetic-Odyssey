@@ -56,6 +56,12 @@ public sealed class Offer
 /// <summary>Waits on the taskbar with something to sell, and buys the pieces of the bag. The first click opens its shop.</summary>
 public sealed class MerchantEvent : GameEvent
 {
+    // The moments of its pictures, at 24 a second. It touches the ground at LandTime while it comes, and leaves it at LiftTime while it goes.
+    public const double LandTime = 0.9, LiftTime = 0.55;
+
+    /// <summary>The module of its shop takes this long to open, and to close. Less than <see cref="LiftTime"/>, so it can close while it goes.</summary>
+    public const double ModuleLength = 0.4;
+
     /// <summary>For how long it is happy after a trade.</summary>
     public const double TradeLength = 1;
 
@@ -82,6 +88,10 @@ public sealed class MerchantEvent : GameEvent
             return new Offer(tuning.ItemPrices[(int)item.Rarity]) { Item = item };
         }
     }
+
+    /// <summary>Its shop cannot open before it has landed and stands up.</summary>
+    public override double AppearTime => 39 / 24.0;
+    public override double LeaveTime => 34 / 24.0;
 
     /// <summary>Three or four, with at least one item.</summary>
     public IReadOnlyList<Offer> Offers { get; }

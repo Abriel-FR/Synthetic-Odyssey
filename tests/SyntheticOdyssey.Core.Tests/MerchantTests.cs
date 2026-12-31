@@ -16,14 +16,14 @@ public class MerchantTests
         private readonly Props _props;
 
         /// <param name="open">The owner clicked the merchant.</param>
-        public Shop(int seed = 1, int credits = 0, int level = 1, bool open = true)
+        public Shop(int seed = 1, int credits = 0, int level = 1, bool open = true, bool landed = true)
         {
             var random = new Random(seed);
             Game = new Game(NoFight, seed, level: level, gear: new Inventory(new ItemTuning(), new SavedGear { Credits = credits }));
             _props = new Props(new PropTuning(), 1, Game.Progress, Inventory, random);
             Events = new Events(new EventTuning(), 1, new Loot(new LootTuning(), Game.Progress, Inventory, random), Inventory, random);
             Events.Call(EventKind.Merchant);
-            RunUntil(() => Events.Current?.Phase == EventPhase.Waiting, 120);
+            RunUntil(() => landed ? Events.Current?.Phase == EventPhase.Waiting : Events.Current is not null, 120);
             Merchant = Assert.IsType<MerchantEvent>(Events.Current);
             if (open) Events.Click(Game.Pet);
         }
@@ -153,6 +153,22 @@ public class MerchantTests
         closes.Merchant.Browsing = false;
         Assert.InRange(closes.RunUntil(() => closes.Merchant.Over, 5), 0, 0.1);
         closes.RunUntil(() => closes.Events.Current is null, 5);
+    }
+
+    [Fact]
+    public void Its_shop_opens_only_once_it_has_arrived()
+    {
+        var shop = new Shop(open: false, landed: false);
+        double time = 0;
+        for (; shop.Merchant.Phase != EventPhase.Running; time += Tick)
+        {
+            Assert.True(time < 5);
+            shop.Events.Click(shop.Game.Pet);
+            shop.Step();
+        }
+        Assert.InRange(time, 1.55, 1.75);
+        shop.RunUntil(() => shop.Merchant.Over, 700);
+        Assert.InRange(shop.RunUntil(() => shop.Events.Current is null, 5), 1.35, 1.5);
     }
 
     [Fact]
