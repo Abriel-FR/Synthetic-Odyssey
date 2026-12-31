@@ -15,23 +15,10 @@ public sealed class Blow
     public const double FrameRate = 30;
     public const int LastFrame = 24;
 
-    /// <summary>Pictures played from one to another in this many seconds.</summary>
-    internal readonly record struct Part(double From, double To, double Seconds);
+    private readonly Timeline _timeline;
 
-    private readonly Part[] _parts;
-
-    internal Blow(BlowKind kind, double power, IReadOnlyList<int> hitFrames, Part[] parts, double stun = 0, bool hitsAll = false)
-    {
-        (Kind, Power, Stun, HitsAll, _parts) = (kind, power, stun, hitsAll, parts);
-        var hits = new List<double>();
-        foreach (var part in parts)
-        {
-            foreach (int frame in hitFrames)
-                if (frame >= part.From && frame < part.To) hits.Add(Length + (frame - part.From) / (part.To - part.From) * part.Seconds);
-            Length += part.Seconds;
-        }
-        Hits = hits;
-    }
+    internal Blow(BlowKind kind, double power, IReadOnlyList<int> hitFrames, Timeline.Part[] parts, double stun = 0, bool hitsAll = false) =>
+        (Kind, Power, Stun, HitsAll, _timeline) = (kind, power, stun, hitsAll, new Timeline(hitFrames, parts));
 
     public BlowKind Kind { get; }
 
@@ -39,8 +26,8 @@ public sealed class Blow
     public double Power { get; }
 
     /// <summary>When it hits, in seconds from its start at normal speed.</summary>
-    public IReadOnlyList<double> Hits { get; }
-    public double Length { get; }
+    public IReadOnlyList<double> Hits => _timeline.Hits;
+    public double Length => _timeline.Length;
 
     /// <summary>Seconds during which the last hit leaves an enemy unable to do anything.</summary>
     public double Stun { get; }
@@ -49,15 +36,7 @@ public sealed class Blow
     public bool HitsAll { get; }
 
     /// <summary>The picture to show this long after its start, at normal speed.</summary>
-    public double FrameAt(double seconds)
-    {
-        foreach (var part in _parts)
-        {
-            if (seconds < part.Seconds) return part.From + (part.To - part.From) * seconds / part.Seconds;
-            seconds -= part.Seconds;
-        }
-        return LastFrame;
-    }
+    public double FrameAt(double seconds) => _timeline.FrameAt(seconds);
 }
 
 /// <summary>How a type of weapon fights. Over time they are all worth about the same.</summary>
@@ -101,7 +80,7 @@ public sealed class Weapon
         new(WeaponType.Cannon, "Cannon", "Barrage", "Six shots in a row, from far away", rate: 1, power: 0.5, CannonHits, hold: 10,
             new Blow(BlowKind.Special, 0.4, CannonHits, [Play(0, 22), Play(10, 22), Play(10, Blow.LastFrame)])),
         new(WeaponType.Fists, "Fists", "Knockout", "Four punches, and the last one stuns", rate: 1.1, power: 0.45, FistHits, hold: 5,
-            new Blow(BlowKind.Special, 0.45, FistHits, [Play(0, 18), Play(4, Blow.LastFrame)], stun: 1.5)),
+            new Blow(BlowKind.Special, 0.45, FistHits, [Play(0, 18), Play(4, Blow.LastFrame)], stun: 1.2)),
         new(WeaponType.Axe, "Axe", "Quake", "Splits the ground: hits and stuns every enemy around", rate: 0.75, power: 1.35, AxeHits, hold: 10,
             new Blow(BlowKind.Special, 1.8, AxeHits, [Play(0, 10), Hold(10, 0.3), Play(10, Blow.LastFrame)], stun: 1.2, hitsAll: true)),
         new(WeaponType.Daggers, "Daggers", "Flurry", "Nine cuts too fast to follow", rate: 1.4, power: 0.25, DaggerHits, hold: 3,
@@ -110,6 +89,6 @@ public sealed class Weapon
 
     public static Weapon Of(WeaponType type) => All[(int)type];
 
-    private static Blow.Part Play(int from, int to) => new(from, to, (to - from) / Blow.FrameRate);
-    private static Blow.Part Hold(int frame, double seconds) => new(frame, frame, seconds);
+    private static Timeline.Part Play(int from, int to) => Timeline.Play(from, to, Blow.FrameRate);
+    private static Timeline.Part Hold(int frame, double seconds) => Timeline.Hold(frame, seconds);
 }

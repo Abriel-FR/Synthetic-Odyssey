@@ -1,0 +1,301 @@
+# Roadmap
+
+One sprint = one version that Abriel-FR can run and try. Their feedback shapes what comes next.
+
+**Where we are:** design done, sprints 1 to 6 finished and approved by Abriel-FR. Sprint 7 is under way: its combat rules are written, its animations are being made.
+
+## Overview
+
+| Sprint | At the end, you can… | Status |
+| --- | --- | --- |
+| 0. Design | read all the rules of the game | ✅ Done |
+| 1. It walks | see the pet walk on your taskbar and your windows | ✅ Done |
+| 2. It settles in | let it run all day without it getting in the way | ✅ Done |
+| 3. First fight | see it beat a glitch and help it with a click | ✅ Done |
+| 4. It grows | find it stronger every day | ✅ Done |
+| 5. Art direction | discover the real look of the game: pet, enemies, gear and menu | ✅ Done |
+| 6. Loot | equip it and see its armor change | ✅ Done |
+| 7. Variety | see several fighting styles, weapons and sets | To do |
+| 8. Props | grab an object and throw it at an enemy | To do |
+| 9. Events | help it reach a place with your windows | To do |
+| 10. Merchant and rarities | buy, sell and hunt for unique items | To do |
+| 11. Assistant | get your Windows notifications from the pet | To do |
+
+The game becomes playable in sprint 3, and its starting content is complete in sprint 10.
+
+## Sprint details
+
+Only the current sprint is really detailed. The others are refined when they start.
+
+### Sprint 1: It walks
+
+- [x] Simple version of the pet: stocky shape and visor, no details (the real design comes in sprint 5)
+- [x] Animations: rest, walk, fall
+- [x] Walks on the taskbar
+- [x] Walks on top of windows, without ever going inside them
+- [x] Falls without harm when the window disappears
+- [x] Clicks go through, except on the pet
+- [x] RAM, CPU and GPU measured on Abriel-FR's PC
+
+**Measured result** (Ryzen 5 3600, RTX 3060, 3840 × 1080 screen, `tools/measure.ps1`, 12 seconds per measurement):
+
+| Drawn by | Action | Private RAM | CPU (% of one core) | GPU |
+| --- | --- | --- | --- | --- |
+| Processor (chosen) | Rest | 21 MB | 0.9% | 0% |
+| Processor (chosen) | Walk | 22 MB | 2.9% | 0% |
+| Graphics card | Rest | 31 MB | 5.3% | 0.1% |
+| Graphics card | Walk | 29 MB | 4.7% | 0.2% |
+
+Counting the libraries shared with Windows, RAM is around 80 MB.
+
+**Decision (2026-12-30):** keep WPF, with drawing done by the processor. The targets (under 100 MB of RAM, under 2% of one core at rest) are met.
+
+Added so that it could be tried: pick the pet up with the mouse and drop it, and right-click then "Quit" to close it.
+
+### Sprint 2: It settles in
+
+- [x] Automatic pause in full screen: the pet hides during a game, a video or a presentation
+- [x] It holds on when the window moves slowly (done in sprint 1)
+- [x] Visor expressions and emote bubbles
+- [x] First launch: name of the pet, screen, sounds (off, and with no effect for now), start with Windows
+- [x] Icon next to the clock: pause and settings
+- [x] Settings and position are saved
+
+**Measured result** (same PC, `tools/measure.ps1`):
+
+| Action | Private RAM | CPU (% of one core) | GPU |
+| --- | --- | --- | --- |
+| Rest | 21 MB | 1.0% | 0% |
+| Walk | 23 MB | 3 to 4% | 0% |
+| Paused | 15 MB | 0% | 0% |
+
+Measured side by side, the versions of sprints 1 and 2 use the same amount while walking (3.5%). After the settings have been opened, RAM goes up to about 31 MB until the next launch.
+
+Not checked yet: several screens, because the PC has only one, and the pause during a real game.
+
+Added: a click on the pet pleases it (a heart), until the stats page of sprint 4.
+
+### Sprint 3: First fight
+
+- [x] First glitch, which appears every 1 to 3 minutes, sometimes in pairs (40 seconds to 1 minute since sprint 4)
+- [x] Blade and quick blow, fights of 5 to 15 seconds
+- [x] A click on the enemy = one blow of the pet, with an impact effect
+- [x] Defeat costs nothing, and the restart is faster with help
+
+**Rules chosen:** without help, the pet wins between 80 and 93% of its fights, in about 8 seconds. After 15 seconds, the glitches leave. After a defeat, each click on the pet saves 15 seconds of the 2 to 3 minutes of waiting, and the bar on its visor shows how far along it is. All these numbers are in `CombatTuning.cs`.
+
+**Measured result** (same PC, `tools/measure.ps1`, 24 seconds, all four at the same time):
+
+| Action | Private RAM | CPU (% of one core) | GPU |
+| --- | --- | --- | --- |
+| Rest | 23 MB | 1.2% | 0% |
+| Walk | 26 MB | 2.6% | 0% |
+| Non-stop fights | 23 to 32 MB | 3.7% | 0% |
+| Paused | 15 MB | 0% | 0% |
+
+RAM does not grow from one fight to the next (checked during one minute of non-stop fights).
+
+**Abriel-FR's feedback:** the glitch is a bit strong, the pet often loses. Balancing is planned for sprint 10.
+
+To see fights without waiting: option `--fight`, and `--lose` to see a defeat (see the README).
+
+### Sprint 4: It grows
+
+- [x] Levels and 5 stats: health, attack, defense, speed, luck
+- [x] Stats page by clicking the pet, or from the right-click menu
+- [x] Stats page that can be dragged with the mouse and opens again in the same place (Abriel-FR's request)
+- [x] Enemies get more dangerous with levels
+- [x] Small progress while the PC is off
+- [x] Save that survives a power cut during writing, before levels are stored in it
+
+**Rules chosen:**
+
+- A glitch arrives 40 seconds to 1 minute after the end of the previous fight, instead of 1 to 3 minutes: Abriel-FR found the pace too slow.
+- A glitch alone gives 6 XP, a glitch in a pair 4 XP, even if the fight is lost afterwards. There is no maximum level.
+- At 8 hours of use a day, a simulation reaches level 30 in 3 to 4 weeks.
+- The health and damage of glitches follow the level of the pet, and pairs become a little more frequent. Without help, the pet wins between 80 and 93% of its fights at levels 1, 10, 30 and 60 in simulation, always in under 15 seconds.
+- PC off, asleep or pet paused: 60 XP per hour, about a quarter of the normal pace, with 8 hours counted at most. The summary shows after an hour away.
+- Luck is displayed and goes up, but it does nothing before the loot of sprint 6.
+- The save is written after each fight won, with a copy of the previous one. If it is damaged, the game uses the copy.
+- The numbers are in `CombatTuning.cs` and `Progress.cs`. The strength of the click now has its own setting (`ClickPower`), still at 1.
+
+**Measured result** (same PC, `tools/measure.ps1`, 24 seconds, versions of sprints 3 and 4 at the same time):
+
+| Action | Private RAM, sprint 3 | Private RAM, sprint 4 | CPU, sprint 3 | CPU, sprint 4 | GPU |
+| --- | --- | --- | --- | --- | --- |
+| Rest | 23 MB | 23 MB | 1.4% | 1.2% | 0% |
+| Walk | 26 MB | 25 MB | 3.4% | 3.3% | 0% |
+| Non-stop fights | 27 MB | 27 to 30 MB | 4.1 to 5.5% | 4.6 to 5.2% | 0% |
+
+So sprint 4 costs nothing more. Both versions exceed the 3.7% noted in sprint 3, because more pets were running during the measurement. Opening the stats page adds 4 to 8 MB.
+
+Not tested: a real power cut. The tests simulate a save that is damaged or half written.
+
+### Sprint 5: Art direction
+
+Placed before loot, because visible gear depends on the final style.
+
+**Method:** each element is modeled in 3D in Blender, then turned into pictures that the game displays. Abriel-FR approves the elements one by one, before they go into the game.
+
+- [x] Character: "Sentinelle", with a black visor and glowing eyes with 4 expressions
+- [x] Armor: 4 sets, which are the base set (white, based on the Sentinelle), salvage, military and advanced prototype
+- [x] Weapons: 20 weapons, which are 5 types (blade, cannon, fists, two-handed great axe, pair of daggers) for each of the 4 sets
+- [x] Combat effects
+- [x] Enemies, with a light glitch effect: drone, spider, hound, big ape-like brute, "plug and play" jellyfish and biped
+- [x] Small props: 21 objects, 7 per place (scrapyard, neon alley and laboratory)
+- [x] Pet reactions: hit and defeat
+- [x] Movements on windows: jump, climb by the edge, hold on, fall, pet picked up with the mouse
+- [x] Module skills: shield (Barrier), healing (Nano Repair), shockwave (Shockwave), beam (Rail Beam) and missile salvo (Missile Swarm)
+- [x] Mock-up of the menu and inventory
+- [x] Integration into the game: pet 150 pixels tall, walking speed matched to that size, resource use measured
+- [x] Tried by Abriel-FR: approved on 2026-12-31
+
+**In the game:** the pet with the base set and the sword, its reactions, its movements on windows and the six enemies. The other armor and weapons, the skills, the props and the menu arrive with their sprints (6 to 8).
+
+**Resource use:** the pictures stay compressed inside the program and only one is read at a time. The game hands them directly to Windows, and redraws nothing when the picture does not change.
+
+| Situation | RAM | Processor (one core) | Graphics card |
+| --- | --- | --- | --- |
+| Rest | 14 MB | 0.4 to 0.8% | 0% |
+| Walk | 14 MB | 1 to 1.6% | 0% |
+| Non-stop fights | 20 MB | 1.7 to 2.2% | 0% |
+| Paused | 7 MB | 0% | 0% |
+
+### Sprint 6: Loot
+
+- [x] Draw 9 armor pieces that belong to no set, mismatched on purpose: 3 heads, 3 torsos and 3 pairs of legs. They add randomness to the loot
+- [x] Put these 9 pieces into the game, with their pictures for fights, jumps and reactions
+- [x] Treasure digging
+- [x] Digging animation
+- [x] 5 slots: weapon, helmet, torso, legs, module
+- [x] Rarities from Common to Legendary
+- [x] Base set: the pet starts with the white armor and the sword
+- [x] The 4 sets and the 4 swords, visible on the pet on the desktop
+- [x] Full set bonus
+- [x] Module: a stat bonus, then a skill in sprint 7
+- [x] Inventory with 20 slots, automatic equipping; a piece equipped by the player gets locked
+- [x] Recycling: scrap for Common and Rare, cores for Very rare and Legendary
+- [x] Gear upgrades, up to +5
+- [x] Page of the pet, from the approved mock-up: stats, equipment, bag and menu. The menu replaces the settings window
+- [x] Reset button in the menu, with a warning and a confirmation (Abriel-FR's request)
+- [x] Tried by Abriel-FR: approved on 2026-12-31
+
+**Rules chosen:**
+
+- After every 2 or 3 fights won, the pet searches the remains of the enemy (Abriel-FR's request, instead of a search every 8 to 12 minutes): 1 to 4 scrap, an item a little more than 1 time in 3, a core 1.5% of the time. Luck raises the chance of items and their rarity.
+- In simulation, at 8 hours of use a day: 70 to 80 items a day, of which about 5 Very rare and 1 Legendary. The first full salvage set of Rare pieces or better takes 2 to 3 days.
+- Salvage pieces and the 9 mismatched ones drop from level 1, military from level 10, prototype from level 20.
+- PC off or pet paused: 8 scrap and one item per hour, with 8 hours counted at most.
+- Full set, +5%: Health for the base set, Luck for salvage, Attack for military, Speed for prototype.
+- Glitches are measured against a pet that wears the starting equipment. With it, the pet wins between 80 and 93% of its fights without help, as before. Better equipment also makes the glitches stronger, but less than it helps the pet (Abriel-FR found the fights a bit easy). In simulation, a pet with about 60 items wins 92 to 95% of its fights instead of nearly all, in about 7 seconds.
+- A save from before the loot keeps its level, and starts with the base set.
+- When a bag is full of locked or legendary pieces, a new legendary still goes in: it is never lost.
+- To choose what it wears, the pet counts attack more than defense, speed and luck. Otherwise some pets traded their attack for luck and lost more fights.
+- The numbers are in `Item.cs` and `Loot.cs`.
+
+**Visible gear:** each piece is drawn apart, with its depth. The game puts the outfit together, so 7 heads, 7 torsos, 7 pairs of legs and 4 swords give 1,372 looks without storing them all. It takes 4 to 5 seconds in the background for each change of outfit, and the pet keeps its previous look meanwhile. On the very first start, the pet appears after these few seconds. The result, about 5 MB, is kept in `%LOCALAPPDATA%\SyntheticOdyssey\Outfit`, so the next starts are immediate.
+
+**Resource use:** measured on Abriel-FR's PC, 3 pets at the same time, outfit already put together.
+
+| Situation | RAM | Processor (one core) |
+| --- | --- | --- |
+| Rest | 14 MB | 0.9% |
+| Walk | 15 MB | 1.8% |
+| Non-stop fights | 21 MB | 3.1% |
+
+Right after a change of outfit, RAM is about 4 MB higher until the next start. The graphics card stays at 0%. Opening the page of the pet takes RAM to 33 MB (measured on a Windows machine of GitHub), and it stays there after the page is closed.
+
+The `.exe` goes from 9.5 to 19.9 MB. All the gear takes 15.4 MB in it: storing the pieces apart, in a compression format made for them, avoids about 70 MB of pictures.
+
+### Sprint 7: Variety
+
+- [x] Rules: quick blow, charged blow, dodge with counter, special attack per weapon
+- [x] Rules: weapons of the 5 types as loot, in the 4 styles
+- [x] Rules: each module carries one of the 5 skills at random, which triggers again after a delay
+- [x] The page of the pet tells the special attack of a weapon and the skill of a module
+- [ ] Animations: the attack of each weapon, the dodge, the gestures and effects of the skills. Until then the pet makes the moves of the blade
+- [ ] Pictures of the weapons in the page of the pet
+- [x] Rules: each of the 6 glitches has its own attack, played with its approved animation
+- [ ] Tried by Abriel-FR
+
+**Rules chosen:**
+
+| Weapon | Hits per blow | Speed | Special attack |
+| --- | --- | --- | --- |
+| Blade | 1 | normal | Cyclone: 2 wide cuts, on every enemy around |
+| Cannon | 2 | normal, from farther away | Barrage: 6 shots |
+| Fists | 2 | a little faster | Knockout: 4 punches, the last one stuns for 1.2 s |
+| Axe | 1, the strongest | slow | Quake: hits and stuns every enemy around for 1.2 s |
+| Daggers | 3 | fast | Flurry: 9 cuts |
+
+- One blow in 4 is charged, when the enemy can take more than a quick one: 0.55 s of preparation, 1.8 times the damage.
+- The special attack comes after 4 other blows. They count from one fight to the next.
+- When an attack comes while the pet is on guard, it dodges it a little more than 1 time in 3, more often with speed, then answers with a counter worth 1.3 blows.
+- Skills have the effects and delays of the approved mock-up. Barrier starts under 60% of health, Nano Repair too, the others as soon as an enemy is worth it. Shockwave also stuns for 0.6 s: without that, it was worth less than a blow.
+- The delay of a skill passes at full speed in a fight, and about 3 times slower between fights. In simulation, an attack skill is used in a little more than half of the fights with a Common module, and in 3 out of 4 to nearly all of them with a Legendary one.
+- With the starting equipment, the 25 pairs of weapon and skill win about 77 to 94% of the fights, simulated one after another with a pet that walks in between. Half of the won fights last more than 7 to 9 seconds. Nano Repair with the cannon is the weakest pair, the fists are the strongest weapon.
+- Glitches also get tougher in the fights where a rare attack skill is ready, by 85% of what it adds to a Common one. With good equipment, their damage follows it a little more than in sprint 6 (0.65 instead of 0.6). In simulation, from a Rare set to a full Legendary one, the pet wins about 90 to 97% of its fights, and the typical fight lasts 5 to 8 seconds. The shortest ones, about 1 in 50, still take 2 to 3 seconds with a Legendary attack skill.
+
+Each glitch makes its own attack every other time, and a plain one in between. The names of the attacks are only used here.
+
+| Glitch | Its own attack | What makes it dangerous | Won alone |
+| --- | --- | --- | --- |
+| Drone | Overload: charges its eye for long, then a beam | burns 3 times | 91% |
+| Jellyfish | Leech: stays plugged into the pet, 4 shocks | each one repairs 4% of its health, so the fight lasts longer | 87% |
+| Spider | Impale: plants its legs | pins the pet for 1 s: no blow, no dodge, no skill | 89% |
+| Hound | Frenzy: 3 bites in a row | a dodge only avoids the first two | 88% |
+| Brute | Earthquake: rises slowly, slams the ground | the strongest hit, and pins for 0.5 s, but easier to dodge | 84% |
+| Stalker | Feint: a false start, then the scythe | much harder to dodge | 90% |
+
+- The last column is the part of the fights won against this glitch alone, at level 1 with the starting equipment.
+- A stun cancels an attack that is being prepared, or the rest of it.
+- `GlitchAttack.cs` holds, repeats or rewinds pictures of the one attack animation of each glitch, as `Blow` does for the weapons.
+- One attack animation is enough for each weapon: `Blow` in `Weapon.cs` holds or repeats some of its pictures for the other attacks. The numbers are in `Weapon.cs`, `Skill.cs` and `CombatTuning.cs`.
+
+### Sprint 8: Props
+
+- [ ] Small breakable objects, which give scrap
+- [ ] Objects to grab and throw: worth about 3 blows of the pet, and the enemy is stunned
+- [ ] Props that change with level tiers, using the 3 places of sprint 5
+
+### Sprint 9: Events
+
+- [ ] One every 20 to 40 minutes, nothing lost if ignored
+- [ ] Staircase of windows
+- [ ] Wave of enemies
+- [ ] Stuck pet
+- [ ] Rhythm chest
+- [ ] Thief glitch
+
+### Sprint 10: Merchant and rarities
+
+- [ ] Credits and traveling merchant
+- [ ] 5 unique items, one per weapon type, still to be drawn
+- [ ] Abilities to unlock with cores, including walking under windows
+- [ ] Pacing: first full set in 2 to 3 days, all the content in 3 to 4 weeks
+- [ ] Combat balance: check with Abriel-FR whether the pet still loses often. Sprint 6 fixed one cause, its choice of equipment
+- [ ] Weaker enemies after a defeat, while the pet grows
+- [ ] Click balance: Abriel-FR finds it a bit too strong (today, one click is worth one blow of the pet)
+
+### Sprint 11: Assistant
+
+- [ ] Read Windows notifications (needs a signed application)
+- [ ] Announce emails, appointments and system messages
+- [ ] Pet reactions that depend on the notification
+
+## Backlog
+
+Ideas and requests not yet placed in a sprint. Add them here, sort them between two sprints.
+
+- New gear sets after the first 4
+- Larger pictures for screens set above 100%: the 150-pixel ones are enlarged there, so slightly blurry
+- 3D sources (Blender scripts) to store in the repository: they are only on Abriel-FR's PC
+- Game sounds (off by default)
+- Possible public release
+
+## Keeping this up to date
+
+- **New idea:** one line in the backlog.
+- **During a sprint:** tick what is delivered.
+- **End of a sprint:** Abriel-FR tries it, we note the feedback, update "Where we are" and detail the next sprint.
+- **Delivery:** each sprint gives a single GitHub release, after Abriel-FR's approval, with the `.exe`, version `0.<sprint>.0`. In the pull request that closes the sprint, change `<Version>` and `RELEASE_NOTES.md`: the rest is automatic (see "Release" in `README.md`).

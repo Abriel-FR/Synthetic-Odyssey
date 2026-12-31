@@ -187,4 +187,114 @@ public class AttackTests
         }
         Assert.Equal(3 * (int)Math.Round(AttackOf(game) * 0.25, MidpointRounding.AwayFromZero), before - glitch.Health);
     }
+
+    /// <summary>Waits for the attack that only this kind has, against a pet that never strikes back.</summary>
+    private static (Game Game, Glitch Glitch) Face(GlitchKind kind, CombatTuning? tuning = null)
+    {
+        for (int seed = 0; ; seed++)
+        {
+            var game = new Game((tuning ?? Plain) with { MinDamage = 10, MaxDamage = 10, MinStrikeRest = 1e9, MaxStrikeRest = 1e9 }, seed, health: 1000,
+                gear: InventoryTests.Wearing(Looks.Base, Rarity.Common, WeaponType.Blade, Skill.Barrier));
+            game.RunUntil(() => game.Combat.Fighting);
+            var glitch = game.Combat.Glitches[0];
+            if (glitch.Kind != kind) continue;
+            // Its first and only blow is over by then.
+            game.RunUntil(() => game.Time > 6 && glitch.Action == GlitchAction.Hover);
+            game.RunUntil(() => glitch.Action == GlitchAction.WindUp && glitch.Attack == GlitchAttack.Of(kind));
+            return (game, glitch);
+        }
+    }
+
+    public static TheoryData<GlitchKind> Kinds => [.. Enum.GetValues<GlitchKind>()];
+
+    [Theory, MemberData(nameof(Kinds))]
+    public void Every_kind_of_glitch_has_its_own_attack(GlitchKind kind)
+    {
+        var (game, glitch) = Face(kind);
+        var attack = glitch.Attack;
+        game.Combat.Click(glitch, game.Pet); // something to repair
+        Assert.InRange(attack.Length, 0.5, 3);
+        Assert.All(attack.Hits, hit => Assert.Equal(13, attack.FrameAt(hit)));
+
+        int pet = game.Combat.PetHealth;
+        int hits = 0, health = glitch.Health;
+        while (glitch.Action != GlitchAction.Hover)
+        {
+            Assert.InRange(glitch.AttackFrame, 0, 25);
+            if (game.Combat.PetHealth < pet)
+            {
+                hits++;
+                Assert.InRange(pet - game.Combat.PetHealth, 1, 10 * attack.Power + 1);
+                Assert.Equal(attack.Pin > 0, game.Combat.PinnedFor > 0);
+                pet = game.Combat.PetHealth;
+            }
+            game.Step();
+        }
+        Assert.Equal(attack.Hits.Count, hits);
+        Assert.Equal(attack.Drain > 0, glitch.Health > health);
+        // Then a plain one, and so on.
+        game.RunUntil(() => glitch.Action == GlitchAction.WindUp);
+        Assert.Same(GlitchAttack.Plain, glitch.Attack);
+    }
+
+    /// <summary>One dodge is enough, except against the hound, which bites a third time.</summary>
+    [Theory, MemberData(nameof(Kinds))]
+    public void The_attack_of_a_kind_can_be_dodged(GlitchKind kind)
+    {
+        var (game, glitch) = Face(kind, Plain with { DodgeChance = 10, MaxDodgeChance = 10 });
+        int before = game.Combat.PetHealth;
+        game.RunUntil(() => game.Pet.Action == PetAction.Dodge);
+        game.RunUntil(() => glitch.Action == GlitchAction.Hover);
+        Assert.Equal(kind == GlitchKind.Hound, game.Combat.PetHealth < before);
+    }
+
+    [Fact]
+    public void A_stun_cancels_the_attack_of_a_glitch()
+    {
+        var game = Start(Plain with { MinHealth = 5000, MaxHealth = 5000, TimeLimit = 390, MinAttackDelay = 0.1, MaxAttackDelay = 0.3 }, skill: Skill.Shockwave, health: 100000);
+        var glitch = game.Combat.Glitches[0];
+        bool windingUp = false;
+        game.RunUntil(() =>
+        {
+            if (windingUp && glitch.StunnedFor > 0) return true;
+            windingUp = glitch.Action == GlitchAction.WindUp;
+            return false;
+        });
+        int before = game.Combat.PetHealth;
+        while (glitch.StunnedFor > 0)
+        {
+            Assert.Equal((GlitchAction.Hover, before), (glitch.Action, game.Combat.PetHealth));
+            game.Step();
+        }
+    }
+
+    [Fact]
+    public void A_pinned_pet_waits_before_it_strikes()
+    {
+        var (game, _) = Face(GlitchKind.Spider);
+        game.RunUntil(() => game.Combat.PinnedFor > 0);
+        while (game.Combat.PinnedFor > 0)
+        {
+            Assert.NotEqual(PetAction.Strike, game.Pet.Action);
+            game.Step();
+        }
+    }
+
+    /// <summary>None of them is harmless, and none of them is a wall.</summary>
+    [Fact]
+    public void Every_kind_of_glitch_is_beaten_most_of_the_time()
+    {
+        var won = new int[6];
+        var fights = new int[6];
+        for (int seed = 0; seed < 3000; seed++)
+        {
+            var game = new Game(new CombatTuning { MinCalm = 1, MaxCalm = 1, PairChance = 0, PairChancePerLevel = 0 }, seed, level: 10, gear: InventoryTests.Wearing(Looks.Base, Rarity.Common));
+            game.RunUntil(() => game.Combat.Fighting);
+            int kind = (int)game.Combat.Glitches[0].Kind;
+            fights[kind]++;
+            game.RunUntil(() => !game.Combat.Fighting);
+            if (game.Pet.Powered) won[kind]++;
+        }
+        Assert.All(won.Zip(fights, (w, f) => w / (double)f), part => Assert.InRange(part, 0.72, 0.95));
+    }
 }

@@ -41,8 +41,7 @@ internal sealed class GlitchWindow : SpriteWindow
         return glitch.Action switch
         {
             GlitchAction.Appear => ("appear", at),
-            GlitchAction.WindUp => ("attack", at),
-            GlitchAction.Strike => ("attack", (int)((t + Glitch.WindUpLength) * Rate)),
+            GlitchAction.WindUp or GlitchAction.Strike => ("attack", glitch.AttackFrame),
             GlitchAction.Die => ("die", at),
             GlitchAction.Leave => ("appear", 13 - at),
             _ when glitch.HitAgo < 9 / Rate => ("hit", (int)(glitch.HitAgo * Rate)),
