@@ -23,6 +23,25 @@ public sealed class SaveFileTests : IDisposable
         Assert.Equal(["save.backup.json", "save.json"], Directory.GetFiles(_folder).Select(Path.GetFileName).Order());
     }
 
+    [Fact]
+    public void Gives_back_the_equipment()
+    {
+        var gear = new SavedGear { Scrap = 12, Cores = 3, Worn = [new SavedItem { Slot = 3, Look = "salvage", Rarity = 2, Upgrade = 4, Locked = true }], Bag = [new SavedItem { Look = "oni", New = true }] };
+        File.Write(new SaveData { Gear = gear });
+        Assert.Equivalent(gear, File.Load()!.Gear, strict: true);
+    }
+
+    [Fact]
+    public void Starting_over_keeps_the_settings_and_a_copy()
+    {
+        var before = new SaveData { Settings = new Settings { PetName = "Bolt" }, Progress = new SavedProgress { Level = 7, Xp = 3 }, Gear = new SavedGear { Scrap = 5 }, LastSeen = DateTimeOffset.UtcNow };
+        File.Write(before);
+        string text = System.IO.File.ReadAllText(File.FilePath);
+        File.Reset(before.StartOver());
+        Assert.Equal(new SaveData { Settings = before.Settings }, File.Load());
+        Assert.Equal(text, System.IO.File.ReadAllText(Path.Combine(_folder, "save.before-reset.json")));
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("{ \"Version\": 1, \"Sett")]

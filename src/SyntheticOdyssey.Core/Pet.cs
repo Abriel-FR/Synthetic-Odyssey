@@ -1,6 +1,6 @@
 namespace SyntheticOdyssey.Core;
 
-public enum PetAction { Idle, Walk, Turn, Crouch, Jump, Climb, Fall, Land, HoldOn, Carried, Guard, Strike, Celebrate, Off, Reboot }
+public enum PetAction { Idle, Walk, Turn, Crouch, Jump, Climb, Fall, Land, HoldOn, Carried, Guard, Strike, Celebrate, Off, Reboot, Dig }
 
 /// <summary>
 /// Movement rules of the pet. Knows nothing about how it is drawn or where windows come from.
@@ -12,6 +12,8 @@ public sealed class Pet(PetTuning tuning, Random random, double x, double y)
     public const double StrikeHitTime = 11 / 30.0, StrikeLength = 24 / 30.0, CelebrateLength = 20 / 30.0 + 34 / 24.0, RebootLength = 27 / 24.0;
     public const double FirstStepLength = 12 / 24.0, StopLength = 12 / 24.0, TurnLength = 26 / 24.0, PivotLength = 14 / 24.0, GuardTurnLength = 8 / 24.0;
     public const double CrouchLength = 8 / 24.0, ClimbLength = 46 / 24.0, SoftLanding = 16 / 24.0, HardLanding = 54 / 24.0;
+    /// <summary>A search in the ground, and the moment it finds something.</summary>
+    public const double DigLength = 4, DigFindTime = 3;
     private const double GripRelease = 0.4, DrawLength = 10 / 24.0;
 
     private readonly HashSet<nint> _covering = [];
@@ -112,6 +114,12 @@ public sealed class Pet(PetTuning tuning, Random random, double x, double y)
             Facing = facing;
             _readyIn = GuardTurnLength;
         }
+    }
+
+    /// <summary>Looks for a treasure where it stands.</summary>
+    public void Dig()
+    {
+        if (Action == PetAction.Idle && Powered) Begin(PetAction.Dig);
     }
 
     /// <param name="rate">Above 1, the whole blow is faster.</param>
@@ -229,6 +237,7 @@ public sealed class Pet(PetTuning tuning, Random random, double x, double y)
             case PetAction.Reboot when ActionTime > RebootLength:
                 Rest();
                 break;
+            case PetAction.Dig when ActionTime > DigLength:
             case PetAction.Climb when ActionTime > ClimbLength:
                 Rest();
                 break;

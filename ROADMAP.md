@@ -2,7 +2,7 @@
 
 One sprint = one version that Jérémie can run and try. Their feedback shapes what comes next.
 
-**Where we are:** design done, sprints 1 to 5 finished and approved by Jérémie. The 9 armor pieces that belong to no set are drawn and approved. Next: sprint 6, starting with the weapons and armor in the game.
+**Where we are:** design done, sprints 1 to 5 finished and approved by Jérémie. The 9 armor pieces that belong to no set are drawn and approved. Sprint 6 is under way: the rules of the loot, the inventory and the menu are in the game, the armor on the pet itself is next.
 
 ## Overview
 
@@ -14,7 +14,7 @@ One sprint = one version that Jérémie can run and try. Their feedback shapes w
 | 3. First fight | see it beat a glitch and help it with a click | ✅ Done |
 | 4. It grows | find it stronger every day | ✅ Done |
 | 5. Art direction | discover the real look of the game: pet, enemies, gear and menu | ✅ Done |
-| 6. Loot | equip it and see its armor change | To do |
+| 6. Loot | equip it and see its armor change | In progress |
 | 7. Variety | see several fighting styles, weapons and sets | To do |
 | 8. Props | grab an object and throw it at an enemy | To do |
 | 9. Events | help it reach a place with your windows | To do |
@@ -165,22 +165,40 @@ Placed before loot, because visible gear depends on the final style.
 
 - [x] Draw 9 armor pieces that belong to no set, mismatched on purpose: 3 heads, 3 torsos and 3 pairs of legs. They add randomness to the loot
 - [ ] Put these 9 pieces into the game, with their pictures for fights, jumps and reactions
-- [ ] Treasure digging
-- [ ] 5 slots: weapon, helmet, torso, legs, module
-- [ ] Rarities from Common to Legendary
-- [ ] Base set: the pet starts with the white armor and the sword, and the other white weapons are found as loot
-- [ ] Salvage set, visible on the pet, and full set bonus
-- [ ] Module: a stat bonus, then a skill in sprint 7
-- [ ] Inventory with 20 slots, automatic equipping; a piece equipped by the player gets locked
-- [ ] Recycling: scrap for Common and Rare, cores for Very rare and Legendary
-- [ ] Gear upgrades, up to +5
+- [x] Treasure digging
+- [ ] Digging animation
+- [x] 5 slots: weapon, helmet, torso, legs, module
+- [x] Rarities from Common to Legendary
+- [x] Base set: the pet starts with the white armor and the sword
+- [ ] The 4 sets and the 4 swords, visible on the pet on the desktop
+- [x] Full set bonus
+- [x] Module: a stat bonus, then a skill in sprint 7
+- [x] Inventory with 20 slots, automatic equipping; a piece equipped by the player gets locked
+- [x] Recycling: scrap for Common and Rare, cores for Very rare and Legendary
+- [x] Gear upgrades, up to +5
+- [x] Page of the pet, from the approved mock-up: stats, equipment, bag and menu. The menu replaces the settings window
+- [x] Reset button in the menu, with a warning and a confirmation (Jérémie's request)
+- [ ] Tried by Jérémie
+
+**Rules chosen:**
+
+- The pet digs every 8 to 12 minutes: 3 to 8 scrap, an item 1 time in 5, a core 1 time in 20. A glitch leaves an item 1.5% of the time. Luck raises these chances of items, and the rarity.
+- In simulation, at 8 hours of use a day, the first full salvage set takes 2 to 3 days.
+- Salvage pieces and the 9 mismatched ones drop from level 1, military from level 10, prototype from level 20.
+- PC off or pet paused: 4 scrap per hour and an item every 4 hours, with 8 hours counted at most.
+- Full set, +5%: Health for the base set, Luck for salvage, Attack for military, Speed for prototype.
+- Glitches are measured against a pet that wears the starting equipment. With it, the pet wins between 80 and 93% of its fights without help, as before. Better equipment wins more: at least 94% in the two cases tested, a rare salvage set at level 5 and a very rare prototype set at level 30.
+- A save from before the loot keeps its level, and starts with the base set.
+- When a bag is full of locked or legendary pieces, a new legendary still goes in: it is never lost.
+- The numbers are in `Item.cs` and `Loot.cs`.
+
+**Resource use:** measured on a Windows machine of GitHub, not yet on Jérémie's PC. Private RAM is 14 to 15 MB at rest, as in sprint 5. Opening the page of the pet takes it to 33 MB, and it stays there after the page is closed. The `.exe` goes from 8.6 to 9.5 MB.
 
 ### Sprint 7: Variety
 
 - [ ] Charged blow, dodge with counter, special attack per weapon
-- [ ] Cannon, fists, two-handed great axe and pair of daggers
+- [ ] Weapons of the other types as loot, in the 4 styles: cannon, fists, two-handed great axe and pair of daggers
 - [ ] Module skills: each module gives one at random among the 5, which triggers again after a delay. The effect and the delay get better with rarity, and the numbers are tuned by playing
-- [ ] Military and advanced prototype sets
 - [ ] New glitches with their own attacks
 
 ### Sprint 8: Props

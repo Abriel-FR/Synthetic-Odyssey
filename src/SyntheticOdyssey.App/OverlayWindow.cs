@@ -5,15 +5,19 @@ using static SyntheticOdyssey.App.NativeMethods;
 namespace SyntheticOdyssey.App;
 
 /// <summary>
-/// A small transparent window above the others, placed in screen pixels, that never takes the keyboard.
+/// A small transparent window above the others, placed in screen pixels, that does not take the keyboard when it opens.
 /// Windows sends clicks on its fully transparent pixels to whatever is behind.
 /// </summary>
 internal abstract class OverlayWindow : Window
 {
     private (int X, int Y) _shownAt;
 
-    protected OverlayWindow(double size)
+    private readonly bool _takesKeyboard;
+
+    /// <param name="takesKeyboard">A click on it gives it the keyboard.</param>
+    protected OverlayWindow(double size, bool takesKeyboard = false)
     {
+        _takesKeyboard = takesKeyboard;
         Title = "Synthetic Odyssey";
         Width = Height = size;
         Left = Top = -10000; // until it is placed
@@ -33,7 +37,7 @@ internal abstract class OverlayWindow : Window
     {
         base.OnSourceInitialized(e);
         Handle = new WindowInteropHelper(this).Handle;
-        SetWindowLongW(Handle, GwlExStyle, GetWindowLongW(Handle, GwlExStyle) | WsExToolWindow | WsExNoActivate);
+        SetWindowLongW(Handle, GwlExStyle, GetWindowLongW(Handle, GwlExStyle) | WsExToolWindow | (_takesKeyboard ? 0 : WsExNoActivate));
     }
 
     protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)

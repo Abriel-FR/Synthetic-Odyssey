@@ -9,7 +9,8 @@ namespace SyntheticOdyssey.App;
 /// <summary>
 /// Options: --data followed by a folder keeps another save there, for a second pet that does not touch the first.
 /// To see fights: --fight (one after another, with a short reboot), --lose (the pet loses the first time it is hit).
-/// With these two, nothing the pet earns is saved.
+/// To see loot: --loot (treasures one after another, an item for each glitch, of any set).
+/// With these three, nothing the pet earns is saved.
 /// For measuring: --idle (never walks), --walk (never rests), --paused (starts paused).
 /// </summary>
 public static class Program
@@ -37,7 +38,11 @@ public static class Program
         var progress = new ProgressTuning();
         if (args.Contains("--lose"))
             progress = progress with { FirstLevel = progress.FirstLevel with { Health = 1 }, PerLevel = progress.PerLevel with { Health = 0 } };
-        bool trial = args.Contains("--fight") || args.Contains("--lose");
+        var items = args.Contains("--lose") ? ItemTuning.Nothing : new ItemTuning();
+        var loot = new LootTuning();
+        if (args.Contains("--loot"))
+            loot = loot with { MinDigDelay = 5, MaxDigDelay = 10, DigItemChance = 1, GlitchItemChance = 1, Sets = loot.Sets.ToDictionary(set => set.Key, set => (set.Value.Weight, 1)) };
+        bool trial = args.Contains("--loot") || args.Contains("--fight") || args.Contains("--lose");
         if (args.Contains("--idle") || args.Contains("--walk")) combat = combat with { MinCalm = 1e9, MaxCalm = 1e9 };
 
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
@@ -46,13 +51,13 @@ public static class Program
         if (data is null)
         {
             data = new SaveData();
-            var welcome = new SettingsWindow(data.Settings, firstLaunch: true, chosen => file.Write(data = data with { Settings = chosen }));
+            var welcome = new SettingsWindow(data.Settings, chosen => file.Write(data = data with { Settings = chosen }));
             welcome.ShowDialog();
             if (!welcome.Saved) return;
         }
         if (otherFolder is null) Autostart.Refresh();
 
-        var pet = new PetWindow(tuning, combat, progress, file, data, args.Contains("--paused"), trial);
+        var pet = new PetWindow(new GameTuning(tuning, combat, progress, items, loot), file, data, args.Contains("--paused"), trial);
         pet.Closed += app.Shutdown;
         app.Run();
     }

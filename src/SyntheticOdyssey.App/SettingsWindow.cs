@@ -7,7 +7,7 @@ using SyntheticOdyssey.Core;
 
 namespace SyntheticOdyssey.App;
 
-/// <summary>Shown at the first launch, then from the icon next to the clock.</summary>
+/// <summary>Shown at the first launch only. After that, the settings are in the menu of the pet.</summary>
 internal sealed class SettingsWindow : Window
 {
     private static readonly Brush Ink = new SolidColorBrush(Color.FromRgb(0x0D, 0x11, 0x19)), Quiet = new SolidColorBrush(Color.FromRgb(0x5A, 0x66, 0x78));
@@ -22,11 +22,11 @@ internal sealed class SettingsWindow : Window
     public bool Saved { get; private set; }
 
     /// <param name="save">Keeps the choices. When it fails, the window stays open and says why.</param>
-    public SettingsWindow(Settings current, bool firstLaunch, Action<Settings> save)
+    public SettingsWindow(Settings current, Action<Settings> save)
     {
         _current = current;
         _save = save;
-        Title = firstLaunch ? "Welcome to Synthetic Odyssey" : "Synthetic Odyssey settings";
+        Title = "Welcome to Synthetic Odyssey";
         Width = 400;
         SizeToContent = SizeToContent.Height;
         ResizeMode = ResizeMode.CanMinimize;
@@ -41,8 +41,8 @@ internal sealed class SettingsWindow : Window
         _sounds = new CheckBox { Content = "Sounds", IsChecked = current.Sounds, Margin = new Thickness(0, 18, 0, 0) };
         _autostart = new CheckBox { Content = "Start with Windows", IsChecked = Autostart.IsOn, Margin = new Thickness(0, 12, 0, 0) };
 
-        var ok = new Button { Content = firstLaunch ? "Start" : "Save", IsDefault = true, MinWidth = 96, Padding = new Thickness(12, 6, 12, 6) };
-        var cancel = new Button { Content = firstLaunch ? "Quit" : "Cancel", MinWidth = 96, Padding = new Thickness(12, 6, 12, 6), Margin = new Thickness(8, 0, 0, 0) };
+        var ok = new Button { Content = "Start", IsDefault = true, MinWidth = 96, Padding = new Thickness(12, 6, 12, 6) };
+        var cancel = new Button { Content = "Quit", MinWidth = 96, Padding = new Thickness(12, 6, 12, 6), Margin = new Thickness(8, 0, 0, 0) };
         ok.Click += (_, _) => Save();
         cancel.Click += (_, _) => Close();
         _name.TextChanged += (_, _) => ok.IsEnabled = _name.Text.Trim().Length > 0;
@@ -53,7 +53,7 @@ internal sealed class SettingsWindow : Window
         buttons.Children.Add(cancel);
 
         var page = new StackPanel { Margin = new Thickness(24, 16, 24, 20) };
-        if (firstLaunch) page.Children.Add(Portrait());
+        page.Children.Add(Portrait());
         page.Children.Add(Label("_Name of your pet", _name));
         page.Children.Add(_name);
         page.Children.Add(Label("S_creen it lives on", _screen));
@@ -69,21 +69,26 @@ internal sealed class SettingsWindow : Window
 
     private void FillScreens()
     {
+        foreach (var (text, name) in ScreenChoices(_current.Screen))
+        {
+            var item = new ComboBoxItem { Content = text, Tag = name };
+            _screen.Items.Add(item);
+            if (name == _current.Screen) _screen.SelectedItem = item;
+        }
+    }
+
+    /// <summary>The screens, with their name in the save.</summary>
+    public static List<(string Text, string Name)> ScreenChoices(string current)
+    {
         // The main screen has no name in the save, so that the pet follows it if it changes.
-        int number = 0;
+        var choices = new List<(string Text, string Name)>();
         foreach (var screen in Screens.All())
         {
             string size = $"{screen.Bounds.Width} × {screen.Bounds.Height}";
-            AddScreen($"Screen {++number}, {size}{(screen.IsMain ? " (main)" : "")}", screen.IsMain ? "" : screen.Name);
+            choices.Add(($"Screen {choices.Count + 1}, {size}{(screen.IsMain ? " (main)" : "")}", screen.IsMain ? "" : screen.Name));
         }
-        if (_screen.SelectedItem is null) AddScreen("The screen chosen before (unplugged)", _current.Screen);
-    }
-
-    private void AddScreen(string text, string name)
-    {
-        var item = new ComboBoxItem { Content = text, Tag = name };
-        _screen.Items.Add(item);
-        if (name == _current.Screen) _screen.SelectedItem = item;
+        if (!choices.Exists(choice => choice.Name == current)) choices.Add(("The screen chosen before (unplugged)", current));
+        return choices;
     }
 
     private void Save()

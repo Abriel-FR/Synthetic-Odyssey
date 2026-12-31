@@ -24,6 +24,9 @@
     <!-- The pictures of the characters, already compressed. -->
     <EmbeddedResource Include="Sprites\*.sprites" LogicalName="%(Filename)%(Extension)" />
     <ProjectReference Include="..\SyntheticOdyssey.Core\SyntheticOdyssey.Core.csproj" />
+    <!-- The pictures and the font (Saira, under the license next to it) of the inventory. -->
+    <EmbeddedResource Include="Menu\*.layers;Menu\*.icons" LogicalName="%(Filename)%(Extension)" />
+    <Resource Include="Menu\*.ttf" />
   </ItemGroup>
 
 </Project>

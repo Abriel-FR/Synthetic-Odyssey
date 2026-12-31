@@ -10,27 +10,37 @@ public sealed class Combat
 
     private readonly CombatTuning _tuning;
     private readonly Progress _progress;
+    private readonly Inventory _inventory, _plain;
     private readonly Random _random;
     private readonly List<Glitch> _glitches = [];
     private Phase _phase;
     private Glitch? _target;
     private double _calmFor, _fightTime, _strikeIn, _rebootIn, _rebootLength;
     private bool _landed;
+    private int _health;
 
-    public Combat(CombatTuning tuning, Progress progress, Random random)
+    public Combat(CombatTuning tuning, Progress progress, Inventory inventory, Random random)
     {
         _tuning = tuning;
         _progress = progress;
+        _inventory = inventory;
+        _plain = new Inventory(inventory.Tuning);
         _random = random;
         _calmFor = Between(tuning.MinCalm, tuning.MaxCalm);
-        PetHealth = PetMaxHealth;
+        _health = PetMaxHealth;
     }
+
+    /// <summary>A glitch was beaten, by the pet or by its owner.</summary>
+    public event Action? Beaten;
 
     /// <summary>The glitches to draw, including the ones that are vanishing.</summary>
     public IReadOnlyList<Glitch> Glitches => _glitches;
     public bool Fighting => _phase == Phase.Fight;
-    public int PetHealth { get; private set; }
-    public int PetMaxHealth => _progress.Stats.Health;
+    
+    /// <summary>Never above the maximum, which can go down when the owner changes the equipment.</summary>
+    public int PetHealth => Math.Min(_health, PetMaxHealth);
+    public int PetMaxHealth => Stats.Health;
+    private PetStats Stats => _inventory.Total(_progress.Stats);
 
     /// <summary>Seconds since the pet was last hit, and since its owner last helped it start again.</summary>
     public double PetHitAgo { get; private set; } = double.PositiveInfinity;
@@ -78,12 +88,12 @@ public sealed class Combat
         _phase = Phase.Fight;
         _fightTime = 0;
         _strikeIn = 0;
-        PetHealth = PetMaxHealth;
+        _health = PetMaxHealth;
 
-        // Measured against a pet of this level without anything else, so that whatever it wears is a real advantage.
+        // Measured against a pet of this level with the equipment it starts with, so that anything better is a real advantage.
         var tuning = _progress.Tuning;
         int level = _progress.Level;
-        PetStats first = tuning.FirstLevel, now = tuning.StatsAt(level);
+        PetStats first = tuning.FirstLevel, now = _plain.Total(tuning.StatsAt(level));
         double toughness = (double)now.Attack / first.Attack * StrikeRate(now.Speed);
         double strength = (double)now.Health / first.Health * DamageTaken(first.Defense) / DamageTaken(now.Defense);
 
@@ -134,7 +144,7 @@ public sealed class Combat
         {
             pet.Guard(target.X < pet.X ? -1 : 1);
             if (_strikeIn > 0 || !pet.Ready || !InReach(target, pet)) return;
-            double rate = StrikeRate(_progress.Stats.Speed);
+            double rate = StrikeRate(Stats.Speed);
             pet.Strike(rate);
             _strikeIn = Between(_tuning.MinStrikeDelay, _tuning.MaxStrikeDelay) / rate;
             _landed = false;
@@ -206,8 +216,12 @@ public sealed class Combat
     private void HitGlitch(Glitch glitch, Pet pet, double power)
     {
         if (_phase != Phase.Fight || !glitch.Active) return;
-        glitch.TakeHit(Math.Max(1, (int)Math.Round(_progress.Stats.Attack * power)));
-        if (!glitch.Active) _progress.Gain(glitch.Xp);
+        glitch.TakeHit(Math.Max(1, (int)Math.Round(Stats.Attack * power)));
+        if (!glitch.Active)
+        {
+            _progress.Gain(glitch.Xp);
+            Beaten?.Invoke();
+        }
         if (Nearest(pet) is not null) return;
         pet.Celebrate();
         BeCalm();
@@ -215,8 +229,8 @@ public sealed class Combat
 
     private void HitPet(Glitch glitch, Pet pet)
     {
-        double damage = _random.Next(_tuning.MinDamage, _tuning.MaxDamage + 1) * glitch.Strength * DamageTaken(_progress.Stats.Defense);
-        PetHealth = Math.Max(0, PetHealth - Math.Max(1, (int)Math.Round(damage)));
+        double damage = _random.Next(_tuning.MinDamage, _tuning.MaxDamage + 1) * glitch.Strength * DamageTaken(Stats.Defense);
+        _health = Math.Max(0, PetHealth - Math.Max(1, (int)Math.Round(damage)));
         PetHitAgo = 0;
         if (PetHealth > 0) return;
 
