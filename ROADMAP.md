@@ -192,6 +192,8 @@ Placed before loot, because visible gear depends on the final style.
 - When a bag is full of locked or legendary pieces, a new legendary still goes in: it is never lost.
 - The numbers are in `Item.cs` and `Loot.cs`.
 
+**Resource use:** measured on a Windows machine of GitHub, not yet on Jérémie's PC. Private RAM is 14 to 15 MB at rest, as in sprint 5. Opening the page of the pet takes it to 33 MB, and it stays there after the page is closed. The `.exe` goes from 8.6 to 9.5 MB.
+
 ### Sprint 7: Variety
 
 - [ ] Charged blow, dodge with counter, special attack per weapon
