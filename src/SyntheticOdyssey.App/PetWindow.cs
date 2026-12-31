@@ -392,7 +392,7 @@ internal sealed class PetWindow : SpriteWindow
     {
         if (pet.Action == PetAction.Off) _combat!.HelpReboot();
         else if (_panel is not null) _panel.Close();
-        else if (pet.Action is PetAction.Idle or PetAction.Walk)
+        else if (pet.Action is PetAction.Idle or PetAction.Walk or PetAction.Dig)
         {
             _mood.Show(Emote.Heart, 2);
             OpenGear();
