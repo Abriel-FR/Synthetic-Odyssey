@@ -45,6 +45,16 @@ public sealed record CombatTuning
     /// <summary>This much defense halves the damage the pet takes, twice as much leaves a third of it, and so on.</summary>
     public double HalvingDefense { get; init; } = 50;
 
+    /// <summary>
+    /// How much the equipment of the pet strengthens the glitches: 0 for not at all, and a total of 1 would make it useless.
+    /// Most of it is damage, because fights must not get longer.
+    /// </summary>
+    public double HealthPerGear { get; init; } = 0.3;
+    public double DamagePerGear { get; init; } = 0.65;
+
+    /// <summary>Part of the extra damage of a rare attack skill that goes to the health of the glitches when it is ready. Below 1, it stays an advantage.</summary>
+    public double HealthPerSkill { get; init; } = 0.85;
+
     /// <summary>Glitches come in pairs more often as the pet grows.</summary>
     public double PairChance { get; init; } = 0.3;
     public double PairChancePerLevel { get; init; } = 0.003;

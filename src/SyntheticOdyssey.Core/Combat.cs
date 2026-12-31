@@ -107,12 +107,18 @@ public sealed class Combat
         _strikeIn = 0;
         _health = PetMaxHealth;
 
-        // Measured against a pet of this level with the equipment it starts with, so that anything better is a real advantage.
+        // Measured against a pet of this level with the equipment it starts with. Better equipment makes the glitches a part
+        // stronger, so that fights stay a challenge, but never as much as it helps the pet.
         var tuning = _progress.Tuning;
         int level = _progress.Level;
-        PetStats first = tuning.FirstLevel, now = _plain.Total(tuning.StatsAt(level));
-        double toughness = (double)now.Attack / first.Attack * StrikeRate(now.Speed);
-        double strength = (double)now.Health / first.Health * DamageTaken(first.Defense) / DamageTaken(now.Defense);
+        PetStats first = tuning.FirstLevel, plain = _plain.Total(tuning.StatsAt(level)), worn = Stats;
+        double gear = Math.Max(1, Offense(worn) * Endurance(worn) / (Offense(plain) * Endurance(plain)));
+        double toughness = Offense(plain) / Offense(first) * Math.Pow(gear, _tuning.HealthPerGear);
+        double strength = Endurance(plain) / Endurance(first) * Math.Pow(gear, _tuning.DamagePerGear);
+
+        // The same for the attack skill of a rare module, in the fights where it is ready: it would end them at once.
+        var module = _inventory[Slot.Module];
+        double skill = _skillIn <= 0 ? SkillInfo.ExtraPower(module.Skill!.Value, module.Rarity) * _tuning.HealthPerSkill * worn.Attack : 0;
 
         bool pair = _random.NextDouble() < Math.Min(_tuning.MaxPairChance, _tuning.PairChance + _tuning.PairChancePerLevel * (level - 1));
         int side = HasRoom(pet.Facing, _tuning.SpawnDistance, pet, area) ? pet.Facing : -pet.Facing;
@@ -122,11 +128,14 @@ public sealed class Combat
         AddGlitch(side, kind);
         if (pair) AddGlitch(-side, (GlitchKind)_random.Next(kinds));
 
+        double Offense(PetStats stats) => stats.Attack * StrikeRate(stats.Speed);
+        double Endurance(PetStats stats) => stats.Health / DamageTaken(stats.Defense);
+
         void AddGlitch(int at, GlitchKind kind)
         {
             int health = pair ? _random.Next(_tuning.MinPairHealth, _tuning.MaxPairHealth + 1) : _random.Next(_tuning.MinHealth, _tuning.MaxHealth + 1);
             double x = Math.Clamp(pet.X + at * _tuning.SpawnDistance, area.Left, area.Right);
-            var glitch = new Glitch(kind, x, pet.Y, at, (int)Math.Round(health * toughness), pair ? strength * _tuning.PairDamage : strength, pair ? tuning.PairXp : tuning.GlitchXp);
+            var glitch = new Glitch(kind, x, pet.Y, at, (int)Math.Round(health * toughness + (pair ? skill / 2 : skill)), pair ? strength * _tuning.PairDamage : strength, pair ? tuning.PairXp : tuning.GlitchXp);
             glitch.AttackIn = NextAttack();
             _glitches.Add(glitch);
         }
