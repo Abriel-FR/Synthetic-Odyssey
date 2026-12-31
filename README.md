@@ -21,14 +21,14 @@ The first launch asks for the name of your pet and a few settings. Then:
 - It jumps on low windows, and climbs higher ones by the edge. On a window, only flying glitches attack.
 - When the pet loses, it switches off for 2 to 3 minutes and loses nothing. Click it to start it again sooner.
 - Every glitch beaten gives experience. Each level raises the five stats, and glitches grow with the pet.
-- Now and then it digs up scrap, and sometimes a piece of equipment. Glitches leave one from time to time too. It puts on what is stronger by itself.
+- After every 2 or 3 fights won, it searches the remains: scrap, and often a piece of equipment. It puts on what is stronger by itself.
 - In its bag, equip a piece yourself to keep it on: it gets locked. Upgrade a piece up to +5 with scrap, or recycle it. When the 20 places are taken, the pet recycles the weakest piece, never a locked or a legendary one.
 - Salvage gear drops from the start, military gear from level 10 and prototype gear from level 20. Five pieces of the same set give a small bonus.
 - While it is closed, paused or the computer is off, it still earns a little, for 8 hours at most.
 - Right-click it, or click its icon next to the clock, to open its page or its menu, pause it or quit. Windows may keep that icon behind the `^` arrow.
 - It hides by itself while a game, a video or a presentation is full screen.
 
-To see fights without waiting, quit your pet, then add options: `--fight` for one fight after another, `--lose` to see a defeat, `--loot` for one treasure after another. What the pet earns with them is not saved.
+To see fights without waiting, quit your pet, then add options: `--fight` for one fight after another, `--lose` to see a defeat, `--loot` for a piece of equipment after each fight. What the pet earns with them is not saved.
 
 ```powershell
 dotnet run --project src/SyntheticOdyssey.App -c Release -- --fight

@@ -182,10 +182,10 @@ Placed before loot, because visible gear depends on the final style.
 
 **Rules chosen:**
 
-- The pet digs every 8 to 12 minutes: 3 to 8 scrap, an item 1 time in 5, a core 1 time in 20. A glitch leaves an item 1.5% of the time. Luck raises these chances of items, and the rarity.
-- In simulation, at 8 hours of use a day, the first full salvage set takes 2 to 3 days.
+- After every 2 or 3 fights won, the pet searches the remains of the enemy (Abriel-FR's request, instead of a search every 8 to 12 minutes): 1 to 4 scrap, an item a little more than 1 time in 3, a core 1.5% of the time. Luck raises the chance of items and their rarity.
+- In simulation, at 8 hours of use a day: 70 to 80 items a day, of which about 5 Very rare and 1 Legendary. The first full salvage set of Rare pieces or better takes 2 to 3 days.
 - Salvage pieces and the 9 mismatched ones drop from level 1, military from level 10, prototype from level 20.
-- PC off or pet paused: 4 scrap per hour and an item every 4 hours, with 8 hours counted at most.
+- PC off or pet paused: 8 scrap and one item per hour, with 8 hours counted at most.
 - Full set, +5%: Health for the base set, Luck for salvage, Attack for military, Speed for prototype.
 - Glitches are measured against a pet that wears the starting equipment. With it, the pet wins between 80 and 93% of its fights without help, as before. Better equipment wins more: at least 94% in the two cases tested, a rare salvage set at level 5 and a very rare prototype set at level 30.
 - A save from before the loot keeps its level, and starts with the base set.
