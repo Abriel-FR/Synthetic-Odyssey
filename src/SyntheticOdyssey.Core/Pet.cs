@@ -99,7 +99,7 @@ public sealed class Pet(PetTuning tuning, Random random, double x, double y)
     /// <summary>Gets down from its window, in front of the ones below, when it has nothing else to do.</summary>
     public void DropDown()
     {
-        if (SupportWindow == 0 || Action is not (PetAction.Idle or PetAction.Walk)) return;
+        if (SupportWindow == 0 || !CanFight) return;
         StartFalling();
         _dropping = true;
     }

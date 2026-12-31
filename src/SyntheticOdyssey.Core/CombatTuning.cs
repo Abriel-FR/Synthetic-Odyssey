@@ -92,6 +92,21 @@ public sealed record CombatTuning
     public double RivalHealth { get; init; } = 2.4;
     public double RivalDamage { get; init; } = 1.1;
     public double RivalStandoff { get; init; } = 220;
+    /// <summary>It stays where it is as long as it is not nearer to the pet than its place by more than this. Farther, the limit is <see cref="PetReach"/>: neither could hit.</summary>
+    public double RivalComfort { get; init; } = 60;
+    /// <summary>It stops this near to its place.</summary>
+    public double RivalStop { get; init; } = 5;
+    public double RivalSpeed { get; init; } = 110;
+    public double RivalBackSpeed { get; init; } = 65;
+    /// <summary>Time it takes to reach its speed.</summary>
+    public double RivalStart { get; init; } = 0.2;
+    /// <summary>Farther than this from its place, it vanishes and comes back there.</summary>
+    public double RivalFar { get; init; } = 400;
+    /// <summary>With less room than this between the pet and the edge of the screen, it goes to the other side.</summary>
+    public double RivalRoom { get; init; } = 150;
+    public double RivalHalfWidth { get; init; } = 45;
+    /// <summary>One pixel at 100 % display scale.</summary>
+    internal double Pixel { get; init; } = 1;
     /// <summary>A click this long before the hit parries it. Earlier, it is wasted.</summary>
     public double ParryLength { get; init; } = 0.3;
     public double ParryPower { get; init; } = 1.3;
@@ -135,5 +150,13 @@ public sealed record CombatTuning
         Standoffs = [.. Standoffs.Select(distance => distance * scale)],
         PairGap = PairGap * scale,
         RivalStandoff = RivalStandoff * scale,
+        RivalComfort = RivalComfort * scale,
+        RivalStop = RivalStop * scale,
+        RivalSpeed = RivalSpeed * scale,
+        RivalBackSpeed = RivalBackSpeed * scale,
+        RivalFar = RivalFar * scale,
+        RivalRoom = RivalRoom * scale,
+        RivalHalfWidth = RivalHalfWidth * scale,
+        Pixel = Pixel * scale,
     };
 }

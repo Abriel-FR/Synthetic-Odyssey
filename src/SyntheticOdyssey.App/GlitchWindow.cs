@@ -17,6 +17,8 @@ internal sealed class GlitchWindow : SpriteWindow
     private readonly Task<SpriteSheet>? _work;
     private readonly ChallengeMarks? _marks;
     private int _barY;
+    private double _walkSince = 10;
+    private bool _walked;
 
     /// <param name="rival">Gives the pictures of the rival, once they are ready.</param>
     public GlitchWindow(Glitch glitch, nint owner, Combat combat, Pet pet, Func<SpriteSheet?>? rival) : base(null, Magenta, owner)
@@ -45,10 +47,14 @@ internal sealed class GlitchWindow : SpriteWindow
         {
             Sheet = _rival?.Invoke();
             if (Sheet is null) return;
-            var (pose, at) = Rival.PictureOf(_glitch);
+            _walkSince = _glitch.Moving == _walked ? _walkSince + seconds : 0;
+            _walked = _glitch.Moving;
+            var (pose, at, shift) = Rival.PictureOf(_glitch, _walkSince);
+            // It breaks up into a thin line, and opens again somewhere else.
+            double blink = _glitch.BlinkTime is { } t ? Math.Max(0.05, Math.Round(Math.Pow(Math.Abs(t / Glitch.BlinkLength * 2 - 1), 2) * 20) / 20) : 1;
             var moves = Sheet[pose + (_glitch.Facing > 0 ? "R" : "L")];
             double left = _glitch.Action == GlitchAction.Leave ? Math.Max(0, Math.Round(1 - _glitch.ActionTime / Glitch.LeaveLength, 1)) : 1;
-            Show(new Scene(moves, Math.Clamp(at, 0, moves.Frames.Length - 1), _glitch.Facing, part, Rival.BarY, _glitch.Active ? ClickRadius : 0, marks, Opacity: left, Fringe: true), x, _glitch.Y, scale);
+            Show(new Scene(moves, Math.Clamp(at, 0, moves.Frames.Length - 1), _glitch.Facing, part, Rival.BarY, _glitch.Active ? ClickRadius : 0, marks, blink, Opacity: left, Fringe: true), x + shift * scale, _glitch.Y, scale);
             return;
         }
 

@@ -68,11 +68,13 @@ internal sealed class ChallengeMarks
         var hitIn = glitch.HitIn is <= RingFrom ? glitch.HitIn : null; // the ring comes a little later than the pose
         bool now = combat.CanParry(glitch), missed = glitch.ParryMissed && glitch.Action is GlitchAction.WindUp or GlitchAction.Strike;
         bool parried = _wordFor < WordLength;
-        if (hitIn is null && !missed && !parried) return _picture = null;
-        if (!Changed((hitIn is { } left ? (int)(left * 60) : -1, now ? 1 : 0, missed ? 1 : 0, parried ? Step : -1, scale))) return _picture;
+        double? blink = glitch.BlinkTime / Glitch.BlinkLength;
+        if (hitIn is null && !missed && !parried && blink is null) return _picture = null;
+        if (!Changed((hitIn is { } left ? (int)(left * 60) : -1, now ? 1 : 0, missed ? 1 : blink is { } b ? 2 + (int)(b * 30) : 0, parried ? Step : -1, scale))) return _picture;
         return _picture = _canvas.Draw(scale, dc =>
         {
             var middle = new Point(0, Chest);
+            if (blink is { } part) Fragments(dc, Math.Sin(part * Math.PI));
             if (hitIn is { } seconds)
             {
                 Ring(dc, middle, RingTo, now ? Pale : Cyan, now ? 5 : 2.5);
@@ -136,6 +138,17 @@ internal sealed class ChallengeMarks
     {
         dc.DrawEllipse(null, Line(Dark, width + 3), middle, radius, radius);
         dc.DrawEllipse(null, Line(color, width), middle, radius, radius);
+    }
+
+    /// <summary>Pieces of a rival that goes away or comes back. They are the farthest when it is not there.</summary>
+    private static void Fragments(DrawingContext dc, double far)
+    {
+        for (int i = 0; i < 22; i++)
+        {
+            double side = (i * 37 % 41 - 20) / 20.0, height = -8 - i * 53 % 140, size = (4 + i * 7 % 9) * (0.4 + far * 0.6);
+            var brush = new SolidColorBrush(i % 3 == 0 ? Color.FromRgb(0x9E, 0xFF, 0x0D) : i % 3 == 1 ? Magenta : Dark);
+            dc.DrawRectangle(brush, null, new Rect(side * (16 + 60 * far) - size, height - 14 * far * (i % 4), size * 2, size * 0.7));
+        }
     }
 
     /// <summary>A part of a circle, from the top and to the right.</summary>

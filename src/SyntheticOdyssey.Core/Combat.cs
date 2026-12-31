@@ -287,6 +287,7 @@ public sealed class Combat
 
     private void Fight(double seconds, Pet pet, Box area)
     {
+        if (_challenge == Challenge.Duel) pet.DropDown(); // the rival stays on the ground
         if ((_fightTime += seconds) > (Challenged ? _tuning.ChallengeLimit : _tuning.TimeLimit))
         {
             SendGlitchesAway();
@@ -441,12 +442,24 @@ public sealed class Combat
         double home = HomeOf(glitch, pet, area);
         switch (glitch.Action)
         {
+            case GlitchAction.Hover when glitch.Blink is { } time:
+                bool changes = time < Glitch.BlinkLength / 2 && time + seconds >= Glitch.BlinkLength / 2;
+                glitch.Blink = time + seconds < Glitch.BlinkLength ? time + seconds : null;
+                if (!changes || !pet.InFight) break; // it comes back where it was when the pet was picked up
+                (glitch.X, glitch.Y) = (RivalHome(glitch, pet, area), pet.Y);
+                glitch.Facing = pet.X < glitch.X ? -1 : 1;
+                break;
+
             case GlitchAction.Hover when glitch.StunnedFor > 0:
-                glitch.Moving = false;
+                (glitch.Moving, glitch.Speed) = (false, 0);
                 break;
 
             case GlitchAction.Appear when glitch.ActionTime > Glitch.AppearLength:
                 glitch.Begin(GlitchAction.Hover);
+                break;
+
+            case GlitchAction.Hover when glitch.Outfit is { } outfit:
+                if (WalkRival(glitch, seconds, pet, area) && CanBeHit(pet) && (glitch.AttackIn -= seconds) <= 0) glitch.WindUp(GlitchAttack.OfRival(outfit.WeaponType, _random));
                 break;
 
             case GlitchAction.Hover:
@@ -460,7 +473,7 @@ public sealed class Combat
                 glitch.Moving = part < 1;
 
                 if (part < 1 || !CanBeHit(pet) || (glitch.AttackIn -= seconds) > 0 || glitch.Boss && WeakSpot is not null) break;
-                glitch.WindUp(glitch.Outfit is { } outfit ? GlitchAttack.OfRival(outfit.WeaponType, _random) : null);
+                glitch.WindUp();
                 break;
 
             case GlitchAction.WindUp when glitch.ActionTime > glitch.Attack.WindUp:
@@ -487,6 +500,56 @@ public sealed class Combat
         }
     }
 
+    /// <summary>
+    /// A rival stands still as long as the pet is about at the right distance. Otherwise it walks to its place, and always looks at the pet.
+    /// When that is too far, it vanishes and comes back there. It never moves in any other way.
+    /// </summary>
+    /// <returns>Whether it stands where it can attack.</returns>
+    private bool WalkRival(Glitch rival, double seconds, Pet pet, Box area)
+    {
+        double left = RivalHome(rival, pet, area) - rival.X;
+        bool hurt = rival.HitAgo < Glitch.FlinchLength;
+        if (!rival.Moving)
+        {
+            rival.Facing = pet.X < rival.X ? -1 : 1;
+            bool forward = Math.Sign(left) == rival.Facing, sameHeight = Math.Abs(pet.Y - rival.Y) < _tuning.Pixel;
+            bool near = Math.Abs(left) <= (forward ? _tuning.PetReach - _tuning.Pixel : _tuning.RivalComfort);
+            if (near && sameHeight) return true;
+            // Not while the pet is carried, falls or ends its own step: its place would still change.
+            if (!pet.InFight || hurt) return Near(rival, pet, StandoffOf(rival) + _tuning.PetReach);
+            bool crosses = forward && Math.Abs(left) > Math.Abs(pet.X - rival.X);
+            if (!sameHeight || crosses || Math.Abs(left) > _tuning.RivalFar) rival.Blink = 0;
+            else (rival.Moving, rival.Speed) = (true, 0);
+            return false;
+        }
+
+        int direction = Math.Sign(left);
+        double rest = Math.Abs(left) - _tuning.RivalStop, most = direction == rival.Facing ? _tuning.RivalSpeed : _tuning.RivalBackSpeed;
+        double change = _tuning.RivalSpeed / _tuning.RivalStart;
+        bool stops = !pet.InFight || rest <= 0;
+        if (hurt || stops && Math.Abs(rival.Speed) <= change * seconds)
+        {
+            (rival.Moving, rival.Speed) = (false, 0);
+            return false;
+        }
+        // Slow enough to stop at its place.
+        double wanted = stops ? 0 : direction * Math.Min(most, Math.Max(10 * _tuning.Pixel, Math.Sqrt(2 * change * rest) - change * seconds));
+        rival.Speed += Math.Clamp(wanted - rival.Speed, -change * seconds, change * seconds);
+        rival.X += rival.Speed * seconds;
+        rival.Walked += rival.Speed * seconds * rival.Facing / _tuning.Pixel;
+        return false;
+    }
+
+    /// <summary>On the side of the pet where it already is, so that it does not have to walk through it, unless there is no room.</summary>
+    private double RivalHome(Glitch rival, Pet pet, Box area)
+    {
+        int side = rival.X < pet.X ? -1 : 1;
+        if (Room(side) < _tuning.RivalRoom && Room(-side) > Room(side)) side = -side;
+        return pet.X + side * Math.Min(_tuning.RivalStandoff, Room(side));
+
+        double Room(int at) => Math.Max(0, at < 0 ? pet.X - area.Left - _tuning.RivalHalfWidth : area.Right - _tuning.RivalHalfWidth - pet.X);
+    }
+
     /// <summary>Its place next to the pet: on its own side, or behind the other glitch when that side has no room.</summary>
     private double HomeOf(Glitch glitch, Pet pet, Box area)
     {
@@ -504,7 +567,7 @@ public sealed class Combat
 
     private void HitGlitch(Glitch glitch, Pet pet, double power, double stun = 0)
     {
-        if (_phase != Phase.Fight || !glitch.Active) return;
+        if (_phase != Phase.Fight || !glitch.Active || glitch.BlinkTime is not null) return;
         glitch.TakeHit(Math.Max(1, (int)Math.Round(Stats.Attack * power, MidpointRounding.AwayFromZero)));
         if (stun > 0) glitch.Stun(stun);
         if (!glitch.Active) _progress.Gain(glitch.Xp);
@@ -567,8 +630,8 @@ public sealed class Combat
     private static bool CanBeHit(Pet pet) => pet.InFight && pet.Action != PetAction.Dodge;
     private static bool HasRoom(int side, double distance, Pet pet, Box area) => pet.X + side * distance is var x && x >= area.Left && x <= area.Right;
     private double StandoffOf(Glitch glitch) => glitch.Outfit is not null ? _tuning.RivalStandoff : _tuning.Standoffs[(int)glitch.Kind] * (1 + (glitch.Size - 1) * _tuning.BossStandoff);
-    private bool InReach(Glitch glitch, Pet pet) =>
-        Near(glitch, pet, StandoffOf(glitch) + (_inventory.Weapon.Type == WeaponType.Cannon ? _tuning.CannonReach : _tuning.PetReach));
+    private bool InReach(Glitch glitch, Pet pet) => glitch.BlinkTime is null &&
+        Near(glitch, pet, StandoffOf(glitch) + (_inventory.Weapon.Type == WeaponType.Cannon && glitch.Outfit is null ? _tuning.CannonReach : _tuning.PetReach));
     private static bool Near(Glitch glitch, Pet pet, double distance) =>
         Math.Abs(glitch.X - pet.X) <= distance && Math.Abs(glitch.Y - pet.Y) <= distance;
 

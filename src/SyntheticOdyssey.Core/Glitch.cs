@@ -4,10 +4,10 @@ public enum GlitchKind { Drone, Jellyfish, Spider, Hound, Brute, Stalker }
 
 public enum GlitchAction { Appear, Hover, WindUp, Strike, Die, Leave }
 
-/// <summary>An enemy. It follows the pet wherever it goes, so windows and falls do not matter to it. X and Y are the ground point under it.</summary>
+/// <summary>An enemy. It follows the pet wherever it goes, so windows and falls do not matter to it. Only a rival walks, or vanishes and comes back. X and Y are the ground point under it.</summary>
 public sealed class Glitch(GlitchKind kind, double x, double y, int side, int health, double strength, int xp)
 {
-    public const double AppearLength = 14 / 24.0, DieLength = 16 / 24.0, LeaveLength = 14 / 24.0;
+    public const double AppearLength = 14 / 24.0, FlinchLength = 16 / 24.0, BlinkLength = 0.5, DieLength = 16 / 24.0, LeaveLength = 14 / 24.0;
 
     public GlitchKind Kind { get; } = kind;
 
@@ -20,6 +20,16 @@ public sealed class Glitch(GlitchKind kind, double x, double y, int side, int he
 
     /// <summary>It hovers on its place next to the pet, or is on its way there.</summary>
     public bool Moving { get; internal set; }
+
+    /// <summary>How far a rival has walked, in pixels at 100 %: more when it goes forward, less when it steps back. Its pictures follow it, so that its feet do not slide.</summary>
+    public double Walked { get; internal set; }
+
+    /// <summary>Speed of a rival that walks: below 0 to the left.</summary>
+    internal double Speed { get; set; }
+
+    /// <summary>Seconds since a rival began to vanish, to come back next to the pet, or null. It changes place at half of <see cref="BlinkLength"/>, and nothing touches it meanwhile.</summary>
+    public double? BlinkTime => Action == GlitchAction.Hover ? Blink : null;
+    internal double? Blink { get; set; }
 
     public double X { get; internal set; } = x;
     public double Y { get; internal set; } = y;
