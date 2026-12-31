@@ -2,7 +2,7 @@
 
 One sprint = one version that Jérémie can run and try. Their feedback shapes what comes next.
 
-**Where we are:** design done, sprints 1 to 5 finished and approved by Jérémie. The 9 armor pieces that belong to no set are drawn and approved. Sprint 6 is under way: everything is in the game, and Jérémie has to try it.
+**Where we are:** design done, sprints 1 to 6 finished and approved by Jérémie. Next: sprint 7.
 
 ## Overview
 
@@ -14,7 +14,7 @@ One sprint = one version that Jérémie can run and try. Their feedback shapes w
 | 3. First fight | see it beat a glitch and help it with a click | ✅ Done |
 | 4. It grows | find it stronger every day | ✅ Done |
 | 5. Art direction | discover the real look of the game: pet, enemies, gear and menu | ✅ Done |
-| 6. Loot | equip it and see its armor change | In progress |
+| 6. Loot | equip it and see its armor change | ✅ Done |
 | 7. Variety | see several fighting styles, weapons and sets | To do |
 | 8. Props | grab an object and throw it at an enemy | To do |
 | 9. Events | help it reach a place with your windows | To do |
@@ -178,7 +178,7 @@ Placed before loot, because visible gear depends on the final style.
 - [x] Gear upgrades, up to +5
 - [x] Page of the pet, from the approved mock-up: stats, equipment, bag and menu. The menu replaces the settings window
 - [x] Reset button in the menu, with a warning and a confirmation (Jérémie's request)
-- [ ] Tried by Jérémie
+- [x] Tried by Jérémie: approved on 2026-12-31
 
 **Rules chosen:**
 
