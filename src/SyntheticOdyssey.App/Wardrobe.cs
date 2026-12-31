@@ -10,7 +10,8 @@ namespace SyntheticOdyssey.App;
 /// then kept in a file: the next start is immediate, and they take no memory.
 /// </summary>
 /// <param name="folder">Only holds these files: the ones of the other outfits get deleted.</param>
-internal sealed class Wardrobe(string folder)
+/// <param name="rival">Only the animations of a duel, in the colors of the glitches.</param>
+internal sealed class Wardrobe(string folder, bool rival = false) : IDisposable
 {
     /// <summary>Another version of the program may have other pictures.</summary>
     private static readonly string Version = typeof(Wardrobe).Module.ModuleVersionId.ToString("N")[..8];
@@ -39,6 +40,16 @@ internal sealed class Wardrobe(string folder)
         return _worn;
     }
 
+    /// <summary>For the rival of a duel. Its pictures are next to those of the pet.</summary>
+    public Wardrobe ForRival() => new(folder + "Rival", rival: true);
+
+    public void Dispose()
+    {
+        _worn?.Dispose();
+        _work?.ContinueWith(work => work.Result.Dispose(), TaskContinuationOptions.OnlyOnRanToCompletion);
+        (_worn, _work) = (null, null);
+    }
+
     /// <summary>The pet in its first outfit, for the settings.</summary>
     public static BitmapSource Portrait()
     {
@@ -48,11 +59,19 @@ internal sealed class Wardrobe(string folder)
 
     private SpriteSheet Open(Outfit outfit)
     {
+        var sheet = Find(outfit);
+        if (rival) sheet.Recolor(Rival.Recolor);
+        return sheet;
+    }
+
+    private SpriteSheet Find(Outfit outfit)
+    {
         string path = Path.Combine(folder, $"{outfit.Helmet}-{outfit.Torso}-{outfit.Legs}-{outfit.WeaponType}-{outfit.Weapon}.{Version}.sprites");
         try { return SpriteSheet.Open(path); }
         catch (Exception) { } // not made yet, or damaged in any way: it is made again
 
-        byte[] pictures = OutfitPictures.Compose(outfit, Piece);
+        // The rival comes while the owner does something else: it takes less of the processor, for a bit longer.
+        byte[] pictures = rival ? OutfitPictures.Compose(outfit, Piece, only: Rival.Clips, threads: 2) : OutfitPictures.Compose(outfit, Piece);
         try
         {
             Save(pictures, path);
@@ -86,6 +105,12 @@ internal sealed class Wardrobe(string folder)
 
     /// <summary>The pictures of a prop, or of the scrap that comes out of it.</summary>
     public static SpriteSheet Prop(string name) => SpriteSheet.Of(OutfitPictures.Unpack(Piece("prop." + name)));
+
+    /// <summary>The pictures of the thing of an event.</summary>
+    public static SpriteSheet Event(string name) => SpriteSheet.Of(OutfitPictures.Unpack(Piece("event." + name)));
+
+    /// <summary>The pictures of a giant glitch: twice as large, and half as many.</summary>
+    public static SpriteSheet Boss(GlitchKind kind) => SpriteSheet.Of(OutfitPictures.Unpack(Piece("boss." + kind.ToString().ToLowerInvariant())));
 
     private static byte[] Piece(string name)
     {

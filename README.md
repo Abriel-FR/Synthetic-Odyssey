@@ -28,7 +28,7 @@ The first launch asks for the name of your pet and a few settings. Then:
 - Right-click it, or click its icon next to the clock, to open its page or its menu, pause it or quit. Windows may keep that icon behind the `^` arrow.
 - It hides by itself while a game, a video or a presentation is full screen.
 
-To see fights without waiting, quit your pet, then add options: `--fight` for one fight after another, `--lose` to see a defeat, `--loot` for a piece of equipment after each fight, and `--scrapyard`, `--alley` or `--laboratory` for the props of a place, which then come back after a few seconds. What the pet earns with them is not saved.
+To see fights without waiting, quit your pet, then add options: `--fight` for one fight after another, `--lose` to see a defeat, `--loot` for a piece of equipment after each fight, and `--scrapyard`, `--alley` or `--laboratory` for the props of a place, which then come back after a few seconds, and `--stairs`, `--wave`, `--chest`, `--thief`, `--boss` or `--duel` for one event again and again. What the pet earns with them is not saved.
 
 ```powershell
 dotnet run --project src/SyntheticOdyssey.App -c Release -- --fight
@@ -46,7 +46,7 @@ To build the same `.exe` by hand: `dotnet publish src/SyntheticOdyssey.App -c Re
 
 ## Code
 
-- `src/SyntheticOdyssey.Core`: rules of movement, fights, levels, loot, inventory, emotes, full screen and save, with no display code. The numbers to adjust are in `CombatTuning.cs`, `Progress.cs`, `Item.cs` and `Loot.cs`.
+- `src/SyntheticOdyssey.Core`: rules of movement, fights, levels, loot, inventory, props, events, emotes, full screen and save, with no display code. The numbers to adjust are in `CombatTuning.cs`, `Progress.cs`, `Item.cs` and `Loot.cs`.
 - `src/SyntheticOdyssey.App`: transparent windows, window detection, settings, icon next to the clock and drawing. `PetAnimator.cs` and `GlitchWindow.cs` choose the picture to show, `SpriteWindow.cs` puts it on the screen.
 - `src/SyntheticOdyssey.App/Sprites`: the pictures of the pet and of the six glitches, rendered with Blender and compressed. `SpriteSheet.cs` describes and reads them.
 - `src/SyntheticOdyssey.App/Menu`: the pictures of the page of the pet, and its font, [Saira](https://github.com/Omnibus-Type/Saira), under the SIL Open Font License. `GearPanel.cs` draws the page, `Doll.cs` puts the pieces on the pet.

@@ -38,6 +38,9 @@ public sealed class Props
     /// <summary>The props to draw, including the ones that are broken or leaving.</summary>
     public IReadOnlyList<Prop> All => _props;
 
+    /// <summary>A part of the taskbar where no new prop comes, because an event is there. From left to right.</summary>
+    public (double From, double To)? Reserved { get; set; }
+
     /// <summary>At least one of them does something: worth more frames.</summary>
     public bool Moving => _props.Exists(p => p.Action != PropAction.Rest);
 
@@ -223,6 +226,7 @@ public sealed class Props
             double x = Between(from, to);
             var box = new Box(x - half, map.Ground - height, x + half, map.Ground);
             if (Math.Abs(x - pet.X) < half + _tuning.PetGap) continue;
+            if (Reserved is { } taken && x + half + _tuning.Gap > taken.From && x - half - _tuning.Gap < taken.To) continue;
             if (_props.Exists(p => Math.Abs(p.X - x) < half + p.Width / 2 + _tuning.Gap)) continue;
             if (map.Solids.Any(solid => solid.Bounds.Overlaps(box))) continue;
             return x;

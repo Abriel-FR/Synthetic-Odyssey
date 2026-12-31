@@ -49,7 +49,8 @@ public static class Program
         int place = Array.IndexOf(["--scrapyard", "--alley", "--laboratory"], args.FirstOrDefault(arg => arg is "--scrapyard" or "--alley" or "--laboratory"));
         if (place >= 0)
             props = props with { PlaceLevels = [.. props.PlaceLevels.Select((_, i) => i <= place ? 1 : int.MaxValue)], MinReplace = 3, MaxReplace = 6, MinPetBreak = 10, MaxPetBreak = 20 };
-        bool trial = place >= 0 || args.Contains("--loot") || args.Contains("--fight") || args.Contains("--lose");
+        EventKind? tried = Enum.GetValues<EventKind>().Cast<EventKind?>().FirstOrDefault(kind => args.Contains("--" + kind.ToString()!.ToLowerInvariant()));
+        bool trial = place >= 0 || tried is not null || args.Contains("--loot") || args.Contains("--fight") || args.Contains("--lose");
         if (args.Contains("--idle") || args.Contains("--walk")) combat = combat with { MinCalm = 1e9, MaxCalm = 1e9 };
 
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
@@ -65,7 +66,7 @@ public static class Program
         if (otherFolder is null) Autostart.Refresh();
 
         string pictures = otherFolder ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SyntheticOdyssey");
-        var pet = new PetWindow(new Wardrobe(Path.Combine(pictures, "Outfit")), new GameTuning(tuning, combat, progress, items, loot, props), file, data, args.Contains("--paused"), trial);
+        var pet = new PetWindow(new Wardrobe(Path.Combine(pictures, "Outfit")), new GameTuning(tuning, combat, progress, items, loot, props, new EventTuning()), file, data, args.Contains("--paused"), trial, tried);
         pet.Closed += app.Shutdown;
         app.Run();
     }
