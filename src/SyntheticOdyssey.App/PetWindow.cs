@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Windows;
 using System.Windows.Interop;
@@ -7,6 +8,9 @@ using SyntheticOdyssey.Core;
 using static SyntheticOdyssey.App.NativeMethods;
 
 namespace SyntheticOdyssey.App;
+
+/// <summary>All the numbers of the game.</summary>
+internal sealed record GameTuning(PetTuning Pet, CombatTuning Combat, ProgressTuning Progress, ItemTuning Items, LootTuning Loot);
 
 /// <summary>
 /// The window that follows the pet. Only the pet itself can be clicked.
@@ -21,12 +25,10 @@ internal sealed class PetWindow : SpriteWindow
     /// <summary>A shorter absence still earns something, but is not worth a card on the screen.</summary>
     private static readonly TimeSpan MinReported = TimeSpan.FromHours(1), ReportLength = TimeSpan.FromMinutes(1);
 
-    private readonly PetTuning _baseTuning;
-    private readonly CombatTuning _baseCombatTuning;
+    private readonly GameTuning _tuning;
     private readonly List<GlitchWindow> _glitchWindows = [];
     private readonly SaveFile _file;
     private readonly bool _trial;
-    private readonly Progress _progress;
     private readonly PetMood _mood = new(Random.Shared);
     private readonly SpriteSheet _sheet;
     private readonly PetAnimator _animator = new();
@@ -34,8 +36,10 @@ internal sealed class PetWindow : SpriteWindow
     private readonly Stopwatch _clock = new();
 
     private SaveData _data;
+    private Progress _progress;
+    private Inventory _inventory;
+    private Loot _loot;
     private TrayIcon? _tray;
-    private SettingsWindow? _settings;
     private Screen _screen;
     private bool _pausedByOwner, _pausedByFullScreen;
     private double _pressY;
@@ -43,33 +47,30 @@ internal sealed class PetWindow : SpriteWindow
     private Combat? _combat;
     private DesktopScanner? _scanner;
     private NativeMethods.Point? _pressedAt;
-    private PetPanel? _panel;
+    private PanelWindow? _panel;
     private DateTimeOffset? _lastSeen;
     private DateTimeOffset _reportUntil = DateTimeOffset.MaxValue;
-    private AwayReport? _report;
+    private (AwayReport Report, IReadOnlyList<Find> Finds)? _report;
     private SavedProgress _written;
-    private int _celebratedLevel;
+    private int _writtenGear, _celebratedLevel;
+    private bool _showLoot;
 
     /// <summary>The owner chose to quit.</summary>
     public event Action? Closed;
 
     /// <param name="trial">For looking at fights: only the settings are saved.</param>
-    public PetWindow(PetTuning tuning, CombatTuning combatTuning, ProgressTuning progressTuning, SaveFile file, SaveData data, bool paused, bool trial)
-        : this(SpriteSheet.Load("Pet"), tuning, combatTuning, progressTuning, file, data, paused, trial) { }
+    public PetWindow(GameTuning tuning, SaveFile file, SaveData data, bool paused, bool trial)
+        : this(SpriteSheet.Load("Pet"), tuning, file, data, paused, trial) { }
 
-    private PetWindow(SpriteSheet sheet, PetTuning tuning, CombatTuning combatTuning, ProgressTuning progressTuning, SaveFile file, SaveData data, bool paused, bool trial)
+    private PetWindow(SpriteSheet sheet, GameTuning tuning, SaveFile file, SaveData data, bool paused, bool trial)
         : base(sheet, Cyan, 0)
     {
         _sheet = sheet;
-        _baseTuning = tuning;
-        _baseCombatTuning = combatTuning;
+        _tuning = tuning;
         _file = file;
         _data = data;
         _trial = trial;
-        _progress = new Progress(progressTuning, data.Progress);
-        _written = data.Progress;
-        _celebratedLevel = _progress.Level;
-        _lastSeen = data.LastSeen;
+        StartGame();
         _pausedByOwner = paused;
         _timer.Tick += (_, _) => Tick();
         _tray = new TrayIcon(Handle, TrayText);
@@ -79,11 +80,44 @@ internal sealed class PetWindow : SpriteWindow
         ApplyPause();
     }
 
+    /// <summary>Reads the level and the equipment of the pet from the save.</summary>
+    [MemberNotNull(nameof(_progress), nameof(_inventory), nameof(_loot), nameof(_written))]
+    private void StartGame()
+    {
+        _progress = new Progress(_tuning.Progress, _data.Progress);
+        _inventory = new Inventory(_tuning.Items, _data.Gear);
+        _loot = new Loot(_tuning.Loot, _progress, _inventory, Random.Shared);
+        _loot.Found += find =>
+        {
+            _showLoot = true;
+            (_panel as GearPanel)?.Announce(find);
+        };
+        _written = _data.Progress;
+        _writtenGear = _inventory.Version;
+        _celebratedLevel = _progress.Level;
+        _lastSeen = _data.LastSeen;
+        _report = null;
+        _showLoot = false;
+    }
+
+    /// <summary>Erases the level and the equipment. The settings stay, and the save before is kept in the same folder.</summary>
+    private void StartOver()
+    {
+        RememberPosition();
+        var data = _data.StartOver();
+        _file.Reset(data);
+        _data = data;
+        StartGame();
+        _panel?.Close(); // only now: closing it can save the game
+        ReleaseCapture();
+        _pet = null;
+        GoToScreen();
+    }
+
     private void Close()
     {
         _timer.Stop();
         _panel?.Close();
-        _settings?.Close();
         _tray?.Dispose();
         Remember();
         foreach (var window in _glitchWindows) window.Dispose();
@@ -102,13 +136,14 @@ internal sealed class PetWindow : SpriteWindow
         if (!sameScreen && _pet is not null) RememberPosition();
         _screen = screen;
 
-        var tuning = _baseTuning.ScaledBy(screen.Scale);
+        var tuning = _tuning.Pet.ScaledBy(screen.Scale);
         _scanner = new DesktopScanner(screen, tuning.Height);
         if (sameScreen) return;
 
         _panel?.Close();
         _pet = new Pet(tuning, Random.Shared, screen.Area.Left + screen.Area.Width * _data.PetPosition, screen.Area.Top + tuning.Height);
-        _combat = new Combat(_baseCombatTuning.ScaledBy(screen.Scale), _progress, Random.Shared);
+        _combat = new Combat(_tuning.Combat.ScaledBy(screen.Scale), _progress, _inventory, Random.Shared);
+        _combat.Beaten += _loot.GlitchBeaten;
     }
 
     /// <summary>While paused the pet is hidden. Nothing runs, except a look once a second for the end of a full screen.</summary>
@@ -133,22 +168,15 @@ internal sealed class PetWindow : SpriteWindow
         _timer.Start();
     }
 
-    private void OpenSettings()
+    private void ApplySettings(Settings chosen)
     {
-        if (_settings is null)
-        {
-            _settings = new SettingsWindow(_data.Settings, firstLaunch: false, chosen =>
-            {
-                var data = _data with { Settings = chosen };
-                _file.Write(data);
-                _data = data;
-                GoToScreen();
-                _tray!.SetText(TrayText);
-            });
-            _settings.Closed += (_, _) => _settings = null;
-            _settings.Show();
-        }
-        _settings.Activate();
+        var data = _data with { Settings = chosen };
+        _file.Write(data);
+        _data = data;
+        bool open = _panel is not null;
+        GoToScreen();
+        if (open && _panel is null) OpenGear(menu: true); // it followed the pet to another screen
+        _tray!.SetText(TrayText);
     }
 
     private void RememberPosition()
@@ -162,7 +190,8 @@ internal sealed class PetWindow : SpriteWindow
         if (_trial) return;
         RememberPosition();
         _written = _progress.Saved;
-        _data = _data with { Progress = _written, LastSeen = _lastSeen };
+        _writtenGear = _inventory.Version;
+        _data = _data with { Progress = _written, Gear = _inventory.Saved, LastSeen = _lastSeen };
         try { _file.Write(_data); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } // the next save tries again
     }
@@ -205,6 +234,7 @@ internal sealed class PetWindow : SpriteWindow
         NoticeAbsence();
         pet.Step(seconds, map);
         _combat!.Step(seconds, pet, _screen.Area);
+        _loot.Step(seconds, pet);
         _mood.Step(seconds, pet);
         _animator.Step(seconds, pet, _screen.Scale);
         ShowProgress(pet);
@@ -230,7 +260,11 @@ internal sealed class PetWindow : SpriteWindow
     private void NoticeAbsence()
     {
         var now = DateTimeOffset.UtcNow;
-        if (_lastSeen is { } before && _progress.ComeBack(now - before) is { } report && report.Away >= MinReported) _report = report;
+        if (_lastSeen is { } before && _progress.ComeBack(now - before) is { } report)
+        {
+            var finds = _loot.ComeBack(report.Counted);
+            if (report.Away >= MinReported) _report = (report, finds);
+        }
         _lastSeen = now;
     }
 
@@ -240,22 +274,27 @@ internal sealed class PetWindow : SpriteWindow
         if (_lastSeen > _reportUntil) _panel?.Close();
         if (_combat!.Fighting || !pet.Powered) return;
 
-        if (_progress.Saved != _written)
+        if (_progress.Saved != _written || _inventory.Version != _writtenGear)
         {
-            _panel?.Refresh();
-            if (_trial) _written = _progress.Saved;
+            (_panel as GearPanel)?.Refresh();
+            if (_trial) (_written, _writtenGear) = (_progress.Saved, _inventory.Version);
             else Remember();
         }
-        if (pet.Action is not (PetAction.Idle or PetAction.Walk or PetAction.Celebrate)) return;
+        if (pet.Action is not (PetAction.Idle or PetAction.Walk or PetAction.Celebrate or PetAction.Dig)) return;
         if (_celebratedLevel != _progress.Level)
         {
             _celebratedLevel = _progress.Level;
             _mood.Show(Emote.LevelUp, 3);
         }
-        if (_report is { } report)
+        if (_showLoot && _mood.Emote != Emote.LevelUp)
+        {
+            _showLoot = false;
+            _mood.Show(Emote.Loot, 3);
+        }
+        if (_report is var (report, finds) && _panel is not GearPanel)
         {
             _report = null;
-            Open(PetPanel.ForReport(_data.Settings.PetName, report));
+            Open(new ReportCard(_data.Settings.PetName, report, finds));
             _reportUntil = DateTimeOffset.UtcNow + ReportLength;
         }
     }
@@ -269,9 +308,11 @@ internal sealed class PetWindow : SpriteWindow
             pet.X + picture.ShiftX * scale, pet.Y, scale);
     }
 
-    private void OpenStats()
+    private void OpenGear(bool menu = false)
     {
-        var panel = PetPanel.ForStats(_data.Settings.PetName, _progress);
+        var actions = new MenuActions(() => _data.Settings, ApplySettings, () => _pausedByOwner, TogglePause, Close, _trial ? null : StartOver);
+        var panel = new GearPanel(_progress, _inventory, actions, menu);
+        panel.Closed += (_, _) => { if (Paused) Remember(); }; // nothing else saves then
         panel.Dropped += place =>
         {
             _data = _data with { StatsPlace = place };
@@ -280,14 +321,20 @@ internal sealed class PetWindow : SpriteWindow
         Open(panel, _data.StatsPlace);
     }
 
-    private void Open(PetPanel panel, SavedPlace? place = null)
+    private void TogglePause()
+    {
+        _pausedByOwner = !_pausedByOwner;
+        ApplyPause();
+    }
+
+    private void Open(PanelWindow panel, SavedPlace? place = null)
     {
         _panel?.Close();
         _reportUntil = DateTimeOffset.MaxValue;
         _panel = panel;
         new WindowInteropHelper(panel).Owner = Handle;
         panel.Closed += (_, _) => { if (_panel == panel) _panel = null; };
-        panel.ShowNear(_pet!, _baseTuning.Height * 1.1 * _screen.Scale, _screen, place);
+        panel.ShowNear(_pet!, _tuning.Pet.Height * 1.1 * _screen.Scale, _screen, place);
     }
 
     private void ShowGlitches()
@@ -340,7 +387,7 @@ internal sealed class PetWindow : SpriteWindow
         _pet?.Release();
     }
 
-    /// <summary>Helps a pet that is switched off. Otherwise it is pleased, and shows or hides its stats.</summary>
+    /// <summary>Helps a pet that is switched off. Otherwise it is pleased, and shows or hides its page.</summary>
     private void Click(Pet pet)
     {
         if (pet.Action == PetAction.Off) _combat!.HelpReboot();
@@ -348,7 +395,7 @@ internal sealed class PetWindow : SpriteWindow
         else if (pet.Action is PetAction.Idle or PetAction.Walk)
         {
             _mood.Show(Emote.Heart, 2);
-            OpenStats();
+            OpenGear();
         }
     }
 
@@ -358,18 +405,22 @@ internal sealed class PetWindow : SpriteWindow
         const int pause = 1, settings = 2, quit = 3, stats = 4;
         GetCursorPos(out var point);
         nint menu = CreatePopupMenu();
-        if (!Paused) AppendMenuW(menu, 0, stats, "Stats");
+        if (!Paused) AppendMenuW(menu, 0, stats, "Stats and inventory");
         AppendMenuW(menu, 0, pause, _pausedByOwner ? "Resume" : "Pause");
-        AppendMenuW(menu, 0, settings, "Settings...");
+        AppendMenuW(menu, 0, settings, "Menu...");
         AppendMenuW(menu, 0, quit, "Quit");
         SetForegroundWindow(Handle); // so that a click elsewhere closes the menu
         int choice = TrackPopupMenu(menu, TpmReturnCmd | TpmRightButton, point.X, point.Y, 0, Handle, 0);
         PostMessageW(Handle, 0, 0, 0); // Windows needs this for the next menu to open properly
         DestroyMenu(menu);
 
-        if (choice == pause) { _pausedByOwner = !_pausedByOwner; ApplyPause(); }
-        else if (choice == stats) OpenStats();
-        else if (choice == settings) OpenSettings();
+        if (choice == pause) TogglePause();
+        else if (choice == stats) OpenGear();
+        else if (choice == settings)
+        {
+            if (_panel is GearPanel panel) panel.ShowMenu();
+            else OpenGear(menu: true);
+        }
         else if (choice == quit) Close();
     }
 }

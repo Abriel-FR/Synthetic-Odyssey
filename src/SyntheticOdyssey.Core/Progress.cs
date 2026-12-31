@@ -1,8 +1,18 @@
 namespace SyntheticOdyssey.Core;
 
 /// <summary>What the pet is worth in a fight.</summary>
-/// <param name="Luck">For finding loot. Nothing uses it yet: there is no loot before sprint 6.</param>
-public readonly record struct PetStats(int Health, int Attack, int Defense, int Speed, int Luck);
+/// <param name="Luck">For finding more loot, and rarer.</param>
+public readonly record struct PetStats(int Health, int Attack, int Defense, int Speed, int Luck)
+{
+    public static PetStats operator +(PetStats a, PetStats b) =>
+        new(a.Health + b.Health, a.Attack + b.Attack, a.Defense + b.Defense, a.Speed + b.Speed, a.Luck + b.Luck);
+
+    public PetStats Times(double factor)
+    {
+        return new(Of(Health), Of(Attack), Of(Defense), Of(Speed), Of(Luck));
+        int Of(int stat) => (int)Math.Round(stat * factor, MidpointRounding.AwayFromZero);
+    }
+}
 
 /// <summary>Numbers of the levels: how fast they come and what each one gives.</summary>
 public sealed record ProgressTuning
@@ -63,6 +73,8 @@ public sealed class Progress
     /// <summary>Experience since the current level began.</summary>
     public int Xp { get; private set; }
     public int XpToNext => Tuning.XpToNext(Level);
+    
+    /// <summary>What the level alone gives, without the equipment.</summary>
     public PetStats Stats => Tuning.StatsAt(Level);
     public SavedProgress Saved => new() { Level = Level, Xp = Xp };
 
