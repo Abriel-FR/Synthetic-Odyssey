@@ -30,8 +30,8 @@ public sealed class Combat
         _health = PetMaxHealth;
     }
 
-    /// <summary>A glitch was beaten, by the pet or by its owner.</summary>
-    public event Action? Beaten;
+    /// <summary>Every glitch of a fight was beaten.</summary>
+    public event Action? Won;
 
     /// <summary>The glitches to draw, including the ones that are vanishing.</summary>
     public IReadOnlyList<Glitch> Glitches => _glitches;
@@ -217,13 +217,10 @@ public sealed class Combat
     {
         if (_phase != Phase.Fight || !glitch.Active) return;
         glitch.TakeHit(Math.Max(1, (int)Math.Round(Stats.Attack * power)));
-        if (!glitch.Active)
-        {
-            _progress.Gain(glitch.Xp);
-            Beaten?.Invoke();
-        }
+        if (!glitch.Active) _progress.Gain(glitch.Xp);
         if (Nearest(pet) is not null) return;
         pet.Celebrate();
+        Won?.Invoke();
         BeCalm();
     }
 
