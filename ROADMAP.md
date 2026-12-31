@@ -215,7 +215,7 @@ The `.exe` goes from 9.5 to 19.9 MB. All the gear takes 15.4 MB in it: storing t
 - [x] The page of the pet tells the special attack of a weapon and the skill of a module
 - [ ] Animations: the attack of each weapon, the dodge, the gestures and effects of the skills. Until then the pet makes the moves of the blade
 - [ ] Pictures of the weapons in the page of the pet
-- [ ] New glitches with their own attacks
+- [x] Rules: each of the 6 glitches has its own attack, played with its approved animation
 - [ ] Tried by Abriel-FR
 
 **Rules chosen:**
@@ -224,17 +224,32 @@ The `.exe` goes from 9.5 to 19.9 MB. All the gear takes 15.4 MB in it: storing t
 | --- | --- | --- | --- |
 | Blade | 1 | normal | Cyclone: 2 wide cuts, on every enemy around |
 | Cannon | 2 | normal, from farther away | Barrage: 6 shots |
-| Fists | 2 | a little faster | Knockout: 4 punches, the last one stuns for 1.5 s |
+| Fists | 2 | a little faster | Knockout: 4 punches, the last one stuns for 1.2 s |
 | Axe | 1, the strongest | slow | Quake: hits and stuns every enemy around for 1.2 s |
 | Daggers | 3 | fast | Flurry: 9 cuts |
 
 - One blow in 4 is charged, when the enemy can take more than a quick one: 0.55 s of preparation, 1.8 times the damage.
 - The special attack comes after 4 other blows. They count from one fight to the next.
 - When an attack comes while the pet is on guard, it dodges it a little more than 1 time in 3, more often with speed, then answers with a counter worth 1.3 blows.
-- Skills have the effects and delays of the approved mock-up. Barrier starts under 60% of health, Nano Repair under 50%, the others as soon as an enemy is worth it. Shockwave also stuns for 0.6 s: without that, it was worth less than a blow.
+- Skills have the effects and delays of the approved mock-up. Barrier starts under 60% of health, Nano Repair too, the others as soon as an enemy is worth it. Shockwave also stuns for 0.6 s: without that, it was worth less than a blow.
 - The delay of a skill passes at full speed in a fight, and about 3 times slower between fights. In simulation, an attack skill is used in a little more than half of the fights with a Common module, and in 3 out of 4 to nearly all of them with a Legendary one.
-- With the starting equipment, all 25 pairs of weapon and skill win about 80 to 93% of the fights, now simulated one after another with a pet that walks in between. Half of the won fights last between 7 and 9 seconds. To make up for the new attacks, glitches have 10% more health and hit about 15% harder.
-- Glitches also get tougher in the fights where a rare attack skill is ready, by 85% of what it adds to a Common one. With good equipment, their damage follows it a little more than in sprint 6 (0.65 instead of 0.6). In simulation, from a Rare set to a full Legendary one, the pet wins about 90 to 98% of its fights, and the typical fight lasts 5 to 8 seconds. The shortest ones, about 1 in 50, still take 2 to 3 seconds with a Legendary attack skill.
+- With the starting equipment, the 25 pairs of weapon and skill win about 77 to 94% of the fights, simulated one after another with a pet that walks in between. Half of the won fights last more than 7 to 9 seconds. Nano Repair with the cannon is the weakest pair, the fists are the strongest weapon.
+- Glitches also get tougher in the fights where a rare attack skill is ready, by 85% of what it adds to a Common one. With good equipment, their damage follows it a little more than in sprint 6 (0.65 instead of 0.6). In simulation, from a Rare set to a full Legendary one, the pet wins about 90 to 97% of its fights, and the typical fight lasts 5 to 8 seconds. The shortest ones, about 1 in 50, still take 2 to 3 seconds with a Legendary attack skill.
+
+Each glitch makes its own attack every other time, and a plain one in between. The names of the attacks are only used here.
+
+| Glitch | Its own attack | What makes it dangerous | Won alone |
+| --- | --- | --- | --- |
+| Drone | Overload: charges its eye for long, then a beam | burns 3 times | 91% |
+| Jellyfish | Leech: stays plugged into the pet, 4 shocks | each one repairs 4% of its health, so the fight lasts longer | 87% |
+| Spider | Impale: plants its legs | pins the pet for 1 s: no blow, no dodge, no skill | 89% |
+| Hound | Frenzy: 3 bites in a row | a dodge only avoids the first two | 88% |
+| Brute | Earthquake: rises slowly, slams the ground | the strongest hit, and pins for 0.5 s, but easier to dodge | 84% |
+| Stalker | Feint: a false start, then the scythe | much harder to dodge | 90% |
+
+- The last column is the part of the fights won against this glitch alone, at level 1 with the starting equipment.
+- A stun cancels an attack that is being prepared, or the rest of it.
+- `GlitchAttack.cs` holds, repeats or rewinds pictures of the one attack animation of each glitch, as `Blow` does for the weapons.
 - One attack animation is enough for each weapon: `Blow` in `Weapon.cs` holds or repeats some of its pictures for the other attacks. The numbers are in `Weapon.cs`, `Skill.cs` and `CombatTuning.cs`.
 
 ### Sprint 8: Props

@@ -33,9 +33,9 @@ public sealed record CombatTuning
     public double DodgePerSpeed { get; init; } = 0.002;
     public double MaxDodgeChance { get; init; } = 0.6;
 
-    /// <summary>Health under which it uses Barrier, then Nano Repair.</summary>
+    /// <summary>Health under which it uses Barrier and Nano Repair.</summary>
     public double BarrierBelow { get; init; } = 0.6;
-    public double RepairBelow { get; init; } = 0.5;
+    public double RepairBelow { get; init; } = 0.6;
     /// <summary>
     /// Between fights, the delay of a skill passes this many times slower. Otherwise every skill would be ready
     /// for every fight, and the better delays of the rare modules would change nothing.
@@ -70,7 +70,7 @@ public sealed record CombatTuning
     public int MaxPairHealth { get; init; } = 44;
 
     public int MinDamage { get; init; } = 9;
-    public int MaxDamage { get; init; } = 21;
+    public int MaxDamage { get; init; } = 19;
     public double PairDamage { get; init; } = 0.6;
     public double MinAttackDelay { get; init; } = 0.52;
     public double MaxAttackDelay { get; init; } = 1.72;

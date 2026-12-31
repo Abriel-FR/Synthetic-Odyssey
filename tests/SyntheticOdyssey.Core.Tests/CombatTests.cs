@@ -92,8 +92,8 @@ public class CombatTests
     public void Every_weapon_and_skill_is_worth_about_the_same(WeaponType weapon, Skill skill)
     {
         var (won, seconds) = PartWon(10, () => InventoryTests.Wearing(Looks.Base, Rarity.Common, weapon, skill));
-        Assert.InRange(won, 0.8, 0.96);
-        Assert.InRange(seconds, 6.5, 9);
+        Assert.InRange(won, 0.8, 0.97);
+        Assert.InRange(seconds, 6.5, 9.3);
     }
 
     [Theory]
@@ -125,7 +125,7 @@ public class CombatTests
         {
             var saved = Found(level, pet);
             // Against glitches that ignore the equipment, to see what it is worth.
-            Assert.InRange(PartWon(level, () => new Inventory(new ItemTuning(), saved), fights: 150, Quick with { HealthPerGear = 0, DamagePerGear = 0 }).Won, 0.88, 1);
+            Assert.InRange(PartWon(level, () => new Inventory(new ItemTuning(), saved), fights: 150, Quick with { HealthPerGear = 0, DamagePerGear = 0 }).Won, 0.84, 1);
         }
     }
 

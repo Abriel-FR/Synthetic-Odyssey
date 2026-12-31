@@ -48,6 +48,9 @@ public sealed class Combat
     public double PetHitAgo { get; private set; } = double.PositiveInfinity;
     public double HelpedAgo { get; private set; } = double.PositiveInfinity;
 
+    /// <summary>Seconds during which an attack holds the pet: it ends its blow, but can neither begin another one, nor dodge, nor use its skill.</summary>
+    public double PinnedFor { get; private set; }
+
     /// <summary>The last skill it used, or null before the first one.</summary>
     public SkillUse? LastSkill { get; private set; }
 
@@ -65,6 +68,7 @@ public sealed class Combat
     {
         if (seconds <= 0) return;
         PetHitAgo += seconds;
+        PinnedFor = Math.Max(0, PinnedFor - seconds);
         HelpedAgo += seconds;
         ShieldHitAgo += seconds;
         ShieldGoneAgo += seconds;
@@ -137,6 +141,7 @@ public sealed class Combat
             double x = Math.Clamp(pet.X + at * _tuning.SpawnDistance, area.Left, area.Right);
             var glitch = new Glitch(kind, x, pet.Y, at, (int)Math.Round(health * toughness + (pair ? skill / 2 : skill)), pair ? strength * _tuning.PairDamage : strength, pair ? tuning.PairXp : tuning.GlitchXp);
             glitch.AttackIn = NextAttack();
+            glitch.OwnNext = _random.Next(2) == 0;
             _glitches.Add(glitch);
         }
     }
@@ -175,7 +180,7 @@ public sealed class Combat
             _blow = null;
             if (_phase != Phase.Fight || !target.Active) return;
             if (_counterTarget is not null) _strikeIn = 0;
-            if (!pet.Ready || !InReach(target, pet) || TrySkill(target, pet) || _strikeIn > 0) return;
+            if (!pet.Ready || PinnedFor > 0 || !InReach(target, pet) || TrySkill(target, pet) || _strikeIn > 0) return;
             var weapon = _inventory.Weapon;
             double rate = StrikeRate(Stats.Speed) * weapon.Rate;
             _blow = ChooseBlow(weapon, target);
@@ -284,6 +289,7 @@ public sealed class Combat
     private void EndFight()
     {
         (_blow, _counterTarget) = (null, null);
+        PinnedFor = 0;
         if (_shield > 0) DropShield();
         if (LastSkill is { } skill) skill.Over = true;
     }
@@ -312,26 +318,27 @@ public sealed class Combat
                 glitch.Moving = part < 1;
 
                 if (part < 1 || !CanBeHit(pet) || (glitch.AttackIn -= seconds) > 0) break;
-                glitch.Begin(GlitchAction.WindUp);
+                glitch.WindUp();
                 break;
 
-            case GlitchAction.WindUp when glitch.ActionTime > Glitch.WindUpLength:
-                glitch.Landed = false;
+            case GlitchAction.WindUp when glitch.ActionTime > glitch.Attack.WindUp:
                 glitch.Begin(GlitchAction.Strike);
-                double chance = Math.Min(_tuning.MaxDodgeChance, _tuning.DodgeChance + Stats.Speed * _tuning.DodgePerSpeed);
-                if (!pet.Ready || !Near(glitch, pet, StandoffOf(glitch) + _tuning.PetReach) || _random.NextDouble() >= chance) break;
+                double chance = Math.Min(_tuning.MaxDodgeChance, _tuning.DodgeChance + Stats.Speed * _tuning.DodgePerSpeed) * glitch.Attack.DodgeEase;
+                if (!pet.Ready || PinnedFor > 0 || !Near(glitch, pet, StandoffOf(glitch) + _tuning.PetReach) || _random.NextDouble() >= chance) break;
                 pet.Dodge(glitch.X < pet.X ? -1 : 1);
                 _counterTarget = glitch;
                 break;
 
             case GlitchAction.Strike:
-                if (!glitch.Landed && glitch.ActionTime >= Glitch.StrikeHitTime)
+                var attack = glitch.Attack;
+                while (glitch.HitsMade < attack.Hits.Count && glitch.AttackTime >= attack.Hits[glitch.HitsMade])
                 {
-                    glitch.Landed = true;
+                    glitch.HitsMade++;
                     if (CanBeHit(pet) && Near(glitch, pet, StandoffOf(glitch) + _tuning.PetReach)) HitPet(glitch, pet);
+                    else if (attack.Linked) glitch.HitsMade = attack.Hits.Count;
                     if (_phase != Phase.Fight) return;
                 }
-                if (glitch.ActionTime < Glitch.StrikeLength) break;
+                if (glitch.AttackTime < attack.Length) break;
                 glitch.AttackIn = NextAttack();
                 glitch.Begin(GlitchAction.Hover);
                 break;
@@ -367,7 +374,7 @@ public sealed class Combat
 
     private void HitPet(Glitch glitch, Pet pet)
     {
-        double damage = _random.Next(_tuning.MinDamage, _tuning.MaxDamage + 1) * glitch.Strength * DamageTaken(Stats.Defense);
+        double damage = _random.Next(_tuning.MinDamage, _tuning.MaxDamage + 1) * glitch.Attack.Power * glitch.Strength * DamageTaken(Stats.Defense);
         damage = Math.Max(1, Math.Round(damage));
         if (_shield > 0)
         {
@@ -379,6 +386,8 @@ public sealed class Combat
         }
         _health = Math.Max(0, Math.Min(_health, PetMaxHealth) - damage);
         PetHitAgo = 0;
+        PinnedFor = Math.Max(PinnedFor, glitch.Attack.Pin);
+        glitch.Repair(glitch.Attack.Drain);
         if (PetHealth > 0) return;
 
         SendGlitchesAway();
