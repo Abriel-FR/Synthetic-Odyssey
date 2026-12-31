@@ -43,7 +43,7 @@ internal sealed class PetAnimator
         _facing = pet.Facing;
         _x = pet.X;
         _idleFor = pet.ActionTime;
-        if (_action == PetAction.Strike) _strikeFrame = (int)(pet.StrikeTime * StrikeRate);
+        if (_action == PetAction.Strike) _strikeFrame = pet.StrikeFrame;
     }
 
     /// <summary>
@@ -67,7 +67,7 @@ internal sealed class PetAnimator
         int at = (int)(t * Rate);
         if (!pet.Powered)
         {
-            if (_before is PetAction.Guard or PetAction.Strike && pet.Action == PetAction.Off && at < 35) return Of("defeat", at);
+            if (_before is PetAction.Guard or PetAction.Strike or PetAction.Dodge or PetAction.Skill && pet.Action == PetAction.Off && at < 35) return Of("defeat", at);
             int level = Math.Min(4, (int)(combat.RebootProgress * 5));
             return Of("off", level * 4 + (int)(t * 6) % 4) with { ShiftX = combat.HelpedAgo < 0.25 ? Math.Round(Math.Sin(combat.HelpedAgo * 50) * 2) : 0 };
         }
@@ -109,6 +109,10 @@ internal sealed class PetAnimator
                 return Of("guard", (int)(t * GuardRate) % 24);
             case PetAction.Strike:
                 return Of("strike", Math.Min(_strikeFrame, 30));
+            case PetAction.Dodge: // these two until their own animations are there
+                return Of("guard", (int)(t * GuardRate) % 24) with { ShiftX = -pet.Facing * 26 * Math.Sin(Math.PI * Math.Min(1, t / Pet.DodgeLength)) };
+            case PetAction.Skill:
+                return Of("guard", (int)(t * GuardRate) % 24);
             case PetAction.Celebrate:
                 // It ends its blow first.
                 double blow = 20 / StrikeRate;

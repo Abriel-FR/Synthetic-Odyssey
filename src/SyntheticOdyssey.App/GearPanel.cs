@@ -246,6 +246,9 @@ internal sealed class GearPanel : PanelWindow
         var rarity = new StackPanel { Orientation = Orientation.Horizontal, Children = { Theme.Pips(item.Rarity), Theme.Write(Theme.NameOf(item.Rarity), Theme.Of(item.Rarity), bold: true).At(5) } };
         ((FrameworkElement)rarity.Children[0]).VerticalAlignment = VerticalAlignment.Center;
         var about = new StackPanel { Children = { title, rarity, Theme.Write(worn ? "Equipped" : $"Replaces: {Titled(now)}", Theme.Quiet, 13) } }.At(14);
+        if (item.Weapon is { } weapon) about.Children.Add(Theme.Write($"{weapon.SpecialName}: {weapon.SpecialText}", Theme.Label, 13));
+        if (item.Skill is { } skill)
+            about.Children.Add(Theme.Write($"{SkillInfo.Of(skill).Name}: {SkillInfo.Describe(skill, item.Rarity)}. Recharges in {SkillInfo.Of(skill).Delays[(int)item.Rarity]} s of fight", Theme.Label, 13));
         if (item.Locked) about.Children.Add(Theme.Write("Locked: kept until you unlock it", Theme.Quiet, 13));
         var picture = MakeTile(item, 92, button: false);
         DockPanel.SetDock(picture, Dock.Left);

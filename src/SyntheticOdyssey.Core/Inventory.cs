@@ -34,6 +34,7 @@ public sealed class Inventory
     public ItemTuning Tuning { get; }
     public Item this[Slot slot] => _worn[(int)slot];
     public IReadOnlyList<Item> Worn => _worn;
+    public Weapon Weapon => this[Slot.Weapon].Weapon!;
 
     /// <summary>The newest first. It holds more than <see cref="Capacity"/> only when everything in it is locked or legendary.</summary>
     public IReadOnlyList<Item> Bag => _bag;
@@ -158,11 +159,12 @@ public sealed class Inventory
         return weakest;
     }
 
-    private Outfit CurrentOutfit => new(this[Slot.Helmet].Look.Id, this[Slot.Torso].Look.Id, this[Slot.Legs].Look.Id, this[Slot.Weapon].Look.Id);
+    private Outfit CurrentOutfit => new(this[Slot.Helmet].Look.Id, this[Slot.Torso].Look.Id, this[Slot.Legs].Look.Id, this[Slot.Weapon].Look.Id, Weapon.Type);
 
     private static SavedItem Save(Item item) => new()
     {
         Slot = (int)item.Slot, Look = item.Look.Id, Rarity = (int)item.Rarity, Upgrade = item.Upgrade, Locked = item.Locked, New = item.IsNew,
+        WeaponType = (int)(item.Weapon?.Type ?? 0), Skill = (int?)item.Skill,
     };
 
     private IEnumerable<Item> Read(IEnumerable<SavedItem?>? items)
@@ -171,7 +173,10 @@ public sealed class Inventory
         {
             if (saved is null || !Enum.IsDefined((Slot)saved.Slot) || !Enum.IsDefined((Rarity)saved.Rarity)) continue;
             if (Looks.Find(saved.Look, (Slot)saved.Slot) is not { } look) continue;
-            yield return new Item(Tuning, (Slot)saved.Slot, look, (Rarity)saved.Rarity, Math.Clamp(saved.Upgrade, 0, ItemTuning.MaxUpgrade))
+            // A module from before the skills gets one that depends on what it is, so that it is the same at each launch.
+            var skill = (Skill)(saved.Skill ?? (look == Looks.All[0] && saved.Rarity == 0 ? 0 : (look.Name.Length + saved.Rarity) % 5));
+            if (!Enum.IsDefined((WeaponType)saved.WeaponType) || !Enum.IsDefined(skill)) continue;
+            yield return new Item(Tuning, (Slot)saved.Slot, look, (Rarity)saved.Rarity, Math.Clamp(saved.Upgrade, 0, ItemTuning.MaxUpgrade), (WeaponType)saved.WeaponType, skill)
             {
                 Locked = saved.Locked, IsNew = saved.New,
             };

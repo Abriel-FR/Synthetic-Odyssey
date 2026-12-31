@@ -1,6 +1,6 @@
 namespace SyntheticOdyssey.Core;
 
-public enum PetAction { Idle, Walk, Turn, Crouch, Jump, Climb, Fall, Land, HoldOn, Carried, Guard, Strike, Celebrate, Off, Reboot, Dig }
+public enum PetAction { Idle, Walk, Turn, Crouch, Jump, Climb, Fall, Land, HoldOn, Carried, Guard, Strike, Celebrate, Off, Reboot, Dig, Dodge, Skill }
 
 /// <summary>
 /// Movement rules of the pet. Knows nothing about how it is drawn or where windows come from.
@@ -9,7 +9,7 @@ public enum PetAction { Idle, Walk, Turn, Crouch, Jump, Climb, Fall, Land, HoldO
 public sealed class Pet(PetTuning tuning, Random random, double x, double y)
 {
     // The pictures were animated for these lengths, most of them at 24 pictures a second.
-    public const double StrikeHitTime = 11 / 30.0, StrikeLength = 24 / 30.0, CelebrateLength = 20 / 30.0 + 34 / 24.0, RebootLength = 27 / 24.0;
+    public const double DodgeLength = 0.5, CelebrateLength = 20 / 30.0 + 34 / 24.0, RebootLength = 27 / 24.0;
     public const double FirstStepLength = 12 / 24.0, StopLength = 12 / 24.0, TurnLength = 26 / 24.0, PivotLength = 14 / 24.0, GuardTurnLength = 8 / 24.0;
     public const double CrouchLength = 8 / 24.0, ClimbLength = 46 / 24.0, SoftLanding = 16 / 24.0, HardLanding = 54 / 24.0;
     /// <summary>A search in the ground, and the moment it finds something.</summary>
@@ -22,7 +22,7 @@ public sealed class Pet(PetTuning tuning, Random random, double x, double y)
     private readonly Dictionary<nint, bool> _choices = [];
     private DesktopMap? _map;
     private Box _supportBounds;
-    private double _vx, _vy, _highestY = y, _decisionIn, _windowSpeed, _stillFor = GripRelease, _readyIn, _strides, _strikeRate = 1;
+    private double _vx, _vy, _highestY = y, _decisionIn, _windowSpeed, _stillFor = GripRelease, _readyIn, _strides, _strikeRate = 1, _skillLength;
     private nint _target;
     private bool _pivoting, _firstStep, _climbing, _stopping;
 
@@ -61,8 +61,17 @@ public sealed class Pet(PetTuning tuning, Random random, double x, double y)
     /// <summary>Speed upwards, below 0 when it falls.</summary>
     public double RisingSpeed => -_vy;
 
-    /// <summary>Where it is in its blow, from 0 to <see cref="StrikeLength"/>.</summary>
-    public double StrikeTime => ActionTime * _strikeRate;
+    /// <summary>The attack it is making, or made last.</summary>
+    public Blow Blow { get; private set; } = Weapon.Of(WeaponType.Blade).Quick;
+
+    /// <summary>Seconds since that attack began, at the speed of the attack.</summary>
+    public double BlowTime => ActionTime * _strikeRate;
+
+    /// <summary>The picture of the attack animation to show, from 0 to <see cref="Blow.LastFrame"/>.</summary>
+    public int StrikeFrame => (int)Blow.FrameAt(BlowTime);
+
+    /// <summary>In a fight, on its feet, whatever it is doing there.</summary>
+    public bool InFight => Action is PetAction.Guard or PetAction.Strike or PetAction.Dodge or PetAction.Skill;
 
     /// <summary>Its weapon is out and it faces the enemy it was told to.</summary>
     public bool Ready => Action == PetAction.Guard && _readyIn <= 0;
@@ -123,28 +132,45 @@ public sealed class Pet(PetTuning tuning, Random random, double x, double y)
     }
 
     /// <param name="rate">Above 1, the whole blow is faster.</param>
-    public void Strike(double rate = 1)
+    public void Strike(Blow blow, double rate = 1)
     {
         if (!Ready) return;
-        _strikeRate = Math.Max(1, rate);
+        Blow = blow;
+        _strikeRate = rate;
         Begin(PetAction.Strike);
+    }
+
+    /// <summary>Slips under an attack that comes from this side. Nothing hits it meanwhile.</summary>
+    public void Dodge(int facing)
+    {
+        if (!Ready) return;
+        Facing = facing;
+        Begin(PetAction.Dodge);
+    }
+
+    /// <summary>Makes the gesture of a skill.</summary>
+    public void UseSkill(double length)
+    {
+        if (!Ready) return;
+        _skillLength = length;
+        Begin(PetAction.Skill);
     }
 
     public void Celebrate()
     {
-        if (CanFight || Action == PetAction.Strike) Begin(PetAction.Celebrate);
+        if (CanFight || InFight) Begin(PetAction.Celebrate);
     }
 
     /// <summary>Goes back to its walk after a fight that nobody won.</summary>
     public void StandDown()
     {
-        if (Action is PetAction.Guard or PetAction.Strike) Rest();
+        if (InFight) Rest();
     }
 
     public void PowerOff()
     {
         Powered = false;
-        if (CanFight || Action == PetAction.Strike) Rest();
+        if (CanFight || InFight) Rest();
     }
 
     public void PowerOn()
@@ -230,7 +256,9 @@ public sealed class Pet(PetTuning tuning, Random random, double x, double y)
                 Tumbling = false;
                 Rest();
                 break;
-            case PetAction.Strike when StrikeTime > StrikeLength:
+            case PetAction.Strike when BlowTime > Blow.Length:
+            case PetAction.Dodge when ActionTime > DodgeLength:
+            case PetAction.Skill when ActionTime > _skillLength:
                 Begin(PetAction.Guard);
                 break;
             case PetAction.Celebrate when ActionTime > CelebrateLength:
