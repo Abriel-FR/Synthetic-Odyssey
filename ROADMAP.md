@@ -2,7 +2,7 @@
 
 Un sprint = une version que Abriel-FR peut lancer et essayer. Son retour ajuste la suite.
 
-**Où on en est :** conception terminée, sprints 1 à 4 terminés et validés par Abriel-FR. Sprint 5 livré : le nouveau style est dans le jeu, il reste l'essai de Abriel-FR.
+**Où on en est :** conception terminée, sprints 1 à 5 terminés et validés par Abriel-FR. Avant le sprint 6, 9 pièces d'armure hors set sont en cours de dessin.
 
 ## Vue d'ensemble
 
@@ -13,7 +13,7 @@ Un sprint = une version que Abriel-FR peut lancer et essayer. Son retour ajuste 
 | 2. Il s'installe | le laisser tourner toute la journée sans qu'il gêne | ✅ Terminé |
 | 3. Premier combat | le voir battre un glitch et l'aider d'un clic | ✅ Terminé |
 | 4. Il progresse | le retrouver plus fort chaque jour | ✅ Terminé |
-| 5. Direction artistique | découvrir le vrai look du jeu : pet, ennemis, équipement et menu | 🔧 À valider |
+| 5. Direction artistique | découvrir le vrai look du jeu : pet, ennemis, équipement et menu | ✅ Terminé |
 | 6. Butin | l'équiper et voir son armure changer | À faire |
 | 7. Variété | voir plusieurs styles de combat, armes et sets | À faire |
 | 8. Décors | attraper un objet et le lancer sur un ennemi | À faire |
@@ -148,7 +148,7 @@ Placé avant le butin, car l'équipement visible dépend du style final.
 - [x] Compétences des modules : bouclier (Barrier), soin (Nano Repair), onde de choc (Shockwave), rayon (Rail Beam) et salve de missiles (Missile Swarm)
 - [x] Maquette du menu et de l'inventaire
 - [x] Intégration dans le jeu : pet de 150 pixels de haut, vitesse de marche accordée à cette taille, consommation mesurée
-- [ ] Essai par Abriel-FR
+- [x] Essai par Abriel-FR : validé le 31/12/2026
 
 **Dans le jeu :** le pet avec le set de base et l'épée, ses réactions, ses mouvements sur les fenêtres et les six ennemis. Les autres armures et armes, les compétences, les décors et le menu arrivent avec leurs sprints (6 à 8).
 
@@ -163,6 +163,7 @@ Placé avant le butin, car l'équipement visible dépend du style final.
 
 ### Sprint 6 : Butin
 
+- [ ] Avant l'intégration des armes et armures, dessiner 9 pièces d'armure hors set, volontairement dépareillées : 3 têtes, 3 torses et 3 jambes. Elles ajoutent du hasard au butin
 - [ ] Fouille de trésors
 - [ ] 5 emplacements : arme, casque, torse, jambes, module
 - [ ] Raretés Commun à Légendaire
