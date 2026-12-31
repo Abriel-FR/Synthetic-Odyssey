@@ -334,7 +334,7 @@ The `.exe` goes from 19.9 to 36.7 MB: 16 more weapons, and 8 more moves drawn fo
 
 **Mistakes on the chest:** three crosses above it turn red one by one, and it shakes under a red cross. At the third one, a padlock snaps shut on it.
 
-**Resource use:** an event adds about 4 MB of RAM while it lasts: 21 MB with the chest, the thief or the wave, against 17 MB at rest. The processor stays between 3 and 4% of one core, measured with 4 pets at the same time while the PC was rendering pictures. With a boss, it is 27 MB and 12% of one core, with one boss after the other. A duel first puts its rival together: about 8 seconds on one or two cores, up to 160 MB, which it then gives back. Changing the outfit of the pet costs the same.
+**Resource use:** an event adds about 4 MB of RAM while it lasts: 21 MB with the chest, the thief or the wave, against 17 MB at rest. The processor stays between 3 and 4% of one core, measured with 4 pets at the same time while the PC was rendering pictures. With a boss, it is 27 MB and 12% of one core, with one boss after the other. A duel first puts its rival together: about 3 seconds on one or two cores, up to 155 MB, which it then gives back. The pictures of the pet are stored with the animations of a duel first, so that the reading stops there.
 
 ### Sprint 10: Merchant and rarities
 
