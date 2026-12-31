@@ -77,7 +77,13 @@ public class CombatTests
     [Theory]
     [InlineData(5, Looks.Salvage, Rarity.Rare)] [InlineData(30, Looks.Prototype, Rarity.VeryRare)]
     public void Better_equipment_wins_more_fights(int level, string set, Rarity rarity) =>
-        Assert.InRange(PartWon(level, () => InventoryTests.Wearing(set, rarity), shortest: 2.5), 0.94, 1);
+        Assert.InRange(PartWon(level, () => InventoryTests.Wearing(set, rarity), shortest: 2.5), 0.9, 0.98);
+
+    /// <summary>It must be able to lose, but less often than with its first equipment.</summary>
+    [Theory]
+    [InlineData(3)] [InlineData(10)] [InlineData(30)]
+    public void Fights_stay_a_challenge_with_good_equipment(int level) =>
+        Assert.InRange(Enumerable.Range(0, 20).Average(pet => PartWon(level, () => new Inventory(new ItemTuning(), Found(level, pet, hours: 60)), shortest: 0, fights: 60)), 0.89, 0.97);
 
     /// <summary>What the pet chooses to wear by itself helps it to win, and does not trade its attack for luck.</summary>
     [Theory]
@@ -87,25 +93,26 @@ public class CombatTests
         for (int pet = 0; pet < 40; pet++)
         {
             var saved = Found(level, pet);
-            Assert.InRange(PartWon(level, () => new Inventory(new ItemTuning(), saved), shortest: 0, fights: 150), 0.88, 1);
+            // Against glitches that ignore the equipment, to see what it is worth.
+            Assert.InRange(PartWon(level, () => new Inventory(new ItemTuning(), saved), shortest: 0, fights: 150, Quick with { HealthPerGear = 0, DamagePerGear = 0 }), 0.88, 1);
         }
     }
 
-    /// <summary>The equipment of a pet that chose among its first dozen items.</summary>
-    private static SavedGear Found(int level, int seed)
+    /// <summary>The equipment of a pet that found about one item per hour.</summary>
+    private static SavedGear Found(int level, int seed, double hours = 12)
     {
         var inventory = new Inventory(new ItemTuning());
         var loot = new Loot(new LootTuning(), new Progress(new ProgressTuning(), new SavedProgress { Level = level }), inventory, new Random(seed));
-        loot.ComeBack(TimeSpan.FromHours(12));
+        loot.ComeBack(TimeSpan.FromHours(hours));
         return inventory.Saved;
     }
 
-    private static double PartWon(int level, Func<Inventory> gear, double shortest = 4.9, int fights = 1000)
+    private static double PartWon(int level, Func<Inventory> gear, double shortest = 4.9, int fights = 1000, CombatTuning? tuning = null)
     {
         int won = 0;
         for (int seed = 0; seed < fights; seed++)
         {
-            var game = new Game(seed: seed, level: level, gear: gear());
+            var game = new Game(tuning, seed: seed, level: level, gear: gear());
             game.RunUntil(() => game.Combat.Fighting);
             Assert.InRange(game.Combat.Glitches.Count, 1, 2);
             double length = game.RunUntil(() => !game.Combat.Fighting);
