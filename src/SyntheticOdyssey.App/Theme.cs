@@ -92,10 +92,11 @@ internal sealed class FlatButton : Button
         Content = content;
         Background = _color;
         Foreground = Theme.Text;
+        BorderBrush = null;
         FontWeight = FontWeights.SemiBold;
         FontSize = 15;
         MinHeight = 40;
-        Padding = new Thickness(10, 0, 10, 0);
+        Padding = new Thickness(8, 0, 8, 0);
         Cursor = Cursors.Hand;
         FocusVisualStyle = null;
         Click += (_, _) => click();

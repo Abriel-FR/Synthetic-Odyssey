@@ -34,7 +34,6 @@ $p = Rect 'SyntheticOdysseySprite*'
 [W]::Click([int](($p[0] + $p[2]) / 2), $p[1] + 55); Start-Sleep 2
 $r = Rect 'HwndWrapper*'; "panel $r"
 if ($r.Count -ne 4) { Shot "open" $null; exit 1 }; Shot "open" $r
-At $r 44 60; Shot 'more' (Rect 'HwndWrapper*')
 . .github\try\steps.ps1
 "alive: $(-not $pet.HasExited)"
 Stop-Process -Id $pet.Id -ErrorAction SilentlyContinue
