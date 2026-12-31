@@ -379,7 +379,8 @@ The `.exe` goes from 19.9 to 36.7 MB: 16 more weapons, and 8 more moves drawn fo
 **Rule chosen by Abriel-FR:** the level of the pet makes an ability available, then cores unlock it and improve it, in 3 ranks. The player picks what comes first, and the pet uses its abilities on its own.
 
 - [x] Rules: abilities, ranks and their cost in cores
-- [ ] Models of the screen and of the animations, approved by Abriel-FR
+- [x] Models of the six animations, approved by Abriel-FR on 2027-01-01, who asks for rich effects: lightning, shock waves, particles
+- [ ] Model of the screen, approved by Abriel-FR
 - [ ] Screen to unlock and improve an ability
 - [ ] Pictures of the six abilities, and abilities in the game
 - [ ] RAM and CPU measured
