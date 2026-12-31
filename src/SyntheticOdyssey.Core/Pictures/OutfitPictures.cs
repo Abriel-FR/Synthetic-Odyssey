@@ -4,7 +4,8 @@ namespace SyntheticOdyssey.Core.Pictures;
 
 /// <summary>
 /// Puts together all the pictures of the pet in one outfit. Each piece is drawn apart, with its depth,
-/// so that 7 heads, 7 torsos, 7 pairs of legs and 4 weapons give every mix without storing them all.
+/// so that 7 heads, 7 torsos, 7 pairs of legs and 20 weapons give every mix without storing them all.
+/// The hands are drawn with the weapon that they hold.
 /// It takes a few seconds, so it is done once for each change of outfit.
 /// </summary>
 public static class OutfitPictures
@@ -14,13 +15,16 @@ public static class OutfitPictures
     /// <summary>These animations only change the face: the rest of the body comes from the calm one.</summary>
     private const string Calm = "calm";
 
+    /// <summary>The attack of each weapon, in the order of the types. Only the one of the outfit is kept, under the name of the first.</summary>
+    private static readonly string[] Attacks = ["strike", "shoot", "punch", "chop", "stab"];
+
     /// <param name="load">Gives the file of a piece, such as "helmet.base".</param>
     /// <param name="last">Stops after this animation.</param>
     /// <returns>A file in the format of the sprites of the game.</returns>
     public static byte[] Compose(Outfit outfit, Func<string, byte[]> load, string? last = null)
     {
         // The last two are the effects, behind the pet and in front of it.
-        string[] names = ["body", "legs." + outfit.Legs, "torso." + outfit.Torso, "helmet." + outfit.Helmet, "weapon." + outfit.Weapon, "back." + outfit.Weapon, "front." + outfit.Weapon];
+        string[] names = ["body", "legs." + outfit.Legs, "torso." + outfit.Torso, "helmet." + outfit.Helmet, outfit.WeaponType.ToString().ToLowerInvariant() + "." + outfit.Weapon, "back." + outfit.Weapon, "front." + outfit.Weapon];
         const int face = 3, pieces = 5;
         var options = new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount / 2) };
         var layers = new Layer[names.Length];
@@ -30,31 +34,22 @@ public static class OutfitPictures
         var writer = new BinaryWriter(head);
         string[] clips = [.. layers[face].Clips];
         if (last is not null) clips = clips[..(Array.IndexOf(clips, last) + 1)];
-        writer.Write(clips.Length);
+        string attack = Attacks[(int)outfit.WeaponType];
+        bool Kept(string clip) => Array.IndexOf(Attacks, clip[..^1]) < 0 || clip[..^1] == attack;
+        writer.Write(clips.Count(Kept));
         var calm = new Dictionary<char, LayerFrame[]?[]>();
         foreach (string clip in clips)
         {
             var read = new LayerFrame[]?[layers.Length];
             Parallel.For(0, layers.Length, options, i => read[i] = layers[i].ReadNext(clip));
             if (clip[..^1] == Calm) calm[clip[^1]] = read;
+            if (!Kept(clip)) continue; // it still had to be read, because each picture is coded from the one before
 
             var canvases = new Canvas[read.Max(frames => frames?.Length ?? 0)];
             Parallel.For(0, canvases.Length, options, f => canvases[f] = Draw(clip, f, canvases.Length));
             var (palette, indexed) = Palette.Reduce(Array.ConvertAll(canvases, canvas => canvas.Pixels));
 
-            var packed = new (Canvas Place, byte[] Bytes)[canvases.Length];
-            Parallel.For(0, packed.Length, options, f => packed[f] = Pack(canvases[f], indexed[f]));
-            writer.Write(clip);
-            writer.Write(palette.Length);
-            writer.Write(packed.Length);
-            foreach (uint color in palette) writer.Write(color);
-            foreach (var (place, bytes) in packed)
-            {
-                foreach (int value in (int[])[place.X, place.Y, place.Width, place.Height]) writer.Write((short)value);
-                writer.Write((int)pictures.Length);
-                writer.Write(bytes.Length);
-                pictures.Write(bytes);
-            }
+            Add(writer, pictures, clip[..^1] == attack ? Attacks[0] + clip[^1] : clip, palette, canvases, indexed, options);
 
             Canvas Draw(string name, int frame, int count)
             {
@@ -80,6 +75,41 @@ public static class OutfitPictures
         return head.ToArray();
     }
 
+    /// <summary>Turns a single layer, such as the effects of a skill, into a file in the format of the sprites of the game.</summary>
+    public static byte[] Unpack(byte[] file)
+    {
+        var layer = new Layer(file);
+        MemoryStream head = new(), pictures = new();
+        var writer = new BinaryWriter(head);
+        string[] clips = [.. layer.Clips];
+        writer.Write(clips.Length);
+        foreach (string clip in clips)
+        {
+            var frames = layer.ReadNext(clip)!;
+            var places = Array.ConvertAll(frames, frame => new Canvas { X = frame.X, Y = frame.Y, Width = frame.Width, Height = frame.Height });
+            Add(writer, pictures, clip, layer.Palette, places, Array.ConvertAll(frames, frame => frame.Colors), new ParallelOptions { MaxDegreeOfParallelism = 2 });
+        }
+        head.Write(pictures.GetBuffer(), 0, (int)pictures.Length);
+        return head.ToArray();
+    }
+
+    private static void Add(BinaryWriter writer, MemoryStream pictures, string clip, uint[] palette, Canvas[] canvases, byte[][] indexed, ParallelOptions options)
+    {
+        var packed = new (Canvas Place, byte[] Bytes)[canvases.Length];
+        Parallel.For(0, packed.Length, options, f => packed[f] = Pack(canvases[f], indexed[f]));
+        writer.Write(clip);
+        writer.Write(palette.Length);
+        writer.Write(packed.Length);
+        foreach (uint color in palette) writer.Write(color);
+        foreach (var (place, bytes) in packed)
+        {
+            foreach (int value in (int[])[place.X, place.Y, place.Width, place.Height]) writer.Write((short)value);
+            writer.Write((int)pictures.Length);
+            writer.Write(bytes.Length);
+            pictures.Write(bytes);
+        }
+    }
+
     /// <summary>Blows and breakdowns disturb the picture of the pet itself.</summary>
     private static void Damage(Canvas canvas, string clip, int frame)
     {
@@ -102,6 +132,7 @@ public static class OutfitPictures
         for (int y = 0; y < canvas.Height; y++)
             for (int x = 0; x < canvas.Width; x++)
                 if (pixels[y * canvas.Width + x] != 0) (left, top, right, bottom) = (Math.Min(left, x), Math.Min(top, y), Math.Max(right, x + 1), y + 1);
+        if (right == 0) (left, top) = (0, 0); // nothing in this picture
         var place = new Canvas { X = canvas.X + left, Y = canvas.Y + top, Width = right - left, Height = bottom - top };
         var cut = new byte[place.Width * place.Height];
         for (int y = 0; y < place.Height; y++) pixels.AsSpan((y + top) * canvas.Width + left, place.Width).CopyTo(cut.AsSpan(y * place.Width));

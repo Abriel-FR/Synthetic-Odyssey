@@ -51,6 +51,9 @@ public sealed class Glitch(GlitchKind kind, double x, double y, int side, int he
     /// <summary>Seconds since it was last hit.</summary>
     public double HitAgo { get; private set; } = double.PositiveInfinity;
 
+    /// <summary>Seconds since it last repaired itself.</summary>
+    public double RepairedAgo { get; private set; } = double.PositiveInfinity;
+
     /// <summary>It can still fight and be hit.</summary>
     public bool Active => Action is not (GlitchAction.Die or GlitchAction.Leave);
 
@@ -64,6 +67,7 @@ public sealed class Glitch(GlitchKind kind, double x, double y, int side, int he
         StunnedFor = Math.Max(0, StunnedFor - seconds);
         ActionTime += seconds;
         HitAgo += seconds;
+        RepairedAgo += seconds;
     }
 
     internal void Begin(GlitchAction action)
@@ -80,7 +84,12 @@ public sealed class Glitch(GlitchKind kind, double x, double y, int side, int he
         Begin(GlitchAction.WindUp);
     }
 
-    internal void Repair(double part) => Health = Math.Min(MaxHealth, Health + (int)Math.Round(MaxHealth * part));
+    internal void Repair(double part)
+    {
+        if (part <= 0) return;
+        Health = Math.Min(MaxHealth, Health + (int)Math.Round(MaxHealth * part));
+        RepairedAgo = 0;
+    }
 
     /// <summary>Loses the attack it was preparing.</summary>
     internal void Stun(double seconds)

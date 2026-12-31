@@ -109,10 +109,15 @@ internal sealed class PetAnimator
                 return Of("guard", (int)(t * GuardRate) % 24);
             case PetAction.Strike:
                 return Of("strike", Math.Min(_strikeFrame, 30));
-            case PetAction.Dodge: // these two until their own animations are there
-                return Of("guard", (int)(t * GuardRate) % 24) with { ShiftX = -pet.Facing * 26 * Math.Sin(Math.PI * Math.Min(1, t / Pet.DodgeLength)) };
+            case PetAction.Dodge:
+                return Of("dodge", Math.Min(at, 12));
             case PetAction.Skill:
-                return Of("guard", (int)(t * GuardRate) % 24);
+                return combat.LastSkill?.Skill switch
+                {
+                    Skill.Shockwave => Of("slam", Math.Min(at, 31)),
+                    Skill.RailBeam => Of("beam", Math.Min(at, 33)),
+                    _ => Of("cast", Math.Min(at, 27)),
+                };
             case PetAction.Celebrate:
                 // It ends its blow first.
                 double blow = 20 / StrikeRate;

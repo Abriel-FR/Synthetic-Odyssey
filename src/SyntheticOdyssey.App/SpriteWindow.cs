@@ -9,8 +9,11 @@ namespace SyntheticOdyssey.App;
 /// <param name="Facing">1 for right, -1 to mirror the picture.</param>
 /// <param name="Bar">Part of the health bar that is full, or below 0 for no bar.</param>
 /// <param name="BarY">Top of the bar, from the ground, at 100 %.</param>
+/// <param name="Stretch">Makes the picture wider, from the ground point.</param>
+/// <param name="Slope">How much the picture goes down for each pixel away from the ground point, on the side it faces.</param>
 /// <param name="ClickRadius">Size of the invisible disc that also takes the clicks, centered at half the bar height.</param>
-internal readonly record struct Scene(Clip Clip, int Frame, int Facing, double Bar = -1, int BarY = 0, int ClickRadius = 0, SpriteOverlay? Overlay = null);
+internal readonly record struct Scene(Clip Clip, int Frame, int Facing, double Bar = -1, int BarY = 0, int ClickRadius = 0, SpriteOverlay? Overlay = null,
+    double Stretch = 1, double Slope = 0);
 
 /// <summary>A small picture drawn over the character, already at the size of the screen. X and Y are from its ground point.</summary>
 internal sealed record SpriteOverlay(uint[] Pixels, int Width, int Height, int X, int Y);
@@ -45,12 +48,12 @@ internal abstract unsafe class SpriteWindow : IDisposable
         RegisterClassW(ref info);
     }
 
-    protected SpriteWindow(SpriteSheet? sheet, uint barColor, nint owner)
+    protected SpriteWindow(SpriteSheet? sheet, uint barColor, nint owner, bool takesClicks = true)
     {
         const uint popup = 0x80000000;
         Sheet = sheet;
         _barColor = barColor;
-        Handle = CreateWindowExW(WsExLayered | WsExTopmost | WsExToolWindow | WsExNoActivate, ClassName, "Synthetic Odyssey", popup, 0, 0, 0, 0, owner, 0, GetModuleHandleW(null), 0);
+        Handle = CreateWindowExW(WsExLayered | WsExTopmost | WsExToolWindow | WsExNoActivate | (takesClicks ? 0 : WsExTransparent), ClassName, "Synthetic Odyssey", popup, 0, 0, 0, 0, owner, 0, GetModuleHandleW(null), 0);
         if (Handle == 0) throw new System.ComponentModel.Win32Exception();
         Windows[Handle] = this;
         _dc = CreateCompatibleDC(0);
@@ -97,10 +100,16 @@ internal abstract unsafe class SpriteWindow : IDisposable
         }
 
         var frame = scene.Clip.Frames[scene.Frame];
-        var sprite = Place(scene.Facing > 0 ? frame.X : -frame.X - frame.Width, frame.Y, frame.Width, frame.Height, scale);
+        int start = (int)Math.Round(frame.X * scene.Stretch), wide = Math.Max(1, (int)Math.Round(frame.Width * scene.Stretch));
+        var sprite = Place(scene.Facing > 0 ? start : -start - wide, frame.Y, wide, frame.Height, scale);
         var bar = Place(-BarWidth / 2, scene.BarY, BarWidth, BarHeight, scale);
         var disc = Place(-scene.ClickRadius, scene.BarY / 2 - scene.ClickRadius, scene.ClickRadius * 2, scene.ClickRadius * 2, scale);
         var box = sprite;
+        if (scene.Slope != 0)
+        {
+            box.Top += (int)Math.Floor(Math.Min(0, scene.Slope * start * scale));
+            box.Bottom += (int)Math.Ceiling(Math.Max(0, scene.Slope * (start + wide) * scale));
+        }
         if (scene.Bar >= 0) box = Union(box, bar);
         if (scene.ClickRadius > 0) box = Union(box, disc);
         if (scene.Overlay is { } over) box = Union(box, new Rect { Left = over.X, Top = over.Y, Right = over.X + over.Width, Bottom = over.Y + over.Height });
@@ -173,7 +182,8 @@ internal abstract unsafe class SpriteWindow : IDisposable
         Sheet!.Read(frame, (pixels, f) =>
         {
             int width = to.Right - to.Left, height = to.Bottom - to.Top;
-            if (width == f.Width && height == f.Height)
+            double slope = _shown.Slope;
+            if (width == f.Width && height == f.Height && slope == 0)
             {
                 for (int y = 0; y < height; y++)
                 {
@@ -190,16 +200,16 @@ internal abstract unsafe class SpriteWindow : IDisposable
                 return;
             }
 
-            // Another display scale: mixes the four nearest pixels.
+            // Another size or a slope: mixes the four nearest pixels.
             double stepX = (double)f.Width / width, stepY = (double)f.Height / height;
-            for (int y = 0; y < height; y++)
+            for (int y = slope == 0 ? 0 : box.Top - to.Top; y < (slope == 0 ? height : box.Bottom - to.Top); y++)
             {
                 uint* target = At(to.Left, to.Top + y, box);
-                double sourceY = (y + 0.5) * stepY - 0.5;
-                int y0 = (int)Math.Floor(sourceY);
-                uint partY = (uint)((sourceY - y0) * 256);
                 for (int x = 0; x < width; x++)
                 {
+                    double sourceY = (y + 0.5 - slope * (mirror ? -1 : 1) * (to.Left + x)) * stepY - 0.5;
+                    int y0 = (int)Math.Floor(sourceY);
+                    uint partY = (uint)((sourceY - y0) * 256);
                     double sourceX = ((mirror ? width - 1 - x : x) + 0.5) * stepX - 0.5;
                     int x0 = (int)Math.Floor(sourceX);
                     uint partX = (uint)((sourceX - x0) * 256);
