@@ -1,6 +1,6 @@
 namespace SyntheticOdyssey.Core;
 
-public enum PetAction { Idle, Walk, Jump, Fall, Land, HoldOn, Carried, Guard, Strike, Celebrate, Off, Reboot }
+public enum PetAction { Idle, Walk, Turn, Crouch, Jump, Climb, Fall, Land, HoldOn, Carried, Guard, Strike, Celebrate, Off, Reboot }
 
 /// <summary>
 /// Movement rules of the pet. Knows nothing about how it is drawn or where windows come from.
@@ -8,13 +8,21 @@ public enum PetAction { Idle, Walk, Jump, Fall, Land, HoldOn, Carried, Guard, St
 /// </summary>
 public sealed class Pet(PetTuning tuning, Random random, double x, double y)
 {
-    public const double StrikeHitTime = 0.16, StrikeLength = 0.4, CelebrateLength = 1.4, RebootLength = 1.2;
-    private const double SoftLanding = 0.18, HardLanding = 1.3, GripRelease = 0.4;
+    // The pictures were animated for these lengths, most of them at 24 pictures a second.
+    public const double StrikeHitTime = 11 / 30.0, StrikeLength = 24 / 30.0, CelebrateLength = 20 / 30.0 + 34 / 24.0, RebootLength = 27 / 24.0;
+    public const double FirstStepLength = 12 / 24.0, StopLength = 12 / 24.0, TurnLength = 26 / 24.0, PivotLength = 14 / 24.0, GuardTurnLength = 8 / 24.0;
+    public const double CrouchLength = 8 / 24.0, ClimbLength = 46 / 24.0, SoftLanding = 16 / 24.0, HardLanding = 54 / 24.0;
+    private const double GripRelease = 0.4, DrawLength = 10 / 24.0;
 
     private readonly HashSet<nint> _covering = [];
+
+    /// <summary>Windows and edges it already chose about on this walk: true to jump, false to pass by or turn back. An edge has the id 0.</summary>
+    private readonly Dictionary<nint, bool> _choices = [];
     private DesktopMap? _map;
     private Box _supportBounds;
-    private double _vx, _vy, _highestY = y, _decisionIn, _windowSpeed, _stillFor = GripRelease;
+    private double _vx, _vy, _highestY = y, _decisionIn, _windowSpeed, _stillFor = GripRelease, _readyIn, _strides, _strikeRate = 1;
+    private nint _target;
+    private bool _pivoting, _firstStep, _climbing, _stopping;
 
     public double X { get; private set; } = x;
     public double Y { get; private set; } = y;
@@ -35,6 +43,27 @@ public sealed class Pet(PetTuning tuning, Random random, double x, double y)
 
     /// <summary>The window under it is moving, or was a moment ago.</summary>
     public bool Riding => SupportWindow != 0 && _stillFor < GripRelease;
+
+    /// <summary>Turns around on the spot, instead of between two steps.</summary>
+    public bool Pivoting => Action == PetAction.Turn && _pivoting;
+
+    /// <summary>It starts from a rest: the first step brings it to its walk.</summary>
+    public bool StartsWalking => Action == PetAction.Walk && _firstStep && ActionTime < FirstStepLength;
+
+    /// <summary>Part of the current stride, from 0 (left foot just put down) to 1.</summary>
+    public double Stride => _strides - Math.Floor(_strides);
+
+    /// <summary>It jumps to hang from the edge of a high window.</summary>
+    public bool ReachesForEdge => Action == PetAction.Jump && _climbing;
+
+    /// <summary>Speed upwards, below 0 when it falls.</summary>
+    public double RisingSpeed => -_vy;
+
+    /// <summary>Where it is in its blow, from 0 to <see cref="StrikeLength"/>.</summary>
+    public double StrikeTime => ActionTime * _strikeRate;
+
+    /// <summary>Its weapon is out and it faces the enemy it was told to.</summary>
+    public bool Ready => Action == PetAction.Guard && _readyIn <= 0;
 
     /// <summary>On its feet with nothing else to do.</summary>
     public bool CanFight => Action is PetAction.Idle or PetAction.Walk or PetAction.Guard;
@@ -61,17 +90,36 @@ public sealed class Pet(PetTuning tuning, Random random, double x, double y)
         StartFalling();
     }
 
-    /// <summary>Stops and faces an enemy.</summary>
+    /// <summary>Stops, draws its weapon, then faces an enemy.</summary>
     public void Guard(int facing)
     {
         if (!CanFight) return;
-        Facing = facing;
-        if (Action != PetAction.Guard) Begin(PetAction.Guard);
+        if (Action == PetAction.Walk)
+        {
+            _stopping = true; // it finishes its step
+        }
+        else if (Action == PetAction.Idle && _stopping && ActionTime < StopLength)
+        {
+            return;
+        }
+        else if (Action != PetAction.Guard)
+        {
+            _readyIn = DrawLength;
+            Begin(PetAction.Guard);
+        }
+        else if (Facing != facing && Ready)
+        {
+            Facing = facing;
+            _readyIn = GuardTurnLength;
+        }
     }
 
-    public void Strike()
+    /// <param name="rate">Above 1, the whole blow is faster.</param>
+    public void Strike(double rate = 1)
     {
-        if (CanFight) Begin(PetAction.Strike);
+        if (!Ready) return;
+        _strikeRate = Math.Max(1, rate);
+        Begin(PetAction.Strike);
     }
 
     public void Celebrate()
@@ -101,6 +149,7 @@ public sealed class Pet(PetTuning tuning, Random random, double x, double y)
     {
         if (seconds <= 0) return;
         ActionTime += seconds;
+        _readyIn -= seconds;
         if (Action == PetAction.Carried) return;
 
         KeepInside(map);
@@ -138,7 +187,7 @@ public sealed class Pet(PetTuning tuning, Random random, double x, double y)
         _stillFor = moved ? 0 : _stillFor + seconds;
         if (moved)
         {
-            if (Powered && Action != PetAction.HoldOn) Begin(PetAction.HoldOn);
+            if (Powered && Action is not (PetAction.HoldOn or PetAction.Climb)) Begin(PetAction.HoldOn);
         }
         else if (Action == PetAction.HoldOn && _stillFor > GripRelease)
         {
@@ -173,87 +222,147 @@ public sealed class Pet(PetTuning tuning, Random random, double x, double y)
                 Tumbling = false;
                 Rest();
                 break;
-            case PetAction.Strike when ActionTime > StrikeLength:
+            case PetAction.Strike when StrikeTime > StrikeLength:
                 Begin(PetAction.Guard);
                 break;
             case PetAction.Celebrate when ActionTime > CelebrateLength:
             case PetAction.Reboot when ActionTime > RebootLength:
                 Rest();
                 break;
-            case PetAction.Idle when _covering.Count > 0 && ExitDirection(map) is var exit and not 0:
-                Facing = exit;
-                StartWalking();
-                break;
-            case PetAction.Idle when ActionTime > _decisionIn:
-                if (random.NextDouble() < 0.5) Facing = -Facing;
-                StartWalking();
-                break;
-            case PetAction.Walk when ActionTime > _decisionIn && _covering.Count == 0:
+            case PetAction.Climb when ActionTime > ClimbLength:
                 Rest();
                 break;
-            case PetAction.Walk:
+            case PetAction.Crouch when ActionTime > CrouchLength:
+                Leap(map);
+                break;
+            case PetAction.Turn when ActionTime > (_pivoting ? PivotLength : TurnLength):
+                Facing = -Facing;
+                StartWalking(firstStep: _pivoting);
+                break;
+            case PetAction.Idle when _covering.Count > 0 && ExitDirection(map) is var exit and not 0:
+                Go(exit);
+                break;
+            case PetAction.Idle when ActionTime > _decisionIn:
+                Go(ChooseDirection(map));
+                break;
+            case PetAction.Walk when !StartsWalking:
                 Walk(seconds, map);
                 break;
         }
     }
 
+    /// <summary>Leaves a rest in this direction.</summary>
+    private void Go(int direction)
+    {
+        if (direction != Facing) Turn(onTheSpot: true);
+        else StartWalking(firstStep: true);
+    }
+
+    private int ChooseDirection(DesktopMap map)
+    {
+        int direction = random.NextDouble() < 0.5 ? -Facing : Facing;
+        double needed = tuning.StrideLength + tuning.StartShift;
+        return FreeAhead(map, direction) < needed && FreeAhead(map, -direction) >= needed ? -direction : direction;
+    }
+
     private void Walk(double seconds, DesktopMap map)
     {
-        double from = X, to = X + Facing * tuning.WalkSpeed * seconds;
+        double step = tuning.WalkSpeed * seconds;
+        int before = (int)(_strides * 2);
+        _strides += step / tuning.StrideLength;
+        int halves = (int)(_strides * 2);
+        if (halves != before)
+        {
+            // It only stops and turns at the step where the pictures of both moves follow each other.
+            bool leftFoot = halves % 2 == 0;
+            if (leftFoot && (_stopping || ActionTime > _decisionIn && _covering.Count == 0))
+            {
+                Shift(tuning.StopShift, map);
+                Rest();
+                _stopping = true;
+                return;
+            }
+            if (leftFoot == Facing > 0 && ShouldTurn(map)) { Turn(onTheSpot: false); return; }
+        }
 
-        double min = map.Area.Left + tuning.HalfWidth, max = map.Area.Right - tuning.HalfWidth;
-        if (to < min || to > max) { X = Math.Clamp(to, min, max); Facing = -Facing; return; }
+        if (!_stopping && WindowToJumpOn(map) is { } window) { Crouch(window); return; }
 
+        double free = FreeAhead(map, Facing);
+        X += Facing * Math.Clamp(free, 0, step);
+        if (free > step) return;
+        if (AtEdge(map) && Chooses(0, tuning.EdgeHopChance)) Crouch(0);
+        else Turn(onTheSpot: false); // something came in its way
+    }
+
+    /// <summary>The next step that allows a turn would be too late.</summary>
+    private bool ShouldTurn(DesktopMap map)
+    {
+        double free = FreeAhead(map, Facing);
+        if (free >= tuning.StrideLength * 1.1) return false;
+        bool edgeFirst = SupportWindow != 0 && EdgeAhead(map, Facing) <= free;
+        return !edgeFirst || !Chooses(0, tuning.EdgeHopChance);
+    }
+
+    /// <summary>How far it can walk before a wall, a window that it cannot get onto, or an edge.</summary>
+    private double FreeAhead(DesktopMap map, int direction)
+    {
+        double free = direction > 0 ? map.Area.Right - tuning.HalfWidth - X : X - map.Area.Left - tuning.HalfWidth;
         foreach (var solid in map.Solids)
         {
             if (_covering.Contains(solid.WindowId)) continue;
-            double side = Facing > 0 ? solid.Bounds.Left : solid.Bounds.Right;
-            double reachedFrom = (side - (from + Facing * tuning.HalfWidth)) * Facing;
-            double reachedTo = (side - (to + Facing * tuning.HalfWidth)) * Facing;
-            if (reachedFrom < -0.001 || reachedTo >= 0) continue; // not reaching this side now
-
-            bool blocked = solid.Bounds.Overlaps(BodyAt(to, Y));
-            if (CanJumpOnto(solid, map) && (blocked || random.NextDouble() < 0.5))
-            {
-                X = side - Facing * tuning.HalfWidth;
-                double rise = Y - solid.Bounds.Top + tuning.Height * 0.4;
-                Leap(Math.Sqrt(2 * tuning.Gravity * rise));
-                return;
-            }
-            if (blocked)
-            {
-                X = side - Facing * tuning.HalfWidth;
-                Facing = -Facing;
-                return;
-            }
+            double distance = (Side(solid, direction) - X) * direction - tuning.HalfWidth;
+            if (distance < -0.001 || distance >= free || !solid.Bounds.Overlaps(BodyAt(X, Y) with { Left = double.MinValue, Right = double.MaxValue }, 0.5)) continue;
+            if (direction != Facing || !CanGetOnto(solid, map)) free = distance;
         }
+        if (SupportWindow == 0) return free;
 
-        X = to;
-        if (HasFooting(map)) return;
-
-        if (random.NextDouble() < tuning.EdgeHopChance)
-        {
-            Leap(tuning.Gravity * 0.2);
-        }
-        else
-        {
-            X = from;
-            Facing = -Facing;
-        }
+        double edge = EdgeAhead(map, direction);
+        return Math.Min(free, Math.Max(0, edge));
     }
 
-    private bool CanJumpOnto(Solid solid, DesktopMap map)
+    private double EdgeAhead(DesktopMap map, int direction)
+    {
+        double edge = 0;
+        foreach (var solid in map.Solids)
+            if (solid.WindowId == SupportWindow && solid.IsWindowTop && IsOver(solid.Bounds)) edge = Math.Max(edge, (Side(solid, -direction) - X) * direction);
+        return edge;
+    }
+
+    private bool AtEdge(DesktopMap map) => SupportWindow != 0 && EdgeAhead(map, Facing) < 1;
+
+    /// <summary>The side that something going in this direction meets first.</summary>
+    private static double Side(Solid solid, int direction) => direction > 0 ? solid.Bounds.Left : solid.Bounds.Right;
+
+    private bool Chooses(nint id, double chance)
+    {
+        if (!_choices.TryGetValue(id, out bool yes)) _choices[id] = yes = random.NextDouble() < chance;
+        return yes;
+    }
+
+    /// <summary>A window close enough to jump on its top. It always does when that window blocks the way, and sometimes otherwise.</summary>
+    private Solid? WindowToJumpOn(DesktopMap map)
+    {
+        foreach (var solid in map.Solids)
+        {
+            double distance = (Side(solid, Facing) - X) * Facing;
+            if (distance < 0 || distance > tuning.LeapDistance || _covering.Contains(solid.WindowId) || !CanGetOnto(solid, map)) continue;
+            if (solid.Bounds.Overlaps(BodyAt(X, Y) with { Left = double.MinValue, Right = double.MaxValue }, 0.5) || Chooses(solid.WindowId, 0.5)) return solid;
+        }
+        return null;
+    }
+
+    private bool CanGetOnto(Solid solid, DesktopMap map)
     {
         double top = solid.Bounds.Top, rise = Y - top;
-        if (!solid.IsWindowTop || rise <= 0 || rise > tuning.JumpReach || top - tuning.Height < map.Area.Top) return false;
+        if (!solid.IsWindowTop || rise <= 0 || rise > tuning.ClimbReach || top - tuning.Height < map.Area.Top) return false;
 
-        double edge = Facing > 0 ? solid.Bounds.Left : solid.Bounds.Right;
-        double landing = edge + Facing * tuning.HalfWidth;
+        double edge = Side(solid, Facing), landing = edge + Facing * tuning.LandingRoom;
         if (landing < solid.Bounds.Left || landing > solid.Bounds.Right) return false;
 
-        var column = new Box(Math.Min(X, landing) - tuning.HalfWidth, top - tuning.Height, Math.Max(X, landing) + tuning.HalfWidth, top);
-        var climb = BodyAt(edge - Facing * tuning.HalfWidth, Y) with { Top = top - tuning.Height };
-        return !map.Solids.Any(s => !_covering.Contains(s.WindowId) && (s.Bounds.Overlaps(column, 0.5) || s.Bounds.Overlaps(climb, 0.5)));
+        double start = Math.Abs(edge - X) > tuning.LeapDistance ? edge - Facing * tuning.LeapDistance : X;
+        var above = new Box(Math.Min(start, landing) - tuning.HalfWidth, top - tuning.Height, Math.Max(start, landing) + tuning.HalfWidth, top);
+        var before = Facing > 0 ? new Box(start - tuning.HalfWidth, top, edge, Y) : new Box(edge, top, start + tuning.HalfWidth, Y);
+        return !map.Solids.Any(s => !_covering.Contains(s.WindowId) && (s.Bounds.Overlaps(above, 0.5) || s.Bounds.Overlaps(before, 0.5)));
     }
 
     private void Fly(double seconds, DesktopMap map)
@@ -271,9 +380,10 @@ public sealed class Pet(PetTuning tuning, Random random, double x, double y)
     private void FlyStep(double seconds, DesktopMap map)
     {
         X = Math.Clamp(X + _vx * seconds, map.Area.Left + tuning.HalfWidth, map.Area.Right - tuning.HalfWidth);
+        if (_climbing && ReachEdge(map)) return;
         foreach (var solid in map.Solids)
         {
-            if (_covering.Contains(solid.WindowId) || !solid.Bounds.Overlaps(Body)) continue;
+            if (Ignores(solid) || !solid.Bounds.Overlaps(Body)) continue;
             X = _vx > 0 ? solid.Bounds.Left - tuning.HalfWidth : _vx < 0 ? solid.Bounds.Right + tuning.HalfWidth : X;
         }
 
@@ -291,7 +401,7 @@ public sealed class Pet(PetTuning tuning, Random random, double x, double y)
         foreach (var solid in map.Solids)
         {
             var box = solid.Bounds;
-            if (_covering.Contains(solid.WindowId) || !box.Overlaps(Body)) continue;
+            if (Ignores(solid) || !box.Overlaps(Body)) continue;
 
             if (_vy < 0) { Y = box.Bottom + tuning.Height; _vy = 0; }
             else if (from <= box.Top + 0.001 && solid.IsWindowTop && IsOver(box)) { LandOn(box.Top, solid.WindowId, map); return; }
@@ -301,14 +411,42 @@ public sealed class Pet(PetTuning tuning, Random random, double x, double y)
         if (Y >= map.Ground) LandOn(map.Ground, 0, map);
     }
 
+    /// <summary>In front of the window whose edge it reaches for, so that it does not bump into it.</summary>
+    private bool Ignores(Solid solid) => _covering.Contains(solid.WindowId) || _climbing && solid.WindowId == _target;
+
+    /// <summary>Grabs the edge when its hands are high enough. It counts as standing on the window from then on.</summary>
+    private bool ReachEdge(DesktopMap map)
+    {
+        foreach (var solid in map.Solids)
+        {
+            if (solid.WindowId != _target || !solid.IsWindowTop || Math.Abs(Side(solid, Facing) - X) > tuning.HalfWidth) continue;
+            if (Y - solid.Bounds.Top > tuning.ArmReach) continue;
+            X = Side(solid, Facing) + Facing * tuning.ClimbShift;
+            StandOn(solid.Bounds.Top, solid.WindowId, map);
+            Begin(PetAction.Climb);
+            return true;
+        }
+        if (_vy <= 0) return false;
+        _climbing = false; // the window moved away
+        if (map.Solids.Any(s => s.WindowId == _target && s.Bounds.Overlaps(Body, 0.5))) _covering.Add(_target);
+        return false;
+    }
+
     private void LandOn(double y, nint window, DesktopMap map)
+    {
+        StandOn(y, window, map);
+        Begin(PetAction.Land);
+    }
+
+    private void StandOn(double y, nint window, DesktopMap map)
     {
         Y = y;
         _vx = _vy = 0;
         _windowSpeed = 0;
+        _climbing = false;
+        _choices.Clear();
         SupportWindow = window;
         _supportBounds = window == 0 ? default : map.FindWindow(window)!.Value;
-        Begin(PetAction.Land);
     }
 
     private bool HasFooting(DesktopMap map)
@@ -337,18 +475,46 @@ public sealed class Pet(PetTuning tuning, Random random, double x, double y)
         return canLeft ? -1 : canRight ? 1 : 0;
     }
 
-    private void Leap(double speed)
+    private void Crouch(nint window)
     {
+        _target = window;
+        Begin(PetAction.Crouch);
+    }
+
+    private void Crouch(Solid window) => Crouch(window.WindowId);
+
+    /// <summary>Jumps on the window it chose, up to its edge when it is high, or down from the edge it stands on.</summary>
+    private void Leap(DesktopMap map)
+    {
+        double speed = Math.Sqrt(2 * tuning.Gravity * tuning.HopHeight), across = tuning.AirSpeed;
+        _climbing = false;
+        if (_target != 0)
+        {
+            Solid? found = null;
+            foreach (var solid in map.Solids)
+                if (solid.WindowId == _target && (Side(solid, Facing) - X) * Facing >= 0 && CanGetOnto(solid, map)) found = solid;
+            if (found is not { } window) { Rest(); return; }
+
+            double rise = Y - window.Bounds.Top, edge = Side(window, Facing);
+            _climbing = rise > tuning.JumpReach;
+            double height = _climbing ? Math.Max(rise - tuning.ArmReach, 0) + tuning.HopHeight * 0.2 : rise + tuning.HopHeight * 2;
+            speed = Math.Sqrt(2 * tuning.Gravity * height);
+            double time = speed / tuning.Gravity + (_climbing ? 0 : Math.Sqrt(2 * tuning.HopHeight * 2 / tuning.Gravity));
+            double to = _climbing ? edge - Facing * tuning.HangShift : edge + Facing * tuning.LandingRoom;
+            across = Math.Abs(to - X) / time;
+        }
         SupportWindow = 0;
-        _vx = Facing * tuning.AirSpeed;
+        _vx = Facing * across;
         _vy = -speed;
         _highestY = Y;
+        Tumbling = false;
         Begin(PetAction.Jump);
     }
 
     private void StartFalling()
     {
         SupportWindow = 0;
+        _climbing = false;
         _vx = _vy = 0;
         _highestY = Y;
         Tumbling = false;
@@ -357,14 +523,41 @@ public sealed class Pet(PetTuning tuning, Random random, double x, double y)
 
     private void Rest()
     {
+        _stopping = false;
         _decisionIn = Between(tuning.MinRest, tuning.MaxRest);
         Begin(Powered ? PetAction.Idle : PetAction.Off);
     }
 
-    private void StartWalking()
+    private void Turn(bool onTheSpot)
+    {
+        _pivoting = onTheSpot;
+        _choices.Clear();
+        Begin(PetAction.Turn);
+    }
+
+    private void StartWalking(bool firstStep)
     {
         _decisionIn = Between(tuning.MinWalk, tuning.MaxWalk);
+        _firstStep = firstStep;
+        _stopping = false;
+        // After a turn between two steps, the foot in front is the left one to the right and the right one to the left.
+        _strides = firstStep || Facing > 0 ? 0 : 0.5;
+        if (firstStep && _map is not null) Shift(tuning.StartShift, _map);
         Begin(PetAction.Walk);
+    }
+
+    /// <summary>
+    /// The pictures of a first or last step carry the body forward, and are placed where the step ends.
+    /// It stays where it is when there is no room for that.
+    /// </summary>
+    private void Shift(double distance, DesktopMap map)
+    {
+        double from = X;
+        X += Facing * distance;
+        var body = Body;
+        bool free = X >= map.Area.Left + tuning.HalfWidth && X <= map.Area.Right - tuning.HalfWidth && HasFooting(map)
+            && !map.Solids.Any(s => !_covering.Contains(s.WindowId) && s.Bounds.Overlaps(body, 0.5));
+        if (!free) X = from;
     }
 
     private void Begin(PetAction action)

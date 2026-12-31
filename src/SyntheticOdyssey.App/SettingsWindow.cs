@@ -53,7 +53,7 @@ internal sealed class SettingsWindow : Window
         buttons.Children.Add(cancel);
 
         var page = new StackPanel { Margin = new Thickness(24, 16, 24, 20) };
-        if (firstLaunch) page.Children.Add(new Portrait());
+        if (firstLaunch) page.Children.Add(Portrait());
         page.Children.Add(Label("_Name of your pet", _name));
         page.Children.Add(_name);
         page.Children.Add(Label("S_creen it lives on", _screen));
@@ -110,23 +110,7 @@ internal sealed class SettingsWindow : Window
     private static Label Label(string text, Control target) =>
         new() { Content = text, Target = target, Foreground = Ink, Padding = new Thickness(0, 14, 0, 5) };
 
-    /// <summary>The pet saying hello.</summary>
-    private sealed class Portrait : FrameworkElement
-    {
-        private const double Unit = 0.42;
-
-        public Portrait() => Height = 330 * Unit;
-
-        protected override void OnRender(DrawingContext dc)
-        {
-            var pose = new PetPose
-            {
-                Stretch = 1, NearThigh = 8, NearKnee = 4, FarThigh = -9, FarKnee = 4,
-                NearArm = 12, NearElbow = -25, FarArm = -130, FarElbow = -30, Expression = Expression.Happy,
-            };
-            dc.PushTransform(new MatrixTransform(Unit, 0, 0, Unit, ActualWidth / 2, 326 * Unit));
-            new SimpleSkin().Draw(dc, pose);
-            dc.Pop();
-        }
-    }
+    /// <summary>The pet, happy to be there.</summary>
+    private static Image Portrait() =>
+        new() { Source = SpriteSheet.Load("Pet").Picture("happyR", 0), Height = SpriteSheet.PetHeight, Stretch = Stretch.Uniform };
 }

@@ -1,0 +1,117 @@
+using SyntheticOdyssey.Core;
+
+namespace SyntheticOdyssey.App;
+
+/// <summary>
+/// Chooses the picture for what the pet is doing. The pictures of each side are different, because the sword stays in the right hand:
+/// the names end with R or L. Those of the left side are stored as if the pet looked right.
+/// </summary>
+internal sealed class PetAnimator
+{
+    private const double Rate = 24, StrikeRate = 30, BreathRate = 10, GuardRate = 18, HitLength = 16 / Rate, TurnLength = Pet.GuardTurnLength;
+
+    /// <summary>First picture of the crash and of the landing after a jump, in the animations they belong to.</summary>
+    private const int LandingFrame = 25, FallLoop = 6, FallPeriod = 16;
+
+    private PetAction _action = PetAction.Fall, _before = PetAction.Fall;
+    private bool _calm, _calmFrom;
+    private int _facing = 1, _strikeFrame;
+    private double _turnedFor = TurnLength, _idleFor;
+
+    /// <param name="ShiftX">How far from the pet to draw it, at 100 %.</param>
+    public readonly record struct Picture(string Clip, int Frame, int Facing, double ShiftX = 0);
+
+    /// <summary>Follows the pet. To call once for each step of the game.</summary>
+    public void Step(double seconds, Pet pet)
+    {
+        _turnedFor += seconds;
+        if (pet.Action != _action)
+        {
+            // Its weapon is still out when it only had the time to land or to get up.
+            _calm = _action == PetAction.Idle && (_calmFrom || _idleFor > 10 / Rate);
+            _calmFrom = _action is PetAction.Walk or PetAction.Celebrate or PetAction.Turn;
+            _before = _action;
+            _action = pet.Action;
+            _turnedFor = TurnLength;
+        }
+        else if (pet.Facing != _facing && _action == PetAction.Guard) _turnedFor = 0;
+        _facing = pet.Facing;
+        _idleFor = pet.ActionTime;
+        if (_action == PetAction.Strike) _strikeFrame = (int)(pet.StrikeTime * StrikeRate);
+    }
+
+    public Picture PictureOf(Pet pet, Combat combat, Emote emote)
+    {
+        double t = pet.ActionTime;
+        int at = (int)(t * Rate);
+        if (!pet.Powered)
+        {
+            if (_before is PetAction.Guard or PetAction.Strike && pet.Action == PetAction.Off && at < 35) return Of("defeat", at);
+            int level = Math.Min(4, (int)(combat.RebootProgress * 5));
+            return Of("off", level * 4 + (int)(t * 6) % 4) with { ShiftX = combat.HelpedAgo < 0.25 ? Math.Round(Math.Sin(combat.HelpedAgo * 50) * 2) : 0 };
+        }
+
+        switch (pet.Action)
+        {
+            case PetAction.Walk when pet.StartsWalking:
+                return Of("start", Math.Min(at, 11));
+            case PetAction.Walk:
+                // Moves with the pictures and not between them, so that the feet do not slide.
+                double step = pet.Stride * Rate;
+                return Of("walk", (int)step % 24) with { ShiftX = -pet.Facing * (step - Math.Floor(step)) * 62.5 / Rate };
+            case PetAction.Turn:
+                return pet.Pivoting ? Of("pivot", Math.Min(at, 13)) : Of("turn", Math.Min(at, 25));
+
+            case PetAction.Crouch:
+                return Of("jump", Math.Min(1 + at, 7));
+            case PetAction.Jump:
+                double speed = pet.RisingSpeed;
+                return Of("jump", speed > 0 ? Math.Min(8 + at, 14) : Math.Clamp(15 + (int)(-speed / 90), 15, LandingFrame - 1));
+            case PetAction.Climb:
+                return Of("climb", Math.Min(at, 45)) with { ShiftX = -pet.Facing * 31.8 };
+            case PetAction.Fall:
+                return Of("fall", at < FallLoop ? at : FallLoop + (at - FallLoop) % FallPeriod);
+            case PetAction.Land:
+                return pet.Tumbling ? Of("crash", Math.Min(at, 53)) : Of("jump", Math.Min(LandingFrame + at, 40));
+            case PetAction.HoldOn:
+                return at < 4 ? Of("jump", 38 - 2 * at) : Of("hold", (at - 4) % 24);
+            case PetAction.Carried:
+                return Of("carried", at % 32);
+
+            case PetAction.Guard:
+                if (combat.PetHitAgo < HitLength) return Of("hit", (int)(combat.PetHitAgo * Rate));
+                if (_turnedFor < TurnLength) return Of("hop", (int)(_turnedFor * Rate), -pet.Facing);
+                if (_before == PetAction.Strike && 24 + (int)(t * StrikeRate) is < 31 and var last) return Of("strike", last);
+                if (_calm && at < 10) return Of("draw", at);
+                return Of("guard", (int)(t * GuardRate) % 24);
+            case PetAction.Strike:
+                return Of("strike", Math.Min(_strikeFrame, 30));
+            case PetAction.Celebrate:
+                // It ends its blow first.
+                double blow = 20 / StrikeRate;
+                if (t < blow) return _before == PetAction.Strike ? Of("strike", Math.Min(_strikeFrame + (int)(t * StrikeRate), 30)) : Of("guard", (int)(t * GuardRate) % 24);
+                return Of("cheer", Math.Min((int)((t - blow) * Rate), 34));
+            case PetAction.Reboot:
+                return Of("reboot", Math.Min(at, 26));
+        }
+
+        // At rest, after it came back from what it did before.
+        if (_before == PetAction.Walk && at < 12) return Of("stop", at);
+        int back = _before switch
+        {
+            PetAction.Walk => 12,
+            PetAction.HoldOn => 19,
+            PetAction.Celebrate or PetAction.Turn => 0,
+            _ => 10,
+        };
+        if (at < back - 10) return Of("jump", 32 + at);
+        if (at < back) return Of("draw", back - 1 - at);
+
+        int breath = (int)((t - back / Rate) * BreathRate), frame = breath % 24;
+        if (frame is 10 or 11 && breath / 24 % 2 == 1) return Of("blink", frame - 10);
+        return Of(emote switch { Emote.Heart or Emote.Music or Emote.LevelUp => "happy", Emote.Question => "curious", _ => "calm" }, frame);
+
+        Picture Of(string clip, int index, int? facing = null) =>
+            (facing ?? pet.Facing) is var side && side > 0 ? new(clip + "R", index, 1) : new(clip + "L", index, -1);
+    }
+}

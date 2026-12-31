@@ -61,6 +61,66 @@ public class PetTests
         Assert.True(high.X < 700);
     }
 
+    [Theory]
+    [InlineData(1, 500)] [InlineData(-1, 1300)]
+    public void Climbs_by_the_edge_of_a_higher_window(int side, double x)
+    {
+        var walker = Tuning with { MinRest = 0, MaxRest = 0.1, MinWalk = 1000, MaxWalk = 1001, EdgeHopChance = 0 };
+        var map = Map(Win(1, 700, 780, 1100, 1032));
+        for (int seed = 1; seed <= 20; seed++)
+        {
+            var pet = NewPet(x, 1032, walker, seed);
+            bool reached = false, climbed = false;
+            for (double t = 0; t < 120 && !climbed; t += Tick)
+            {
+                pet.Step(Tick, map);
+                reached |= pet.ReachesForEdge;
+                climbed = pet.Action == PetAction.Climb;
+            }
+            Assert.True(reached && climbed);
+            Assert.Equal((780, 1, side), (pet.Y, (int)pet.SupportWindow, pet.Facing));
+            Run(pet, map, Pet.ClimbLength + 0.1);
+            Assert.InRange(pet.X, 700, 1100);
+            Assert.Equal(780, pet.Y);
+            Assert.NotEqual(PetAction.Climb, pet.Action);
+        }
+    }
+
+    [Fact]
+    public void Falls_back_when_the_window_it_reaches_for_closes()
+    {
+        var pet = NewPet(500, 1032, Tuning with { MinWalk = 1000, MaxWalk = 1001 });
+        var map = Map(Win(1, 700, 780, 1100, 1032));
+        for (int i = 0; i < 6000 && !pet.ReachesForEdge; i++) pet.Step(Tick, map);
+        Assert.True(pet.ReachesForEdge);
+        Run(pet, Map(), 5);
+        Assert.Equal((1032, 0), (pet.Y, (int)pet.SupportWindow));
+    }
+
+    [Fact]
+    public void Steps_where_the_pictures_follow_each_other()
+    {
+        var pet = NewPet(500, 1032, Tuning with { MinRest = 0.1, MaxRest = 0.5, MinWalk = 1, MaxWalk = 5 });
+        var map = Map();
+        Run(pet, map, 2);
+        int turns = 0;
+        for (int i = 0; i < 100000; i++)
+        {
+            var (before, facing, x) = (pet.Action, pet.Facing, pet.X);
+            pet.Step(Tick, map);
+            Assert.InRange(Math.Abs(pet.X - x), 0, 13);
+            if (before == PetAction.Walk && pet.Action == PetAction.Idle) Assert.InRange(pet.Stride, 0, 0.05);
+            if (before == PetAction.Walk && pet.Action == PetAction.Turn)
+            {
+                turns++;
+                Assert.False(pet.Pivoting);
+                Assert.InRange(pet.Stride, facing > 0 ? 0 : 0.5, facing > 0 ? 0.05 : 0.55);
+            }
+            if (before != PetAction.Turn) Assert.Equal(facing, pet.Facing);
+        }
+        Assert.True(turns > 3);
+    }
+
     [Fact]
     public void Falls_without_harm_when_the_window_closes()
     {

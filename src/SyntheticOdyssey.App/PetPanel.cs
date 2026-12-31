@@ -14,7 +14,7 @@ internal sealed class PetPanel : OverlayWindow
 {
     private const double PanelWidth = 250, Gap = 12;
 
-    private static readonly Brush Paper = Frozen("#F20D1119"), Text = Frozen("#F4F7FB"), Quiet = Frozen("#93A1B5"), Track = Frozen("#2A3444");
+    private static readonly Brush Paper = Frozen("#F20D1119"), Text = Frozen("#F4F7FB"), Quiet = Frozen("#93A1B5"), Track = Frozen("#2A3444"), Glow = Frozen("#39D5FF");
 
     private readonly StackPanel _lines = new() { Margin = new Thickness(16, 12, 16, 14) };
 
@@ -37,13 +37,13 @@ internal sealed class PetPanel : OverlayWindow
         Foreground = Text;
         FontSize = 13;
         Cursor = Cursors.Hand;
-        Content = new Border { Background = Paper, BorderBrush = SimpleSkin.Glow, BorderThickness = new Thickness(1.5), CornerRadius = new CornerRadius(10), Child = _lines };
+        Content = new Border { Background = Paper, BorderBrush = Glow, BorderThickness = new Thickness(1.5), CornerRadius = new CornerRadius(10), Child = _lines };
     }
 
     public static PetPanel ForStats(string name, Progress progress)
     {
         var panel = new PetPanel();
-        var level = new TextBlock { Foreground = SimpleSkin.Glow, FontWeight = FontWeights.SemiBold, FontSize = 16 };
+        var level = new TextBlock { Foreground = Glow, FontWeight = FontWeights.SemiBold, FontSize = 16 };
         panel._lines.Children.Add(Row(new TextBlock { Text = name, FontWeight = FontWeights.SemiBold, FontSize = 16, TextTrimming = TextTrimming.CharacterEllipsis }, level));
 
         var bar = new ScaleTransform();
@@ -51,7 +51,7 @@ internal sealed class PetPanel : OverlayWindow
         {
             Height = 6,
             Margin = new Thickness(0, 8, 0, 3),
-            Children = { new Border { Background = Track }, new Border { Background = SimpleSkin.Glow, RenderTransform = bar } },
+            Children = { new Border { Background = Track }, new Border { Background = Glow, RenderTransform = bar } },
         });
         var xp = new TextBlock { Foreground = Quiet, FontSize = 11, Margin = new Thickness(0, 0, 0, 6) };
         panel._lines.Children.Add(xp);
@@ -92,7 +92,7 @@ internal sealed class PetPanel : OverlayWindow
         panel._lines.Children.Add(new TextBlock { Text = $"Away for {Duration(report.Away)}{counted}", Foreground = Quiet, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 8) });
         string levels = report.LevelAfter > report.LevelBefore ? $"Level {report.LevelBefore} → {report.LevelAfter}" : $"Level {report.LevelAfter}";
         panel._lines.Children.Add(Row(
-            new TextBlock { Text = $"+{report.Xp} XP", Foreground = SimpleSkin.Glow, FontWeight = FontWeights.SemiBold, FontSize = 16 },
+            new TextBlock { Text = $"+{report.Xp} XP", Foreground = Glow, FontWeight = FontWeights.SemiBold, FontSize = 16 },
             new TextBlock { Text = levels, FontWeight = FontWeights.SemiBold, FontSize = 16 }));
         return panel;
     }

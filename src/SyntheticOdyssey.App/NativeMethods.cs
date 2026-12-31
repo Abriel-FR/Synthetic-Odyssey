@@ -6,7 +6,7 @@ namespace SyntheticOdyssey.App;
 internal static class NativeMethods
 {
     public const int GwlStyle = -16, GwlExStyle = -20;
-    public const int WsCaption = 0xC00000, WsExTopmost = 0x8, WsExTransparent = 0x20, WsExToolWindow = 0x80, WsExNoActivate = 0x08000000;
+    public const int WsCaption = 0xC00000, WsExTopmost = 0x8, WsExTransparent = 0x20, WsExToolWindow = 0x80, WsExLayered = 0x80000, WsExNoActivate = 0x08000000;
     public const int DwmwaExtendedFrameBounds = 9, DwmwaCloaked = 14;
     public const uint SwpNoSize = 0x1, SwpNoZOrder = 0x4, SwpNoActivate = 0x10;
     public const uint TpmReturnCmd = 0x100, TpmRightButton = 0x2;
@@ -43,6 +43,26 @@ internal static class NativeMethods
         public nint BalloonIcon;
     }
 
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    public struct WindowClass
+    {
+        public uint Style;
+        public nint Proc;
+        public int ClassExtra, WindowExtra;
+        public nint Instance, Icon, Cursor, Background;
+        public string? MenuName;
+        public string ClassName;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct BitmapHeader
+    {
+        public int Size, Width, Height;
+        public short Planes, BitCount;
+        public int Compression, ImageSize, XPerMeter, YPerMeter, ColorsUsed, ColorsImportant;
+    }
+
+    public delegate nint WindowProc(nint hwnd, uint message, nint wParam, nint lParam);
     public delegate bool EnumWindowsProc(nint hwnd, nint param);
     public delegate bool EnumMonitorsProc(nint monitor, nint dc, nint rect, nint param);
 
@@ -69,6 +89,20 @@ internal static class NativeMethods
     [DllImport("user32.dll")] public static extern int GetSystemMetrics(int index);
     [DllImport("user32.dll")] public static extern nint LoadImageW(nint module, nint name, uint type, int width, int height, uint flags);
     [DllImport("user32.dll")] public static extern nint LoadIconW(nint module, nint name);
+    [DllImport("user32.dll")] public static extern nint LoadCursorW(nint module, nint name);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern ushort RegisterClassW(ref WindowClass info);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)] public static extern nint CreateWindowExW(int exStyle, string className, string title, uint style, int x, int y, int width, int height, nint owner, nint menu, nint instance, nint param);
+    [DllImport("user32.dll")] public static extern bool DestroyWindow(nint hwnd);
+    [DllImport("user32.dll")] public static extern nint DefWindowProcW(nint hwnd, uint message, nint wParam, nint lParam);
+    [DllImport("user32.dll")] public static extern bool ShowWindow(nint hwnd, int command);
+    [DllImport("user32.dll")] public static extern nint SetCapture(nint hwnd);
+    [DllImport("user32.dll")] public static extern bool ReleaseCapture();
+    [DllImport("user32.dll")] public static extern bool UpdateLayeredWindow(nint hwnd, nint screen, ref Point place, ref Point size, nint dc, ref Point from, uint key, ref uint blend, uint flags);
+    [DllImport("gdi32.dll")] public static extern nint CreateCompatibleDC(nint dc);
+    [DllImport("gdi32.dll")] public static extern bool DeleteDC(nint dc);
+    [DllImport("gdi32.dll")] public static extern nint CreateDIBSection(nint dc, ref BitmapHeader header, uint usage, out nint bits, nint section, uint offset);
+    [DllImport("gdi32.dll")] public static extern nint SelectObject(nint dc, nint item);
+    [DllImport("gdi32.dll")] public static extern bool DeleteObject(nint item);
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] public static extern nint GetModuleHandleW(string? name);
     [DllImport("shell32.dll", CharSet = CharSet.Unicode)] public static extern bool Shell_NotifyIconW(uint action, ref NotifyIconData data);
     [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(nint hwnd, int attribute, out Rect value, int size);
