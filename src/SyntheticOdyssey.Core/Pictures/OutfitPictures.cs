@@ -38,6 +38,7 @@ public static class OutfitPictures
         if (last is not null) clips = clips[..(Array.IndexOf(clips, last) + 1)];
         string attack = Attacks[(int)outfit.WeaponType];
         bool Kept(string clip) => Array.IndexOf(Attacks, clip[..^1]) < 0 ? only?.Contains(clip[..^1]) ?? true : clip[..^1] == attack;
+        clips = clips[..(Array.FindLastIndex(clips, clip => Kept(clip)) + 1)]; // the files start with the animations of a duel: a rival stops there
         writer.Write(clips.Count(Kept));
         var calm = new Dictionary<char, LayerFrame[]?[]>();
         foreach (string clip in clips)
