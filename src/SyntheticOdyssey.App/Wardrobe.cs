@@ -1,0 +1,84 @@
+using System.IO;
+using System.Windows.Media.Imaging;
+using SyntheticOdyssey.Core;
+using SyntheticOdyssey.Core.Pictures;
+
+namespace SyntheticOdyssey.App;
+
+/// <summary>
+/// Gives the pictures of the pet in its outfit. They are put together in the background when the outfit changes,
+/// then kept in a file: the next start is immediate, and they take no memory.
+/// </summary>
+/// <param name="folder">Only holds these files: the ones of the other outfits get deleted.</param>
+internal sealed class Wardrobe(string folder)
+{
+    /// <summary>Another version of the program may have other pictures.</summary>
+    private static readonly string Version = typeof(Wardrobe).Module.ModuleVersionId.ToString("N")[..8];
+
+    private SpriteSheet? _worn;
+    private Outfit? _wanted;
+    private Task<SpriteSheet>? _work;
+
+    /// <returns>The pictures of this outfit, or of the previous one while these are not ready. Null when there is none yet.</returns>
+    public SpriteSheet? Pictures(Outfit outfit)
+    {
+        // One outfit at a time: a change during the work waits for its end.
+        if (_work is { IsCompleted: true })
+        {
+            // Without room on the disk, the pet keeps its previous look.
+            if (_work.IsCompletedSuccessfully || _worn is null)
+            {
+                var ready = _work.GetAwaiter().GetResult();
+                _worn?.Dispose();
+                _worn = ready;
+            }
+            _work = null;
+            GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, true, true);
+        }
+        if (_work is null && outfit != _wanted)
+        {
+            _wanted = outfit;
+            _work = Task.Run(() => Open(outfit));
+        }
+        return _worn;
+    }
+
+    /// <summary>The pet in its first outfit, for the settings.</summary>
+    public static BitmapSource Portrait()
+    {
+        string file = Path.GetTempFileName();
+        File.WriteAllBytes(file, OutfitPictures.Compose(Outfit.Base, Piece, last: "happyR"));
+        using var sheet = SpriteSheet.Open(file);
+        File.Delete(file);
+        return sheet.Picture("happyR", 0);
+    }
+
+    private SpriteSheet Open(Outfit outfit)
+    {
+        string path = Path.Combine(folder, $"{outfit.Helmet}-{outfit.Torso}-{outfit.Legs}-{outfit.Weapon}.{Version}.sprites");
+        try { return SpriteSheet.Open(path); }
+        catch (Exception) { } // not made yet, or damaged in any way: it is made again
+
+        Directory.CreateDirectory(folder);
+        string draft = path + ".tmp";
+        using (var file = File.Create(draft))
+        {
+            file.Write(OutfitPictures.Compose(outfit, Piece));
+            file.Flush(flushToDisk: true); // otherwise a power cut could leave an empty file under the final name
+        }
+        File.Move(draft, path, overwrite: true);
+        foreach (string old in Directory.EnumerateFiles(folder, "*.sprites*")) // and the drafts of a work that was cut short
+            if (old != path)
+                try { File.Delete(old); }
+                catch (IOException) { } // the next change will do it
+        return SpriteSheet.Open(path);
+    }
+
+    private static byte[] Piece(string name)
+    {
+        using var file = typeof(Wardrobe).Assembly.GetManifestResourceStream(name + ".layers")!;
+        var bytes = new byte[file.Length];
+        file.ReadExactly(bytes);
+        return bytes;
+    }
+}

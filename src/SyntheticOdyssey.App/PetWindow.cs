@@ -30,7 +30,7 @@ internal sealed class PetWindow : SpriteWindow
     private readonly SaveFile _file;
     private readonly bool _trial;
     private readonly PetMood _mood = new(Random.Shared);
-    private readonly SpriteSheet _sheet;
+    private readonly Wardrobe _wardrobe;
     private readonly PetAnimator _animator = new();
     private readonly DispatcherTimer _timer = new(DispatcherPriority.Render);
     private readonly Stopwatch _clock = new();
@@ -59,13 +59,10 @@ internal sealed class PetWindow : SpriteWindow
     public event Action? Closed;
 
     /// <param name="trial">For looking at fights: only the settings are saved.</param>
-    public PetWindow(GameTuning tuning, SaveFile file, SaveData data, bool paused, bool trial)
-        : this(SpriteSheet.Load("Pet"), tuning, file, data, paused, trial) { }
-
-    private PetWindow(SpriteSheet sheet, GameTuning tuning, SaveFile file, SaveData data, bool paused, bool trial)
-        : base(sheet, Cyan, 0)
+    public PetWindow(Wardrobe wardrobe, GameTuning tuning, SaveFile file, SaveData data, bool paused, bool trial)
+        : base(null, Cyan, 0)
     {
-        _sheet = sheet;
+        _wardrobe = wardrobe;
         _tuning = tuning;
         _file = file;
         _data = data;
@@ -221,6 +218,13 @@ internal sealed class PetWindow : SpriteWindow
         double seconds = Math.Min(_clock.Elapsed.TotalSeconds, 0.25);
         _clock.Restart();
 
+        Sheet = _wardrobe.Pictures(_inventory.Outfit);
+        if (Sheet is null) // only the first time, while the pet gets dressed
+        {
+            _timer.Interval = TimeSpan.FromSeconds(0.1);
+            return;
+        }
+
         var pet = _pet!;
         if (_pressedAt is { } start) FollowMouse(pet, start);
         var map = _scanner!.Read(seconds, pet.SupportWindow);
@@ -304,7 +308,7 @@ internal sealed class PetWindow : SpriteWindow
         double scale = _screen.Scale;
         var picture = _animator.PictureOf(pet, combat, _mood.Emote);
         var bubble = EmoteBubble.Picture(_mood.Emote, _mood.EmoteTime, pet.Facing, scale);
-        Show(new Scene(_sheet[picture.Clip], picture.Frame, picture.Facing, combat.Fighting ? combat.PetHealth / (double)combat.PetMaxHealth : -1, BarY, 0, bubble),
+        Show(new Scene(Sheet![picture.Clip], picture.Frame, picture.Facing, combat.Fighting ? combat.PetHealth / (double)combat.PetMaxHealth : -1, BarY, 0, bubble),
             pet.X + picture.ShiftX * scale, pet.Y, scale);
     }
 
