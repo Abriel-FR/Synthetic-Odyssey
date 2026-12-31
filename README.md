@@ -2,7 +2,11 @@
 A living universe on your desktop.  Synthetic Odyssey is a sci-fi idle desktop experience where small autonomous lifeforms inhabit your computer screen. They explore, interact, evolve and live their own lives while you work, play or simply go about your day. Your desktop is their universe. Their journey never stops.
 
 
-## Try it
+## Install
+
+Download `SyntheticOdyssey.exe` from the [releases](https://github.com/Abriel-FR/Synthetic-Odyssey/releases) and keep it in a folder of its own. It needs 64-bit Windows and the [.NET Desktop Runtime 10 (x64)](https://dotnet.microsoft.com/download/dotnet/10.0): Windows offers to download it when it is missing. To update, quit the pet and replace the file: the save is elsewhere and stays.
+
+## Run it from the code
 
 Needs Windows and the [.NET 10 SDK](https://dotnet.microsoft.com/download).
 
@@ -28,6 +32,14 @@ dotnet run --project src/SyntheticOdyssey.App -c Release -- --fight
 ```
 
 The save is `%APPDATA%\SyntheticOdyssey\save.json`. Delete it to see the first launch again: the pet starts from level 1. `save.backup.json`, next to it, is the save before the last one. The game uses it by itself when the save is damaged.
+
+## Release
+
+Each finished sprint is a release, numbered `0.<sprint>.0`; a fix raises the last number. A version to try before the sprint is approved ends with `-beta.1`, `-beta.2`...
+
+In the pull request that finishes the sprint, change `<Version>` in `Directory.Build.props` and rewrite `RELEASE_NOTES.md`. Once merged into `main`, GitHub runs the tests, builds the `.exe`, checks that it starts, and publishes the release (`.github/workflows/release.yml`).
+
+To build the same `.exe` by hand: `dotnet publish src/SyntheticOdyssey.App -c Release -o publish`.
 
 ## Code
 

@@ -1,0 +1,66 @@
+# Publishes a GitHub release with the .exe when <Version> changes on main.
+# On a pull request that touches the release, does everything except publishing.
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths: [Directory.Build.props, .github/workflows/release.yml]
+  pull_request:
+    paths: [Directory.Build.props, .github/workflows/release.yml]
+
+permissions:
+  contents: write
+
+concurrency: release-${{ github.ref }}
+
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - run: dotnet test -c Release
+
+      - run: dotnet publish src/SyntheticOdyssey.App -c Release -o publish
+
+      - name: Check that the .exe is alone, starts and keeps an existing save
+        run: |
+          $files = @(Get-ChildItem publish)
+          $files | Format-Table Name, Length
+          if ($files.Count -ne 1) { throw 'The release must be a single file.' }
+
+          $folder = "$env:APPDATA\SyntheticOdyssey"
+          New-Item -ItemType Directory $folder | Out-Null
+          $before = [DateTimeOffset]::UtcNow.AddHours(-3).ToString('o')
+          "{ `"Version`": 1, `"Progress`": { `"Level`": 7, `"Xp`": 1 }, `"LastSeen`": `"$before`" }" | Out-File "$folder\save.json" -Encoding ascii
+
+          $pet = Start-Process publish\SyntheticOdyssey.exe -PassThru
+          Start-Sleep -Seconds 30
+          if ($pet.HasExited) { throw "The pet stopped by itself, exit code $($pet.ExitCode)." }
+          Stop-Process -Id $pet.Id
+
+          $save = Get-Content "$folder\save.json" -Raw
+          $save
+          $after = $save | ConvertFrom-Json
+          if ($after.Progress.Level -lt 7) { throw 'The level was lost.' }
+          if ($after.Progress.Level -eq 7 -and $after.Progress.Xp -le 1) { throw 'The pet did not save its progress in %APPDATA%.' }
+
+      - name: Publish the release
+        if: github.event_name == 'push'
+        run: |
+          $version = dotnet msbuild src/SyntheticOdyssey.App -getProperty:Version
+          $tag = "v$version"
+          $existing = @(gh release list --limit 1000 --json tagName --jq '.[].tagName')
+          if ($LASTEXITCODE) { throw 'The list of releases could not be read.' }
+          if ($existing -contains $tag) { "$tag is already published."; exit 0 }
+          $options = @('--target', $env:GITHUB_SHA, '--title', "Synthetic Odyssey $version", '--notes-file', 'RELEASE_NOTES.md')
+          if ($version.Contains('-')) { $options += '--prerelease' }
+          gh release create $tag publish\SyntheticOdyssey.exe @options
+          if ($LASTEXITCODE) { throw 'The release was not created.' }
