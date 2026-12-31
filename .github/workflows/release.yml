@@ -71,6 +71,17 @@ jobs:
           }
           if ($failed) { throw "These pets stopped or did not take their weapon: $failed" }
 
+      - name: Check that the props of each place can be thrown and broken
+        run: |
+          $pets = foreach ($place in 'scrapyard', 'alley', 'laboratory') {
+            $folder = "$env:RUNNER_TEMP\props-$place"
+            New-Item -ItemType Directory $folder | Out-Null
+            Copy-Item -Recurse "$env:RUNNER_TEMP\fight-0\Outfit" $folder # the same outfit: the pet is ready at once
+            '{ "Version": 1 }' | Out-File "$folder\save.json" -Encoding ascii
+            Start-Process publish\SyntheticOdyssey.exe -ArgumentList "--idle --$place --data `"$folder`"" -PassThru
+          }
+          try { tools\check-props.ps1 $pets } finally { $pets | Where-Object { -not $_.HasExited } | Stop-Process }
+
       - name: Publish the release
         if: github.event_name == 'push'
         run: |
