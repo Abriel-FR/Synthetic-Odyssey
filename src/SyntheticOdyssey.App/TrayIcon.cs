@@ -6,10 +6,10 @@ namespace SyntheticOdyssey.App;
 /// <summary>The icon next to the clock. Its clicks reach the owner window as <see cref="Message"/>.</summary>
 internal sealed class TrayIcon : IDisposable
 {
-    public const int Message = 0x8001; // WM_APP + 1
+    public const uint Message = 0x8001; // WM_APP + 1
 
     /// <summary>Sent to every window when the taskbar starts again and has lost its icons.</summary>
-    public static readonly int TaskbarCreated = (int)RegisterWindowMessageW("TaskbarCreated");
+    public static readonly uint TaskbarCreated = RegisterWindowMessageW("TaskbarCreated");
 
     private NotifyIconData _data;
 

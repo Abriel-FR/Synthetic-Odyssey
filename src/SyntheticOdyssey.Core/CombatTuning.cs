@@ -17,7 +17,8 @@ public sealed record CombatTuning
     public double MinStrikeDelay { get; init; } = 1.1;
     public double MaxStrikeDelay { get; init; } = 1.3;
     public double StrikesPerSpeed { get; init; } = 0.005;
-    public double PetReach { get; init; } = 72;
+    /// <summary>How much farther than the place of a glitch the pet can hit it.</summary>
+    public double PetReach { get; init; } = 24;
 
     /// <summary>This much defense halves the damage the pet takes, twice as much leaves a third of it, and so on.</summary>
     public double HalvingDefense { get; init; } = 50;
@@ -36,21 +37,24 @@ public sealed record CombatTuning
     public int MinPairHealth { get; init; } = 21;
     public int MaxPairHealth { get; init; } = 40;
 
-    public int MinDamage { get; init; } = 9;
-    public int MaxDamage { get; init; } = 20;
+    public int MinDamage { get; init; } = 8;
+    public int MaxDamage { get; init; } = 18;
     public double PairDamage { get; init; } = 0.6;
-    public double MinAttackDelay { get; init; } = 0.8;
-    public double MaxAttackDelay { get; init; } = 2;
+    public double MinAttackDelay { get; init; } = 0.52;
+    public double MaxAttackDelay { get; init; } = 1.72;
 
     /// <summary>How much more often glitches attack with each level of the pet.</summary>
     public double AttacksPerLevel { get; init; } = 0.002;
 
-    public double SpawnDistance { get; init; } = 230;
-    public double GlitchSpeed { get; init; } = 150;
+    public double SpawnDistance { get; init; } = 350;
+    public double GlitchSpeed { get; init; } = 210;
 
-    /// <summary>Distance from the pet at which a glitch hovers, and room between two on the same side.</summary>
-    public double Standoff { get; init; } = 58;
-    public double PairGap { get; init; } = 50;
+    /// <summary>
+    /// Distance from the pet at which each kind of glitch fights, in the order of the kinds: its attack then reaches the pet,
+    /// and the blade of the pet reaches it. Then the room between two glitches on the same side.
+    /// </summary>
+    public IReadOnlyList<double> Standoffs { get; init; } = [149, 169, 165, 141, 206, 165];
+    public double PairGap { get; init; } = 90;
 
     /// <summary>Time the pet stays switched off after a defeat, and how much of it one click saves.</summary>
     public double MinReboot { get; init; } = 120;
@@ -62,7 +66,7 @@ public sealed record CombatTuning
         PetReach = PetReach * scale,
         SpawnDistance = SpawnDistance * scale,
         GlitchSpeed = GlitchSpeed * scale,
-        Standoff = Standoff * scale,
+        Standoffs = [.. Standoffs.Select(distance => distance * scale)],
         PairGap = PairGap * scale,
     };
 }

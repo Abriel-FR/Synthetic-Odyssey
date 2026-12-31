@@ -2,7 +2,7 @@
 
 Un sprint = une version que Abriel-FR peut lancer et essayer. Son retour ajuste la suite.
 
-**Où on en est :** conception terminée, sprints 1 à 4 terminés et validés par Abriel-FR. Sprint 5 en cours : tout le style est validé, il reste l'intégration dans le jeu.
+**Où on en est :** conception terminée, sprints 1 à 4 terminés et validés par Abriel-FR. Sprint 5 livré : le nouveau style est dans le jeu, il reste l'essai de Abriel-FR.
 
 ## Vue d'ensemble
 
@@ -13,7 +13,7 @@ Un sprint = une version que Abriel-FR peut lancer et essayer. Son retour ajuste 
 | 2. Il s'installe | le laisser tourner toute la journée sans qu'il gêne | ✅ Terminé |
 | 3. Premier combat | le voir battre un glitch et l'aider d'un clic | ✅ Terminé |
 | 4. Il progresse | le retrouver plus fort chaque jour | ✅ Terminé |
-| 5. Direction artistique | découvrir le vrai look du jeu : pet, ennemis, équipement et menu | 🔧 En cours |
+| 5. Direction artistique | découvrir le vrai look du jeu : pet, ennemis, équipement et menu | 🔧 À valider |
 | 6. Butin | l'équiper et voir son armure changer | À faire |
 | 7. Variété | voir plusieurs styles de combat, armes et sets | À faire |
 | 8. Décors | attraper un objet et le lancer sur un ennemi | À faire |
@@ -147,7 +147,19 @@ Placé avant le butin, car l'équipement visible dépend du style final.
 - [x] Mouvements sur les fenêtres : saut, montée en s'accrochant au bord, tenue, chute, pet attrapé à la souris
 - [x] Compétences des modules : bouclier (Barrier), soin (Nano Repair), onde de choc (Shockwave), rayon (Rail Beam) et salve de missiles (Missile Swarm)
 - [x] Maquette du menu et de l'inventaire
-- [ ] Intégration dans le jeu : pet de 120 à 150 pixels de haut, vitesse de marche accordée à cette taille, consommation mesurée
+- [x] Intégration dans le jeu : pet de 150 pixels de haut, vitesse de marche accordée à cette taille, consommation mesurée
+- [ ] Essai par Abriel-FR
+
+**Dans le jeu :** le pet avec le set de base et l'épée, ses réactions, ses mouvements sur les fenêtres et les six ennemis. Les autres armures et armes, les compétences, les décors et le menu arrivent avec leurs sprints (6 à 8).
+
+**Consommation :** les images restent compressées dans le programme et une seule est lue à la fois. Le jeu les donne directement à Windows, et ne redessine rien quand l'image ne change pas.
+
+| Situation | RAM | Processeur (un cœur) | Carte graphique |
+| --- | --- | --- | --- |
+| Repos | 14 Mo | 0,4 à 0,8 % | 0 % |
+| Marche | 14 Mo | 1 à 1,6 % | 0 % |
+| Combats sans arrêt | 20 Mo | 1,7 à 2,2 % | 0 % |
+| En pause | 7 Mo | 0 % | 0 % |
 
 ### Sprint 6 : Butin
 
@@ -205,6 +217,8 @@ Placé avant le butin, car l'équipement visible dépend du style final.
 Idées et demandes pas encore placées dans un sprint. On ajoute ici, on trie entre deux sprints.
 
 - Nouveaux sets d'équipement après les 4 premiers
+- Images plus grandes pour les écrans réglés au-dessus de 100 % : celles de 150 pixels y sont agrandies, donc un peu floues
+- Sources 3D (scripts Blender) à ranger dans le dépôt : elles sont seulement sur le PC de Abriel-FR
 - Sons du jeu (coupés par défaut)
 - Version installée : pour l'instant, le démarrage avec Windows pointe vers le dossier de compilation et échoue si ce dossier est nettoyé ou déplacé
 - Diffusion publique éventuelle

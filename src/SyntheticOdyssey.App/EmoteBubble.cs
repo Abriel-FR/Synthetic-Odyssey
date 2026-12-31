@@ -1,15 +1,17 @@
 using System.Windows;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using SyntheticOdyssey.Core;
 
 namespace SyntheticOdyssey.App;
 
-/// <summary>A small bubble in front of the pet's head, in the units of the skin.</summary>
+/// <summary>A small bubble in front of the pet's head.</summary>
 public static class EmoteBubble
 {
-    private static readonly Point Center = new(124, -279);
-    private static readonly Brush Paper = Frozen("#F4F7FB"), Ink = Frozen("#0D1119"), Red = Frozen("#FF5A5F"), Blue = Frozen("#1FA9E0"), Amber = Frozen("#F2A417");
-    private static readonly Pen Outline = Stroke(Ink, 6);
+    // Center of the bubble from the ground point of the pet, and half the size of its picture, at 100 %.
+    private const double CenterX = 62, CenterY = -139, Half = 32, Unit = 0.5;
+    private static readonly Brush Paper = Frozen("#0D1119"), Ink = Frozen("#F4F7FB"), Rim = Frozen("#39D5FF"), Red = Frozen("#FF5A5F"), Blue = Frozen("#39D5FF"), Amber = Frozen("#FFB52E");
+    private static readonly Pen Outline = Stroke(Rim, 5);
 
     private static readonly Geometry Tail = Shape("M-34,14 L-56,38 L-20,32"),
         Heart = Shape("M0,24 C-34,2 -26,-22 -12,-22 C-4,-22 0,-15 0,-11 C0,-15 4,-22 12,-22 C26,-22 34,2 0,24 Z"),
@@ -23,15 +25,38 @@ public static class EmoteBubble
 
     private static readonly Pen BluePen = Stroke(Blue, 8), AmberPen = Stroke(Amber, 10), InkPen = Stroke(Ink, 7);
 
-    /// <param name="time">Seconds since the bubble appeared.</param>
-    /// <param name="facing">-1 when everything is drawn mirrored: the picture is turned back.</param>
-    public static void Draw(DrawingContext dc, Emote emote, double time, int facing)
-    {
-        if (emote == Emote.None) return;
+    private static (Emote Emote, int Size, int Facing, double Scale) _drawn;
+    private static SpriteOverlay? _picture;
 
+    /// <summary>The bubble, or null when there is nothing to show. The same picture is returned as long as it does not change.</summary>
+    /// <param name="time">Seconds since the bubble appeared.</param>
+    internal static SpriteOverlay? Picture(Emote emote, double time, int facing, double scale)
+    {
+        if (emote == Emote.None) return _picture = null;
+
+        var wanted = (emote, Math.Min(10, (int)(time * 30)), facing, scale);
+        if (_picture is not null && wanted == _drawn) return _picture;
+        _drawn = wanted;
+
+        int side = (int)Math.Ceiling(Half * 2 * scale);
+        var visual = new DrawingVisual();
+        using (var dc = visual.RenderOpen())
+        {
+            dc.PushTransform(new MatrixTransform(Unit * scale * facing, 0, 0, Unit * scale, side / 2.0, side / 2.0));
+            Draw(dc, emote, time, facing);
+        }
+        var bitmap = new RenderTargetBitmap(side, side, 96, 96, PixelFormats.Pbgra32);
+        bitmap.Render(visual);
+        var pixels = new uint[side * side];
+        bitmap.CopyPixels(pixels, side * 4, 0);
+        return _picture = new SpriteOverlay(pixels, side, side, (int)Math.Round(CenterX * scale * facing) - side / 2, (int)Math.Round(CenterY * scale) - side / 2);
+    }
+
+    /// <param name="facing">-1 when everything is drawn mirrored: the picture is turned back.</param>
+    private static void Draw(DrawingContext dc, Emote emote, double time, int facing)
+    {
         // Grows slightly too big, then settles.
         double size = time >= 0.3 ? 1 : Math.Max(0.2, Math.Sin(time / 0.3 * 2) * 1.1);
-        dc.PushTransform(new TranslateTransform(Center.X, Center.Y));
         dc.PushTransform(new ScaleTransform(size, size));
         dc.DrawGeometry(Paper, Outline, Tail);
         dc.DrawEllipse(Paper, Outline, default, 42, 42);
@@ -58,7 +83,6 @@ public static class EmoteBubble
                 dc.DrawEllipse(Amber, null, new Point(0, 22), 6, 6);
                 break;
         }
-        dc.Pop();
         dc.Pop();
         dc.Pop();
     }

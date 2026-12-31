@@ -1,11 +1,18 @@
 namespace SyntheticOdyssey.Core;
 
+public enum GlitchKind { Drone, Jellyfish, Spider, Hound, Brute, Stalker }
+
 public enum GlitchAction { Appear, Hover, WindUp, Strike, Die, Leave }
 
-/// <summary>An enemy. It floats, so windows and falls do not matter to it. X and Y are the ground point under it.</summary>
-public sealed class Glitch(double x, double y, int side, int health, double strength, int xp)
+/// <summary>An enemy. It follows the pet wherever it goes, so windows and falls do not matter to it. X and Y are the ground point under it.</summary>
+public sealed class Glitch(GlitchKind kind, double x, double y, int side, int health, double strength, int xp)
 {
-    public const double AppearLength = 0.6, WindUpLength = 0.45, StrikeLength = 0.35, DieLength = 0.45, LeaveLength = 0.6;
+    public const double AppearLength = 14 / 24.0, WindUpLength = 0.35, StrikeLength = 26 / 24.0 - WindUpLength, StrikeHitTime = 13 / 24.0 - WindUpLength, DieLength = 16 / 24.0, LeaveLength = 14 / 24.0;
+
+    public GlitchKind Kind { get; } = kind;
+
+    /// <summary>It hovers on its place next to the pet, or is on its way there.</summary>
+    public bool Moving { get; internal set; }
 
     public double X { get; internal set; } = x;
     public double Y { get; internal set; } = y;
@@ -17,7 +24,6 @@ public sealed class Glitch(double x, double y, int side, int health, double stre
     internal double Strength { get; } = strength;
     internal int Xp { get; } = xp;
     internal double AttackIn { get; set; }
-    internal double StrikeFrom { get; set; }
     internal bool Landed { get; set; }
 
     public int Facing { get; internal set; } = -side;

@@ -89,14 +89,17 @@ public sealed class Combat
 
         bool pair = _random.NextDouble() < Math.Min(_tuning.MaxPairChance, _tuning.PairChance + _tuning.PairChancePerLevel * (level - 1));
         int side = HasRoom(pet.Facing, _tuning.SpawnDistance, pet, area) ? pet.Facing : -pet.Facing;
-        AddGlitch(side);
-        if (pair) AddGlitch(-side);
+        // On a window, only those that fly: there may be no floor under the others. The two biggest come alone.
+        int kinds = pet.SupportWindow != 0 ? 2 : pair ? 4 : 6;
+        var kind = (GlitchKind)_random.Next(kinds);
+        AddGlitch(side, kind);
+        if (pair) AddGlitch(-side, (GlitchKind)_random.Next(kinds));
 
-        void AddGlitch(int at)
+        void AddGlitch(int at, GlitchKind kind)
         {
             int health = pair ? _random.Next(_tuning.MinPairHealth, _tuning.MaxPairHealth + 1) : _random.Next(_tuning.MinHealth, _tuning.MaxHealth + 1);
             double x = Math.Clamp(pet.X + at * _tuning.SpawnDistance, area.Left, area.Right);
-            var glitch = new Glitch(x, pet.Y, at, (int)Math.Round(health * toughness), pair ? strength * _tuning.PairDamage : strength, pair ? tuning.PairXp : tuning.GlitchXp);
+            var glitch = new Glitch(kind, x, pet.Y, at, (int)Math.Round(health * toughness), pair ? strength * _tuning.PairDamage : strength, pair ? tuning.PairXp : tuning.GlitchXp);
             glitch.AttackIn = NextAttack();
             _glitches.Add(glitch);
         }
@@ -123,19 +126,20 @@ public sealed class Combat
     private void MovePet(double seconds, Pet pet)
     {
         _strikeIn -= seconds;
-        // It finishes one glitch before it turns to the other.
-        if (_target is not { Active: true }) _target = Nearest(pet);
+        // It finishes one glitch before it turns to the other, unless that one waits behind.
+        if (_target is not { Active: true } || pet.CanFight && !InReach(_target, pet)) _target = Nearest(pet);
         if (_target is not { } target) return;
 
         if (pet.CanFight)
         {
             pet.Guard(target.X < pet.X ? -1 : 1);
-            if (_strikeIn > 0 || !InReach(target, pet)) return;
-            pet.Strike();
-            _strikeIn = Between(_tuning.MinStrikeDelay, _tuning.MaxStrikeDelay) / StrikeRate(_progress.Stats.Speed);
+            if (_strikeIn > 0 || !pet.Ready || !InReach(target, pet)) return;
+            double rate = StrikeRate(_progress.Stats.Speed);
+            pet.Strike(rate);
+            _strikeIn = Between(_tuning.MinStrikeDelay, _tuning.MaxStrikeDelay) / rate;
             _landed = false;
         }
-        else if (pet.Action == PetAction.Strike && !_landed && pet.ActionTime >= Pet.StrikeHitTime)
+        else if (pet.Action == PetAction.Strike && !_landed && pet.StrikeTime >= Pet.StrikeHitTime)
         {
             _landed = true;
             if (InReach(target, pet)) HitGlitch(target, pet, 1);
@@ -159,28 +163,25 @@ public sealed class Combat
                 glitch.X += dx * part;
                 glitch.Y += dy * part;
                 glitch.Facing = pet.X < glitch.X ? -1 : 1;
+                glitch.Moving = part < 1;
 
                 if (part < 1 || !CanBeHit(pet) || (glitch.AttackIn -= seconds) > 0) break;
                 glitch.Begin(GlitchAction.WindUp);
                 break;
 
             case GlitchAction.WindUp when glitch.ActionTime > Glitch.WindUpLength:
-                glitch.StrikeFrom = glitch.X;
                 glitch.Landed = false;
                 glitch.Begin(GlitchAction.Strike);
                 break;
 
             case GlitchAction.Strike:
-                // Dashes at the pet and back.
-                double progress = Math.Min(1, glitch.ActionTime / Glitch.StrikeLength);
-                glitch.X = glitch.StrikeFrom + (pet.X - glitch.StrikeFrom) * 0.6 * Math.Sin(progress * Math.PI);
-                if (!glitch.Landed && progress >= 0.5)
+                if (!glitch.Landed && glitch.ActionTime >= Glitch.StrikeHitTime)
                 {
                     glitch.Landed = true;
-                    if (CanBeHit(pet) && Near(glitch, pet, _tuning.Standoff)) HitPet(glitch, pet);
+                    if (CanBeHit(pet) && Near(glitch, pet, StandoffOf(glitch) + _tuning.PetReach)) HitPet(glitch, pet);
                     if (_phase != Phase.Fight) return;
                 }
-                if (progress < 1) break;
+                if (glitch.ActionTime < Glitch.StrikeLength) break;
                 glitch.AttackIn = NextAttack();
                 glitch.Begin(GlitchAction.Hover);
                 break;
@@ -191,7 +192,7 @@ public sealed class Combat
     private double HomeOf(Glitch glitch, Pet pet, Box area)
     {
         int side = SideOf(glitch);
-        double distance = _tuning.Standoff;
+        double distance = StandoffOf(glitch);
         foreach (var other in _glitches)
         {
             if (other == glitch) break;
@@ -199,7 +200,7 @@ public sealed class Combat
         }
         return pet.X + side * distance;
 
-        int SideOf(Glitch g) => HasRoom(g.Side, _tuning.Standoff, pet, area) ? g.Side : -g.Side;
+        int SideOf(Glitch g) => HasRoom(g.Side, StandoffOf(g), pet, area) ? g.Side : -g.Side;
     }
 
     private void HitGlitch(Glitch glitch, Pet pet, double power)
@@ -247,7 +248,8 @@ public sealed class Combat
 
     private static bool CanBeHit(Pet pet) => pet.Action is PetAction.Guard or PetAction.Strike;
     private static bool HasRoom(int side, double distance, Pet pet, Box area) => pet.X + side * distance is var x && x >= area.Left && x <= area.Right;
-    private bool InReach(Glitch glitch, Pet pet) => Near(glitch, pet, _tuning.PetReach);
+    private double StandoffOf(Glitch glitch) => _tuning.Standoffs[(int)glitch.Kind];
+    private bool InReach(Glitch glitch, Pet pet) => Near(glitch, pet, StandoffOf(glitch) + _tuning.PetReach);
     private static bool Near(Glitch glitch, Pet pet, double distance) =>
         Math.Abs(glitch.X - pet.X) <= distance && Math.Abs(glitch.Y - pet.Y) <= distance;
 

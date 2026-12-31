@@ -10,8 +10,7 @@ namespace SyntheticOdyssey.App;
 /// Options: --data followed by a folder keeps another save there, for a second pet that does not touch the first.
 /// To see fights: --fight (one after another, with a short reboot), --lose (the pet loses the first time it is hit).
 /// With these two, nothing the pet earns is saved.
-/// For measuring: --idle (never walks), --walk (never rests), --paused (starts paused),
-/// --software and --hardware (who draws: the CPU or the graphics card).
+/// For measuring: --idle (never walks), --walk (never rests), --paused (starts paused).
 /// </summary>
 public static class Program
 {
@@ -26,8 +25,8 @@ public static class Program
         using var onlyOne = new Mutex(true, mutexName, out bool isFirst);
         if (!isFirst) return;
 
-        if (!args.Contains("--hardware"))
-            RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
+        // The graphics card would cost more memory than the settings and the stats are worth.
+        RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
 
         var tuning = new PetTuning();
         if (args.Contains("--idle")) tuning = tuning with { MinRest = 1e9, MaxRest = 1e9 };
@@ -53,7 +52,8 @@ public static class Program
         }
         if (otherFolder is null) Autostart.Refresh();
 
-        app.ShutdownMode = ShutdownMode.OnMainWindowClose;
-        app.Run(new PetWindow(tuning, combat, progress, file, data, args.Contains("--paused"), trial));
+        var pet = new PetWindow(tuning, combat, progress, file, data, args.Contains("--paused"), trial);
+        pet.Closed += app.Shutdown;
+        app.Run();
     }
 }

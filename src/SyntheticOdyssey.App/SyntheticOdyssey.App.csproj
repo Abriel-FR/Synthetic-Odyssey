@@ -4,6 +4,7 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <AssemblyName>SyntheticOdyssey</AssemblyName>
     <ApplicationIcon>pet.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
@@ -14,6 +15,8 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- The pictures of the characters, already compressed. -->
+    <EmbeddedResource Include="Sprites\*.sprites" LogicalName="%(Filename)%(Extension)" />
     <ProjectReference Include="..\SyntheticOdyssey.Core\SyntheticOdyssey.Core.csproj" />
   </ItemGroup>
 
