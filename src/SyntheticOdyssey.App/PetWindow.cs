@@ -206,7 +206,7 @@ internal sealed class PetWindow : SpriteWindow
         pet.Step(seconds, map);
         _combat!.Step(seconds, pet, _screen.Area);
         _mood.Step(seconds, pet);
-        _animator.Step(seconds, pet);
+        _animator.Step(seconds, pet, _screen.Scale);
         ShowProgress(pet);
         ShowPet(pet, _combat);
         ShowGlitches();
