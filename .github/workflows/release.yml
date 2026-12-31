@@ -82,6 +82,9 @@ jobs:
           }
           try { tools\check-props.ps1 $pets } finally { $pets | Where-Object { -not $_.HasExited } | Stop-Process }
 
+      - name: Check that each event comes and can be played
+        run: tools\check-events.ps1 -Exe publish\SyntheticOdyssey.exe -Outfit "$env:RUNNER_TEMP\fight-0\Outfit"
+
       - name: Publish the release
         if: github.event_name == 'push'
         run: |
