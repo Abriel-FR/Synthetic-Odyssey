@@ -49,6 +49,21 @@ public class PetTests
     }
 
     [Fact]
+    public void Does_not_enter_a_window_when_it_stops_for_a_fight()
+    {
+        var map = Map(Win(1, 700, 850, 1100, 1032));
+        for (int start = 480; start < 620; start += 4)
+        {
+            var pet = NewPet(start, 1032, Tuning with { MinRest = 0, MaxRest = 0.05, MinWalk = 1000, MaxWalk = 1001 });
+            Run(pet, map, 30, () =>
+            {
+                if (pet.X > 700 - Tuning.LeapDistance - 6 && pet.Action == PetAction.Walk || pet.Action == PetAction.Guard) pet.Guard(1);
+                Assert.DoesNotContain(map.Solids, s => s.Bounds.Overlaps(BodyOf(pet), 0.5));
+            });
+        }
+    }
+
+    [Fact]
     public void Jumps_onto_a_low_window_but_turns_back_at_a_high_one()
     {
         var walker = Tuning with { MinWalk = 1000, MaxWalk = 1001, EdgeHopChance = 0 };
