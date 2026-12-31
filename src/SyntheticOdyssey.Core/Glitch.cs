@@ -11,6 +11,13 @@ public sealed class Glitch(GlitchKind kind, double x, double y, int side, int he
 
     public GlitchKind Kind { get; } = kind;
 
+    /// <summary>1, or more for a boss: only its weak spots can be clicked.</summary>
+    public double Size { get; init; } = 1;
+    public bool Boss => Size > 1;
+
+    /// <summary>What a rival pet wears, or null for a glitch. Its attacks are those of its weapon, and its owner parries them.</summary>
+    public Outfit? Outfit { get; init; }
+
     /// <summary>It hovers on its place next to the pet, or is on its way there.</summary>
     public bool Moving { get; internal set; }
 
@@ -76,9 +83,17 @@ public sealed class Glitch(GlitchKind kind, double x, double y, int side, int he
         ActionTime = 0;
     }
 
-    internal void WindUp()
+    /// <summary>Seconds before its attack hits, while it can still be parried, or null.</summary>
+    public double? HitIn => Outfit is not null && !ParryMissed && HitsMade == 0 && Action is (GlitchAction.WindUp or GlitchAction.Strike) ? Attack.Hits[0] - AttackTime : null;
+
+    /// <summary>The owner clicked too early on this attack, and cannot parry it any more.</summary>
+    public bool ParryMissed { get; internal set; }
+
+    /// <param name="attack">Instead of one of its kind.</param>
+    internal void WindUp(GlitchAttack? attack = null)
     {
-        Attack = OwnNext ? GlitchAttack.Of(Kind) : GlitchAttack.Plain;
+        ParryMissed = false;
+        Attack = attack ?? (OwnNext ? GlitchAttack.Of(Kind) : GlitchAttack.Plain);
         OwnNext = !OwnNext;
         HitsMade = 0;
         Begin(GlitchAction.WindUp);

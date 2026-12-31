@@ -7,6 +7,7 @@ namespace SyntheticOdyssey.Core;
 public sealed class Combat
 {
     private enum Phase { Calm, Fight, Rebooting }
+    private enum Challenge { None, Boss, Duel }
 
     private readonly CombatTuning _tuning;
     private readonly Progress _progress;
@@ -20,6 +21,11 @@ public sealed class Combat
     private double _skillIn, _shieldFor, _shieldMax;
     private double _calmFor, _fightTime, _strikeIn, _rebootIn, _rebootLength;
     private double _health, _shield;
+    private (double X, double Y)? _rift;
+    private Challenge _challenge;
+    private Outfit? _rival;
+    private double _spotIn;
+    private int _lastSpot = -1;
 
     public Combat(CombatTuning tuning, Progress progress, Inventory inventory, Random random)
     {
@@ -61,6 +67,34 @@ public sealed class Combat
     public double ShieldHitAgo { get; private set; } = double.PositiveInfinity;
     public double ShieldGoneAgo { get; private set; } = double.PositiveInfinity;
 
+    /// <summary>No new fight begins, because the owner is busy with an event.</summary>
+    public bool Held { get; set; }
+
+    /// <summary>Fights still to win in the wave, the current one included, or 0 without a wave.</summary>
+    public int WaveLeft { get; private set; }
+
+    /// <summary>The pet won every fight of the last wave.</summary>
+    public bool WaveWon { get; private set; }
+
+    /// <summary>A boss or a rival is coming or fights.</summary>
+    public bool Challenged => _challenge != Challenge.None;
+
+    /// <summary>The pet won the last one of these fights.</summary>
+    public bool ChallengeWon { get; private set; }
+
+    /// <summary>The weak spot of the boss that is lit, from 0, or null. The same one never lights up twice in a row, and the boss does not attack meanwhile.</summary>
+    public int? WeakSpot { get; private set; }
+
+    /// <summary>Seconds since it lit up, and how long it stays lit.</summary>
+    public double WeakSpotTime { get; private set; }
+    public double WeakSpotLength => _tuning.WeakSpotLength;
+
+    /// <summary>Weak spots the owner clicked in this fight.</summary>
+    public int WeakSpotsHit { get; private set; }
+
+    /// <summary>Seconds since the owner last parried a blow.</summary>
+    public double ParriedAgo { get; private set; } = double.PositiveInfinity;
+
     /// <summary>From 0 when the pet switches off to 1 when it starts again.</summary>
     public double RebootProgress => _phase == Phase.Rebooting ? Math.Clamp(1 - _rebootIn / _rebootLength, 0, 1) : 1;
 
@@ -70,6 +104,7 @@ public sealed class Combat
         PetHitAgo += seconds;
         PinnedFor = Math.Max(0, PinnedFor - seconds);
         HelpedAgo += seconds;
+        ParriedAgo += seconds;
         ShieldHitAgo += seconds;
         ShieldGoneAgo += seconds;
         _skillIn -= Fighting ? seconds : seconds * _tuning.CalmRecharge;
@@ -80,7 +115,7 @@ public sealed class Combat
         switch (_phase)
         {
             case Phase.Calm:
-                if ((_calmFor -= seconds) <= 0 && pet.Action is PetAction.Idle or PetAction.Walk) StartFight(pet, area);
+                if ((!Held || WaveLeft > 0 || Challenged) && (_calmFor -= seconds) <= 0 && pet.Action is PetAction.Idle or PetAction.Walk) StartFight(pet, area);
                 break;
             case Phase.Fight:
                 Fight(seconds, pet, area);
@@ -93,11 +128,92 @@ public sealed class Combat
         _glitches.RemoveAll(g => g.Gone);
     }
 
-    /// <summary>A click on a glitch helps the pet.</summary>
-    public void Click(Glitch glitch, Pet pet) => HitGlitch(glitch, pet, _tuning.ClickPower);
+    /// <summary>A click on a glitch helps the pet. On a rival it tries to parry, and on a boss only the weak spots count.</summary>
+    public void Click(Glitch glitch, Pet pet)
+    {
+        if (glitch.Outfit is not null) Parry(glitch, pet);
+        else if (!glitch.Boss) HitGlitch(glitch, pet, _tuning.ClickPower);
+    }
+
+    /// <summary>A click on this rival would parry its blow.</summary>
+    public bool CanParry(Glitch glitch) => _phase == Phase.Fight && glitch.HitIn <= _tuning.ParryLength;
+
+    /// <summary>One try for each blow. It cancels the blow, hurts and stuns.</summary>
+    private void Parry(Glitch glitch, Pet pet)
+    {
+        if (_phase != Phase.Fight || glitch.HitIn is null) return;
+        if (!CanParry(glitch))
+        {
+            glitch.ParryMissed = true;
+            return;
+        }
+        ParriedAgo = 0;
+        glitch.AttackIn = NextAttack();
+        HitGlitch(glitch, pet, _tuning.ParryPower, _tuning.ParryStun);
+    }
+
+    /// <summary>A click on the weak spot that is lit.</summary>
+    public void HitWeakSpot(Pet pet)
+    {
+        if (WeakSpot is null || _glitches.Find(g => g.Boss && g.Active) is not { } boss) return;
+        HideWeakSpot();
+        HitGlitch(boss, pet, _tuning.WeakSpotPower, ++WeakSpotsHit % _tuning.WeakSpotsPerStun == 0 ? _tuning.WeakSpotStun : 0);
+    }
+
+    private void HideWeakSpot()
+    {
+        WeakSpot = null;
+        WeakSpotTime = 0;
+        _spotIn = _tuning.WeakSpotRest;
+    }
+
+    private void StepWeakSpot(Glitch boss, double seconds)
+    {
+        if (WeakSpot is not null)
+        {
+            if ((WeakSpotTime += seconds) > _tuning.WeakSpotLength) HideWeakSpot();
+        }
+        else if ((_spotIn -= seconds) <= 0 && boss is { Action: GlitchAction.Hover, Moving: false, StunnedFor: 0 })
+        {
+            int spot = _random.Next(_lastSpot < 0 ? _tuning.WeakSpots : _tuning.WeakSpots - 1);
+            WeakSpot = _lastSpot = _lastSpot >= 0 && spot >= _lastSpot ? spot + 1 : spot;
+        }
+    }
 
     /// <summary>A prop thrown at a glitch.</summary>
     public void Throw(Glitch glitch, Pet pet, double power, double stun) => HitGlitch(glitch, pet, power, stun);
+
+    /// <summary>
+    /// Several pairs of weak glitches, one pair right after the other. The pet does not recover in between, so it needs help.
+    /// The first time one of them is not beaten, the wave is over. False when a fight or a reboot is going on.
+    /// </summary>
+    /// <param name="x">Where they come out.</param>
+    public bool StartWave(int fights, double x, double y)
+    {
+        if (_phase != Phase.Calm || WaveLeft > 0 || Challenged) return false;
+        WaveLeft = fights;
+        WaveWon = false;
+        _rift = (x, y);
+        _health = PetMaxHealth;
+        _calmFor = 0;
+        return true;
+    }
+
+    /// <summary>One giant glitch that comes out of this place. False when a fight or a reboot is going on.</summary>
+    public bool StartBoss(double x, double y) => StartChallenge(Challenge.Boss, null, x, y);
+
+    /// <summary>A fight against a rival pet that waits at this place. False when a fight or a reboot is going on.</summary>
+    public bool StartDuel(Outfit rival, double x, double y) => StartChallenge(Challenge.Duel, rival, x, y);
+
+    private bool StartChallenge(Challenge challenge, Outfit? rival, double x, double y)
+    {
+        if (_phase != Phase.Calm || WaveLeft > 0 || Challenged) return false;
+        (_challenge, _rival, _rift) = (challenge, rival, (x, y));
+        ChallengeWon = false;
+        WeakSpotsHit = 0;
+        _calmFor = 0;
+        return true;
+    }
 
     /// <summary>A click on the pet while it is switched off.</summary>
     public void HelpReboot()
@@ -112,7 +228,8 @@ public sealed class Combat
         _phase = Phase.Fight;
         _fightTime = 0;
         _strikeIn = 0;
-        _health = PetMaxHealth;
+        bool wave = WaveLeft > 0;
+        if (!wave) _health = PetMaxHealth;
 
         // Measured against a pet of this level with the equipment it starts with. Better equipment makes the glitches a part
         // stronger, so that fights stay a challenge, but never as much as it helps the pet.
@@ -127,7 +244,13 @@ public sealed class Combat
         var module = _inventory[Slot.Module];
         double skill = _skillIn <= 0 ? SkillInfo.ExtraPower(module.Skill!.Value, module.Rarity) * _tuning.HealthPerSkill * worn.Attack : 0;
 
-        bool pair = _random.NextDouble() < Math.Min(_tuning.MaxPairChance, _tuning.PairChance + _tuning.PairChancePerLevel * (level - 1));
+        bool pair = _random.NextDouble() < Math.Min(_tuning.MaxPairChance, _tuning.PairChance + _tuning.PairChancePerLevel * (level - 1)) || wave;
+        if (wave) (toughness, strength, skill) = (toughness * _tuning.WaveHealth, strength * _tuning.WaveDamage, skill * _tuning.WaveHealth);
+        if (Challenged)
+        {
+            AddChallenger();
+            return;
+        }
         int side = HasRoom(pet.Facing, _tuning.SpawnDistance, pet, area) ? pet.Facing : -pet.Facing;
         // On a window, only those that fly: there may be no floor under the others. The two biggest come alone.
         int kinds = pet.SupportWindow != 0 ? 2 : pair ? 4 : 6;
@@ -138,6 +261,18 @@ public sealed class Combat
         double Offense(PetStats stats) => stats.Attack * StrikeRate(stats.Speed);
         double Endurance(PetStats stats) => stats.Health / DamageTaken(stats.Defense);
 
+        void AddChallenger()
+        {
+            bool boss = _challenge == Challenge.Boss;
+            double health = (_tuning.MinHealth + _tuning.MaxHealth) / 2.0 * toughness * (boss ? _tuning.BossHealth : _tuning.RivalHealth) + skill;
+            var ((x, y), at) = (_rift!.Value, _rift.Value.X < pet.X ? -1 : 1);
+            _glitches.Add(new Glitch((GlitchKind)_random.Next(pet.SupportWindow != 0 ? 2 : 6), x, y, at, (int)Math.Round(health), strength * (boss ? _tuning.BossDamage : _tuning.RivalDamage), boss ? _tuning.BossXp : _tuning.RivalXp)
+            {
+                Size = boss ? _tuning.BossSize : 1, Outfit = _rival, AttackIn = NextAttack(), OwnNext = _random.Next(2) == 0,
+            });
+            HideWeakSpot();
+        }
+
         void AddGlitch(int at, GlitchKind kind)
         {
             int health = pair ? _random.Next(_tuning.MinPairHealth, _tuning.MaxPairHealth + 1) : _random.Next(_tuning.MinHealth, _tuning.MaxHealth + 1);
@@ -145,19 +280,22 @@ public sealed class Combat
             var glitch = new Glitch(kind, x, pet.Y, at, (int)Math.Round(health * toughness + (pair ? skill / 2 : skill)), pair ? strength * _tuning.PairDamage : strength, pair ? tuning.PairXp : tuning.GlitchXp);
             glitch.AttackIn = NextAttack();
             glitch.OwnNext = _random.Next(2) == 0;
+            if (wave && _rift is { } rift) (glitch.X, glitch.Y) = rift;
             _glitches.Add(glitch);
         }
     }
 
     private void Fight(double seconds, Pet pet, Box area)
     {
-        if ((_fightTime += seconds) > _tuning.TimeLimit)
+        if ((_fightTime += seconds) > (Challenged ? _tuning.ChallengeLimit : _tuning.TimeLimit))
         {
             SendGlitchesAway();
+            WaveLeft = 0;
             pet.StandDown();
             BeCalm();
             return;
         }
+        if (_challenge == Challenge.Boss) StepWeakSpot(_glitches[^1], seconds);
 
         foreach (var glitch in _glitches)
         {
@@ -292,6 +430,7 @@ public sealed class Combat
     private void EndFight()
     {
         (_blow, _counterTarget) = (null, null);
+        (_challenge, _rival, WeakSpot) = (Challenge.None, null, null);
         PinnedFor = 0;
         if (_shield > 0) DropShield();
         if (LastSkill is { } skill) skill.Over = true;
@@ -320,8 +459,8 @@ public sealed class Combat
                 glitch.Facing = pet.X < glitch.X ? -1 : 1;
                 glitch.Moving = part < 1;
 
-                if (part < 1 || !CanBeHit(pet) || (glitch.AttackIn -= seconds) > 0) break;
-                glitch.WindUp();
+                if (part < 1 || !CanBeHit(pet) || (glitch.AttackIn -= seconds) > 0 || glitch.Boss && WeakSpot is not null) break;
+                glitch.WindUp(glitch.Outfit is { } outfit ? GlitchAttack.OfRival(outfit.WeaponType, _random) : null);
                 break;
 
             case GlitchAction.WindUp when glitch.ActionTime > glitch.Attack.WindUp:
@@ -372,6 +511,8 @@ public sealed class Combat
         if (Nearest(pet) is not null) return;
         pet.Celebrate();
         Won?.Invoke();
+        if (WaveLeft > 0) WaveWon = --WaveLeft == 0;
+        ChallengeWon = Challenged;
         BeCalm();
     }
 
@@ -390,10 +531,11 @@ public sealed class Combat
         _health = Math.Max(0, Math.Min(_health, PetMaxHealth) - damage);
         PetHitAgo = 0;
         PinnedFor = Math.Max(PinnedFor, glitch.Attack.Pin);
-        glitch.Repair(glitch.Attack.Drain);
+        glitch.Repair(glitch.Attack.Drain / (glitch.Boss ? _tuning.BossHealth : 1));
         if (PetHealth > 0) return;
 
         SendGlitchesAway();
+        WaveLeft = 0;
         pet.PowerOff();
         EndFight();
         _phase = Phase.Rebooting;
@@ -410,7 +552,7 @@ public sealed class Combat
     {
         EndFight();
         _phase = Phase.Calm;
-        _calmFor = Between(_tuning.MinCalm, _tuning.MaxCalm);
+        _calmFor = WaveLeft > 0 ? 0 : Between(_tuning.MinCalm, _tuning.MaxCalm);
     }
 
     /// <param name="side">Only the ones on this side, or 0 for both.</param>
@@ -424,7 +566,7 @@ public sealed class Combat
 
     private static bool CanBeHit(Pet pet) => pet.InFight && pet.Action != PetAction.Dodge;
     private static bool HasRoom(int side, double distance, Pet pet, Box area) => pet.X + side * distance is var x && x >= area.Left && x <= area.Right;
-    private double StandoffOf(Glitch glitch) => _tuning.Standoffs[(int)glitch.Kind];
+    private double StandoffOf(Glitch glitch) => glitch.Outfit is not null ? _tuning.RivalStandoff : _tuning.Standoffs[(int)glitch.Kind] * (1 + (glitch.Size - 1) * _tuning.BossStandoff);
     private bool InReach(Glitch glitch, Pet pet) =>
         Near(glitch, pet, StandoffOf(glitch) + (_inventory.Weapon.Type == WeaponType.Cannon ? _tuning.CannonReach : _tuning.PetReach));
     private static bool Near(Glitch glitch, Pet pet, double distance) =>

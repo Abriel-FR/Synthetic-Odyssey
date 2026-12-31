@@ -69,6 +69,38 @@ public sealed record CombatTuning
     public int MinPairHealth { get; init; } = 23;
     public int MaxPairHealth { get; init; } = 44;
 
+    /// <summary>Health and damage of the glitches of a wave, compared with those of any other pair. The pet fights all of them in a row.</summary>
+    public double WaveHealth { get; init; } = 0.8;
+    public double WaveDamage { get; init; } = 0.8;
+
+    // A boss: the pet needs its owner, who clicks its weak spots. They light up one at a time, each at another place.
+    public double BossSize { get; init; } = 2.2;
+    public double BossHealth { get; init; } = 4.3;
+    public double BossDamage { get; init; } = 0.5;
+    /// <summary>How much farther than a normal glitch of its kind it fights, for each time its size is added to it.</summary>
+    public double BossStandoff { get; init; } = 0.6;
+    public int WeakSpots { get; init; } = 4;
+    public double WeakSpotLength { get; init; } = 1.8;
+    public double WeakSpotRest { get; init; } = 0.7;
+    /// <summary>Damage of a click on a weak spot, compared with one blow of the pet. Every few of them also stun it.</summary>
+    public double WeakSpotPower { get; init; } = 2.6;
+    public int WeakSpotsPerStun { get; init; } = 3;
+    public double WeakSpotStun { get; init; } = 1.5;
+    public int BossXp { get; init; } = 20;
+
+    // A duel: the rival takes its time before each blow, so that the owner can parry it with a click.
+    public double RivalHealth { get; init; } = 2.4;
+    public double RivalDamage { get; init; } = 1.1;
+    public double RivalStandoff { get; init; } = 220;
+    /// <summary>A click this long before the hit parries it. Earlier, it is wasted.</summary>
+    public double ParryLength { get; init; } = 0.3;
+    public double ParryPower { get; init; } = 1.3;
+    public double ParryStun { get; init; } = 1;
+    public int RivalXp { get; init; } = 15;
+
+    /// <summary>Boss and rival leave after this time.</summary>
+    public double ChallengeLimit { get; init; } = 30;
+
     public int MinDamage { get; init; } = 9;
     public int MaxDamage { get; init; } = 19;
     public double PairDamage { get; init; } = 0.6;
@@ -102,5 +134,6 @@ public sealed record CombatTuning
         GlitchSpeed = GlitchSpeed * scale,
         Standoffs = [.. Standoffs.Select(distance => distance * scale)],
         PairGap = PairGap * scale,
+        RivalStandoff = RivalStandoff * scale,
     };
 }

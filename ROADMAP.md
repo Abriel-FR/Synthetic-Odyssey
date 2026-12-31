@@ -2,7 +2,7 @@
 
 One sprint = one version that Abriel-FR can run and try. Their feedback shapes what comes next.
 
-**Where we are:** design done, sprints 1 to 8 finished and approved by Abriel-FR. Next: sprint 9, the events.
+**Where we are:** design done, sprints 1 to 8 finished and approved by Abriel-FR. Sprint 9, the events, is being finished.
 
 ## Overview
 
@@ -17,7 +17,7 @@ One sprint = one version that Abriel-FR can run and try. Their feedback shapes w
 | 6. Loot | equip it and see its armor change | ✅ Done |
 | 7. Variety | see several fighting styles, weapons and sets | ✅ Done |
 | 8. Props | grab an object and throw it at an enemy | ✅ Done |
-| 9. Events | help it reach a place with your windows | To do |
+| 9. Events | help it reach a place with your windows | In progress |
 | 10. Merchant and rarities | buy, sell and hunt for unique items | To do |
 | 11. Assistant | get your Windows notifications from the pet | To do |
 
@@ -294,12 +294,39 @@ The `.exe` goes from 19.9 to 36.7 MB: 16 more weapons, and 8 more moves drawn fo
 
 ### Sprint 9: Events
 
-- [ ] One every 20 to 40 minutes, nothing lost if ignored
-- [ ] Staircase of windows
-- [ ] Wave of enemies
-- [ ] Stuck pet
-- [ ] Rhythm chest
-- [ ] Thief glitch
+- [x] Rules: one every 20 to 40 minutes, announced by a silent bubble, nothing lost if ignored
+- [x] Rules: staircase of windows
+- [x] Rules: wave of enemies
+- [x] Rules: rhythm chest
+- [x] Rules: thief glitch
+- [x] Rules: boss and duel, which replace the stuck pet (Abriel-FR's choice)
+- [x] Pictures of the cache, the rift and the chest, and the first bubbles
+- [x] Pictures of the thief, with its arrival, escape and capture
+- [x] Events in the game, with an option to try each one without waiting
+- [x] RAM and CPU measured during an event
+- [x] Boss and duel on the screen, with their pictures and bubbles
+- [ ] RAM and CPU measured during a boss and a duel
+- [ ] Tried by Abriel-FR
+
+**Rules chosen:**
+
+- 20 to 40 minutes between the beginnings of two events, never the same kind twice in a row. The bubble shows for 8 seconds, then for 4 seconds every 2 minutes. An event nobody begins leaves after 10 to 15 minutes.
+- **Stairs:** a cache floats 540 to 640 pixels above the taskbar, out of reach from a single window. As soon as the windows make a way up, the pet climbs by itself. It must climb: dropped up there with the mouse, it has to start again from the taskbar. In simulation, it gets there more than 95% of the time once it has seen a way.
+- **Wave:** a click on a rift lets out 3 pairs of weak glitches, one pair after the other. The pet does not recover in between. In simulation it wins 30 to 60% of the waves alone, and more than 85% with one click a second. A defeat is an ordinary one.
+- **Chest:** the first click starts 8 beats, for about 7 seconds. A ring closes on the chest for each one. The short and long gaps are shuffled for every chest, so the rhythm changes but stays as hard (Abriel-FR's question). A click counts within 0.16 seconds of the beat. The chest always opens, with a part of the reward that follows the beats clicked in time.
+- **Thief:** it strolls on the taskbar with a bag stolen from someone else. From the first click it runs for 20 seconds. Six clicks catch it, and each one already gives 1 scrap.
+- **Boss:** a click on a big rift lets out a giant glitch, 2.2 times the normal size, for a fight of 30 seconds at most. Its weak spots light up one at a time, for 1.8 seconds. A click on one is worth 2.6 blows of the pet, and every third one stuns the boss. Clicks elsewhere do nothing, and the boss does not attack while a spot is lit. In simulation the pet wins 15 to 20% of these fights alone, about 85% with half of the spots, and more than 95% with 8 out of 10.
+- **Duel:** a rival pet waits on the taskbar, with a random look and weapon. It shows each blow 0.85 to 1.4 seconds in advance. A click in the last 0.3 seconds parries it, hurts the rival and stuns it for 1 second. A click that is too early wastes the try. In simulation the pet wins less than 1 duel in 3 alone, and nearly all of them with 8 parries out of 10.
+- For these two, a pet that stands on a window first comes down to the taskbar. A defeat is an ordinary one.
+- The stuck pet and the data rain are gone: Abriel-FR did not like them.
+- **Reward:** 8 to 15 scrap, one item with better odds for the high rarities, and a core 1 time in 10. The boss gives more: 12 to 20 scrap, better odds, and a core 1 time in 4. That makes about 16 items in 8 hours for someone who wins every event, next to the 70 to 80 of the searches.
+- No new fight begins during the rhythm of the chest or the chase of the thief.
+- Events are not saved: a new wait begins at each start.
+- The merchant of sprint 10 will be one more kind, with its own weight in `EventTuning.cs`. The numbers are there, and in `CombatTuning.cs` for the fights.
+
+**Boss and duel on the screen:** all six glitches have giant pictures of their own, drawn at the right size with half as many frames. They add 2.1 MB to the `.exe`. The rival uses the pieces of the pet, with its colors changed when the file is opened, so any look and weapon costs nothing more. Its pictures take a few seconds to put together, then it shows up.
+
+**Resource use:** an event adds about 4 MB of RAM while it lasts: 21 MB with the chest, the thief or the wave, against 17 MB at rest. The processor stays between 3 and 4% of one core, measured with 4 pets at the same time while the PC was rendering pictures.
 
 ### Sprint 10: Merchant and rarities
 

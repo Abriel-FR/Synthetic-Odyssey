@@ -15,10 +15,11 @@ public sealed class Blow
     public const double FrameRate = 30;
     public const int LastFrame = 24;
 
+    private readonly IReadOnlyList<int> _hitFrames;
     private readonly Timeline _timeline;
 
     internal Blow(BlowKind kind, double power, IReadOnlyList<int> hitFrames, Timeline.Part[] parts, double stun = 0, bool hitsAll = false) =>
-        (Kind, Power, Stun, HitsAll, _timeline) = (kind, power, stun, hitsAll, new Timeline(hitFrames, parts));
+        (Kind, Power, Stun, HitsAll, _hitFrames, _timeline) = (kind, power, stun, hitsAll, hitFrames, new Timeline(hitFrames, parts));
 
     public BlowKind Kind { get; }
 
@@ -37,6 +38,10 @@ public sealed class Blow
 
     /// <summary>The picture to show this long after its start, at normal speed.</summary>
     public double FrameAt(double seconds) => _timeline.FrameAt(seconds);
+
+    /// <summary>The whole animation, held at one picture for a while.</summary>
+    internal Timeline Telegraphed(int frame, double seconds) =>
+        new(_hitFrames, [Timeline.Play(0, frame, FrameRate), Timeline.Hold(frame, seconds), Timeline.Play(frame, LastFrame, FrameRate)]);
 }
 
 /// <summary>How a type of weapon fights. Over time they are all worth about the same.</summary>
@@ -46,7 +51,7 @@ public sealed class Weapon
 
     private Weapon(WeaponType type, string name, string specialName, string specialText, double rate, double power, int[] hits, int hold, Blow special)
     {
-        (Type, Name, SpecialName, SpecialText, Rate, Special) = (type, name, specialName, specialText, rate, special);
+        (Type, Name, SpecialName, SpecialText, Rate, Special, HoldFrame) = (type, name, specialName, specialText, rate, special, hold);
         Quick = new Blow(BlowKind.Quick, power, hits, [Play(0, Blow.LastFrame)]);
         Charged = new Blow(BlowKind.Charged, power * ChargedPower, hits, [Play(0, hold), Hold(hold, ChargeTime), Play(hold, Blow.LastFrame)]);
         Counter = new Blow(BlowKind.Counter, power * CounterPower, hits, [Play(hold, Blow.LastFrame)]);
@@ -61,6 +66,9 @@ public sealed class Weapon
 
     /// <summary>Speed of its blows and of the rests between them.</summary>
     public double Rate { get; }
+
+    /// <summary>The picture where it is up, ready to hit.</summary>
+    internal int HoldFrame { get; }
 
     public Blow Quick { get; }
     public Blow Charged { get; }
