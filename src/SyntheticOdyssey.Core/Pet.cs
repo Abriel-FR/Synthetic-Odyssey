@@ -290,6 +290,12 @@ public sealed class Pet(PetTuning tuning, Random random, double x, double y)
         double free = FreeAhead(map, Facing);
         X += Facing * Math.Clamp(free, 0, step);
         if (free > step) return;
+        if (_stopping)
+        {
+            Rest(); // no room to finish its step
+            _stopping = true;
+            return;
+        }
         if (AtEdge(map) && Chooses(0, tuning.EdgeHopChance)) Crouch(0);
         else Turn(onTheSpot: false); // something came in its way
     }
@@ -312,7 +318,7 @@ public sealed class Pet(PetTuning tuning, Random random, double x, double y)
             if (_covering.Contains(solid.WindowId)) continue;
             double distance = (Side(solid, direction) - X) * direction - tuning.HalfWidth;
             if (distance < -0.001 || distance >= free || !solid.Bounds.Overlaps(BodyAt(X, Y) with { Left = double.MinValue, Right = double.MaxValue }, 0.5)) continue;
-            if (direction != Facing || !CanGetOnto(solid, map)) free = distance;
+            if (_stopping || direction != Facing || !CanGetOnto(solid, map)) free = distance; // it does not jump while it stops
         }
         if (SupportWindow == 0) return free;
 
