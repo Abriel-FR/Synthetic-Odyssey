@@ -2,7 +2,7 @@
 
 One sprint = one version that Abriel-FR can run and try. Their feedback shapes what comes next.
 
-**Where we are:** design done, sprints 1 to 8 finished and approved by Abriel-FR. Sprint 9, the events, is being finished.
+**Where we are:** design done, sprints 1 to 9 finished and approved by Abriel-FR. Next: sprint 10, the merchant and the rarities.
 
 ## Overview
 
@@ -17,7 +17,7 @@ One sprint = one version that Abriel-FR can run and try. Their feedback shapes w
 | 6. Loot | equip it and see its armor change | ✅ Done |
 | 7. Variety | see several fighting styles, weapons and sets | ✅ Done |
 | 8. Props | grab an object and throw it at an enemy | ✅ Done |
-| 9. Events | help it reach a place with your windows | In progress |
+| 9. Events | help it reach a place with your windows | ✅ Done |
 | 10. Merchant and rarities | buy, sell and hunt for unique items | To do |
 | 11. Assistant | get your Windows notifications from the pet | To do |
 
@@ -308,7 +308,7 @@ The `.exe` goes from 19.9 to 36.7 MB: 16 more weapons, and 8 more moves drawn fo
 - [x] RAM and CPU measured during a boss and a duel
 - [x] First try by Abriel-FR: a chest that punishes mistakes, and more impact on parries and weak spots
 - [x] Mistakes and jammed lock of the chest on the screen
-- [ ] Tried by Abriel-FR
+- [x] Tried by Abriel-FR: approved on 2026-12-31
 
 **Rules chosen:**
 
