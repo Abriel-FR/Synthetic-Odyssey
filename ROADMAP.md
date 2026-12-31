@@ -220,7 +220,6 @@ Idées et demandes pas encore placées dans un sprint. On ajoute ici, on trie en
 - Images plus grandes pour les écrans réglés au-dessus de 100 % : celles de 150 pixels y sont agrandies, donc un peu floues
 - Sources 3D (scripts Blender) à ranger dans le dépôt : elles sont seulement sur le PC de Jérémie
 - Sons du jeu (coupés par défaut)
-- Version installée : pour l'instant, le démarrage avec Windows pointe vers le dossier de compilation et échoue si ce dossier est nettoyé ou déplacé
 - Diffusion publique éventuelle
 
 ## Mise à jour
@@ -228,3 +227,4 @@ Idées et demandes pas encore placées dans un sprint. On ajoute ici, on trie en
 - **Nouvelle idée :** une ligne dans le backlog.
 - **Pendant un sprint :** cocher ce qui est livré.
 - **Fin de sprint :** Jérémie essaie, on note ses retours, on met à jour « Où on en est » et on détaille le sprint suivant.
+- **Livraison :** chaque sprint validé donne une release GitHub avec le `.exe`, version `0.<sprint>.0`. Dans la pull request de fin de sprint, changer `<Version>` et `RELEASE_NOTES.md` : le reste est automatique (voir « Release » dans le `README.md`). Une version à essayer avant validation se termine par `-beta.1`.
