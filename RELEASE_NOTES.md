@@ -1,4 +1,4 @@
-Version d'essai du sprint 5 : le nouveau style est dans le jeu.
+Sprint 5 terminé : le nouveau style est dans le jeu.
 
 ## Nouveautés
 
