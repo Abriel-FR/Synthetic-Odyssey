@@ -64,9 +64,10 @@ public static class Sprites
 '@
 
 $failed = foreach ($pet in $Pets) {
-    # One window for the pet, and three for its props. The pet first gets dressed, which takes a few seconds.
+    # One window for the pet, and three for its props. Without its outfit, the pet first gets dressed, which takes a while on a busy machine.
     $clock = [Diagnostics.Stopwatch]::StartNew()
     do { Start-Sleep -Milliseconds 500; $windows = [Sprites]::Of($pet.Id) } until ($windows.Count -ge 4 -or $clock.Elapsed.TotalSeconds -gt 60)
+    $waited = $clock.Elapsed.TotalSeconds
     Start-Sleep -Seconds 2 # the pictures of the last prop, and its arrival
 
     foreach ($window in $windows) { [Sprites]::Throw($window); Start-Sleep -Milliseconds 300 }
@@ -79,7 +80,7 @@ $failed = foreach ($pet in $Pets) {
     Start-Sleep -Seconds 3
     $gone = @($windows | Where-Object { -not [Sprites]::IsWindow($_) }).Count
 
-    "Pet $($pet.Id): $($windows.Count) windows, $thrown props broken by a throw, $gone in all, stopped $($pet.HasExited)" | Out-Host
+    "Pet $($pet.Id): $($windows.Count) windows after $([int]$waited) s, $thrown props broken by a throw, $gone in all, stopped $($pet.HasExited)" | Out-Host
     if ($pet.HasExited -or $windows.Count -lt 4 -or $thrown -lt 2 -or $gone -lt 3) { $pet.Id }
 }
 if ($failed) { throw "The props of these pets did not break as expected: $failed" }
