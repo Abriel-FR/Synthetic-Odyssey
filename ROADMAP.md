@@ -1,8 +1,8 @@
 # Roadmap
 
-One sprint = one version that Jérémie can run and try. Their feedback shapes what comes next.
+One sprint = one version that Abriel-FR can run and try. Their feedback shapes what comes next.
 
-**Where we are:** design done, sprints 1 to 6 finished and approved by Jérémie. Next: sprint 7.
+**Where we are:** design done, sprints 1 to 6 finished and approved by Abriel-FR. Next: sprint 7.
 
 ## Overview
 
@@ -35,7 +35,7 @@ Only the current sprint is really detailed. The others are refined when they sta
 - [x] Walks on top of windows, without ever going inside them
 - [x] Falls without harm when the window disappears
 - [x] Clicks go through, except on the pet
-- [x] RAM, CPU and GPU measured on Jérémie's PC
+- [x] RAM, CPU and GPU measured on Abriel-FR's PC
 
 **Measured result** (Ryzen 5 3600, RTX 3060, 3840 × 1080 screen, `tools/measure.ps1`, 12 seconds per measurement):
 
@@ -95,7 +95,7 @@ Added: a click on the pet pleases it (a heart), until the stats page of sprint 4
 
 RAM does not grow from one fight to the next (checked during one minute of non-stop fights).
 
-**Jérémie's feedback:** the glitch is a bit strong, the pet often loses. Balancing is planned for sprint 10.
+**Abriel-FR's feedback:** the glitch is a bit strong, the pet often loses. Balancing is planned for sprint 10.
 
 To see fights without waiting: option `--fight`, and `--lose` to see a defeat (see the README).
 
@@ -103,14 +103,14 @@ To see fights without waiting: option `--fight`, and `--lose` to see a defeat (s
 
 - [x] Levels and 5 stats: health, attack, defense, speed, luck
 - [x] Stats page by clicking the pet, or from the right-click menu
-- [x] Stats page that can be dragged with the mouse and opens again in the same place (Jérémie's request)
+- [x] Stats page that can be dragged with the mouse and opens again in the same place (Abriel-FR's request)
 - [x] Enemies get more dangerous with levels
 - [x] Small progress while the PC is off
 - [x] Save that survives a power cut during writing, before levels are stored in it
 
 **Rules chosen:**
 
-- A glitch arrives 40 seconds to 1 minute after the end of the previous fight, instead of 1 to 3 minutes: Jérémie found the pace too slow.
+- A glitch arrives 40 seconds to 1 minute after the end of the previous fight, instead of 1 to 3 minutes: Abriel-FR found the pace too slow.
 - A glitch alone gives 6 XP, a glitch in a pair 4 XP, even if the fight is lost afterwards. There is no maximum level.
 - At 8 hours of use a day, a simulation reaches level 30 in 3 to 4 weeks.
 - The health and damage of glitches follow the level of the pet, and pairs become a little more frequent. Without help, the pet wins between 80 and 93% of its fights at levels 1, 10, 30 and 60 in simulation, always in under 15 seconds.
@@ -135,7 +135,7 @@ Not tested: a real power cut. The tests simulate a save that is damaged or half 
 
 Placed before loot, because visible gear depends on the final style.
 
-**Method:** each element is modeled in 3D in Blender, then turned into pictures that the game displays. Jérémie approves the elements one by one, before they go into the game.
+**Method:** each element is modeled in 3D in Blender, then turned into pictures that the game displays. Abriel-FR approves the elements one by one, before they go into the game.
 
 - [x] Character: "Sentinelle", with a black visor and glowing eyes with 4 expressions
 - [x] Armor: 4 sets, which are the base set (white, based on the Sentinelle), salvage, military and advanced prototype
@@ -148,7 +148,7 @@ Placed before loot, because visible gear depends on the final style.
 - [x] Module skills: shield (Barrier), healing (Nano Repair), shockwave (Shockwave), beam (Rail Beam) and missile salvo (Missile Swarm)
 - [x] Mock-up of the menu and inventory
 - [x] Integration into the game: pet 150 pixels tall, walking speed matched to that size, resource use measured
-- [x] Tried by Jérémie: approved on 2026-12-31
+- [x] Tried by Abriel-FR: approved on 2026-12-31
 
 **In the game:** the pet with the base set and the sword, its reactions, its movements on windows and the six enemies. The other armor and weapons, the skills, the props and the menu arrive with their sprints (6 to 8).
 
@@ -177,17 +177,17 @@ Placed before loot, because visible gear depends on the final style.
 - [x] Recycling: scrap for Common and Rare, cores for Very rare and Legendary
 - [x] Gear upgrades, up to +5
 - [x] Page of the pet, from the approved mock-up: stats, equipment, bag and menu. The menu replaces the settings window
-- [x] Reset button in the menu, with a warning and a confirmation (Jérémie's request)
-- [x] Tried by Jérémie: approved on 2026-12-31
+- [x] Reset button in the menu, with a warning and a confirmation (Abriel-FR's request)
+- [x] Tried by Abriel-FR: approved on 2026-12-31
 
 **Rules chosen:**
 
-- After every 2 or 3 fights won, the pet searches the remains of the enemy (Jérémie's request, instead of a search every 8 to 12 minutes): 1 to 4 scrap, an item a little more than 1 time in 3, a core 1.5% of the time. Luck raises the chance of items and their rarity.
+- After every 2 or 3 fights won, the pet searches the remains of the enemy (Abriel-FR's request, instead of a search every 8 to 12 minutes): 1 to 4 scrap, an item a little more than 1 time in 3, a core 1.5% of the time. Luck raises the chance of items and their rarity.
 - In simulation, at 8 hours of use a day: 70 to 80 items a day, of which about 5 Very rare and 1 Legendary. The first full salvage set of Rare pieces or better takes 2 to 3 days.
 - Salvage pieces and the 9 mismatched ones drop from level 1, military from level 10, prototype from level 20.
 - PC off or pet paused: 8 scrap and one item per hour, with 8 hours counted at most.
 - Full set, +5%: Health for the base set, Luck for salvage, Attack for military, Speed for prototype.
-- Glitches are measured against a pet that wears the starting equipment. With it, the pet wins between 80 and 93% of its fights without help, as before. Better equipment also makes the glitches stronger, but less than it helps the pet (Jérémie found the fights a bit easy). In simulation, a pet with about 60 items wins 92 to 95% of its fights instead of nearly all, in about 7 seconds.
+- Glitches are measured against a pet that wears the starting equipment. With it, the pet wins between 80 and 93% of its fights without help, as before. Better equipment also makes the glitches stronger, but less than it helps the pet (Abriel-FR found the fights a bit easy). In simulation, a pet with about 60 items wins 92 to 95% of its fights instead of nearly all, in about 7 seconds.
 - A save from before the loot keeps its level, and starts with the base set.
 - When a bag is full of locked or legendary pieces, a new legendary still goes in: it is never lost.
 - To choose what it wears, the pet counts attack more than defense, speed and luck. Otherwise some pets traded their attack for luck and lost more fights.
@@ -195,7 +195,7 @@ Placed before loot, because visible gear depends on the final style.
 
 **Visible gear:** each piece is drawn apart, with its depth. The game puts the outfit together, so 7 heads, 7 torsos, 7 pairs of legs and 4 swords give 1,372 looks without storing them all. It takes 4 to 5 seconds in the background for each change of outfit, and the pet keeps its previous look meanwhile. On the very first start, the pet appears after these few seconds. The result, about 5 MB, is kept in `%LOCALAPPDATA%\SyntheticOdyssey\Outfit`, so the next starts are immediate.
 
-**Resource use:** measured on Jérémie's PC, 3 pets at the same time, outfit already put together.
+**Resource use:** measured on Abriel-FR's PC, 3 pets at the same time, outfit already put together.
 
 | Situation | RAM | Processor (one core) |
 | --- | --- | --- |
@@ -235,9 +235,9 @@ The `.exe` goes from 9.5 to 19.9 MB. All the gear takes 15.4 MB in it: storing t
 - [ ] 5 unique items, one per weapon type, still to be drawn
 - [ ] Abilities to unlock with cores, including walking under windows
 - [ ] Pacing: first full set in 2 to 3 days, all the content in 3 to 4 weeks
-- [ ] Combat balance: find out why Jérémie often sees the pet lose, when the simulations of sprint 3 gave 80 to 93% of wins
+- [ ] Combat balance: find out why Abriel-FR often sees the pet lose, when the simulations of sprint 3 gave 80 to 93% of wins
 - [ ] Weaker enemies after a defeat, while the pet grows
-- [ ] Click balance: Jérémie finds it a bit too strong (today, one click is worth one blow of the pet)
+- [ ] Click balance: Abriel-FR finds it a bit too strong (today, one click is worth one blow of the pet)
 
 ### Sprint 11: Assistant
 
@@ -251,7 +251,7 @@ Ideas and requests not yet placed in a sprint. Add them here, sort them between 
 
 - New gear sets after the first 4
 - Larger pictures for screens set above 100%: the 150-pixel ones are enlarged there, so slightly blurry
-- 3D sources (Blender scripts) to store in the repository: they are only on Jérémie's PC
+- 3D sources (Blender scripts) to store in the repository: they are only on Abriel-FR's PC
 - Game sounds (off by default)
 - Possible public release
 
@@ -259,5 +259,5 @@ Ideas and requests not yet placed in a sprint. Add them here, sort them between 
 
 - **New idea:** one line in the backlog.
 - **During a sprint:** tick what is delivered.
-- **End of a sprint:** Jérémie tries it, we note the feedback, update "Where we are" and detail the next sprint.
-- **Delivery:** each sprint gives a single GitHub release, after Jérémie's approval, with the `.exe`, version `0.<sprint>.0`. In the pull request that closes the sprint, change `<Version>` and `RELEASE_NOTES.md`: the rest is automatic (see "Release" in `README.md`).
+- **End of a sprint:** Abriel-FR tries it, we note the feedback, update "Where we are" and detail the next sprint.
+- **Delivery:** each sprint gives a single GitHub release, after Abriel-FR's approval, with the `.exe`, version `0.<sprint>.0`. In the pull request that closes the sprint, change `<Version>` and `RELEASE_NOTES.md`: the rest is automatic (see "Release" in `README.md`).
