@@ -2,7 +2,7 @@
 
 One sprint = one version that Abriel-FR can run and try. Their feedback shapes what comes next.
 
-**Where we are:** design done, sprints 1 to 9 finished and approved by Abriel-FR. Next: sprint 10, the merchant and the rarities.
+**Where we are:** design done, sprints 1 to 9 finished and approved by Abriel-FR. Sprint 10, the merchant and the rarities, is in progress.
 
 ## Overview
 
@@ -18,10 +18,11 @@ One sprint = one version that Abriel-FR can run and try. Their feedback shapes w
 | 7. Variety | see several fighting styles, weapons and sets | ✅ Done |
 | 8. Props | grab an object and throw it at an enemy | ✅ Done |
 | 9. Events | help it reach a place with your windows | ✅ Done |
-| 10. Merchant and rarities | buy, sell and hunt for unique items | To do |
-| 11. Assistant | get your Windows notifications from the pet | To do |
+| 10. Merchant and rarities | buy, sell and hunt for unique items | In progress |
+| 11. Movement abilities | spend your cores to teach the pet new moves | To do |
+| 12. Assistant | get your Windows notifications from the pet | To do |
 
-The game becomes playable in sprint 3, and its starting content is complete in sprint 10.
+The game becomes playable in sprint 3, and its starting content is complete in sprint 11.
 
 ## Sprint details
 
@@ -340,13 +341,31 @@ The `.exe` goes from 19.9 to 36.7 MB: 16 more weapons, and 8 more moves drawn fo
 
 - [ ] Credits and traveling merchant
 - [ ] 5 unique items, one per weapon type, still to be drawn
-- [ ] Abilities to unlock with cores, including walking under windows
 - [ ] Pacing: first full set in 2 to 3 days, all the content in 3 to 4 weeks
 - [ ] Combat balance: check with Abriel-FR whether the pet still loses often. Sprint 6 fixed one cause, its choice of equipment
 - [ ] Weaker enemies after a defeat, while the pet grows
 - [ ] Click balance: Abriel-FR finds it a bit too strong (today, one click is worth one blow of the pet)
 
-### Sprint 11: Assistant
+### Sprint 11: Movement abilities
+
+**Rule chosen by Abriel-FR:** the level of the pet makes an ability available, then cores unlock it and improve it, in 3 ranks. The player picks what comes first, and the pet uses its abilities on its own.
+
+- [ ] Rules: abilities, ranks and their cost in cores
+- [ ] Screen to unlock and improve an ability
+- [ ] The six abilities below, with their animations
+
+| Level | Ability | What it does | What the ranks improve |
+| --- | --- | --- | --- |
+| 5 | Dash | moves in a flash, useful to chase the thief glitch | shorter delay |
+| 8 | Parry | has a chance to block a blow | better chance |
+| 12 | Double jump | reaches higher windows | higher jump |
+| 16 | Grappling hook | climbs on windows | longer reach |
+| 20 | Thrusters | glide when a window slips away under the pet | longer flight |
+| 25 | Magnetic boots | walk upside down under a window (Abriel-FR's favorite) | faster walk under windows |
+
+The levels and their order are a proposal, to adjust while playing.
+
+### Sprint 12: Assistant
 
 - [ ] Read Windows notifications (needs a signed application)
 - [ ] Announce emails, appointments and system messages
@@ -357,7 +376,6 @@ The `.exe` goes from 19.9 to 36.7 MB: 16 more weapons, and 8 more moves drawn fo
 Ideas and requests not yet placed in a sprint. Add them here, sort them between two sprints.
 
 - New gear sets after the first 4
-- Movement skills unlocked at certain levels, still to be thought through: a parry with a % chance, a grappling hook to climb on windows (its reach grows with the level), a dash (useful to chase the thief glitch), a double jump to reach higher windows, thrusters to glide when a window slips away under the pet, and magnetic boots to walk upside down under a window (Abriel-FR's favorite). Goes with the abilities of sprint 10, which already include walking under windows
 - Larger pictures for screens set above 100%: the 150-pixel ones are enlarged there, so slightly blurry
 - 3D sources (Blender scripts) to store in the repository: they are only on Abriel-FR's PC
 - Game sounds (off by default)
