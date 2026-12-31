@@ -104,8 +104,11 @@ public sealed class Item
         Slot.Helmet => " Helmet", Slot.Torso => " Torso", Slot.Legs => " Legs", Slot.Weapon => " Blade", _ => " Module",
     };
 
-    /// <summary>How the pet compares two pieces.</summary>
-    public double Power => Stats.Health * 0.3 + Stats.Attack + Stats.Defense + Stats.Speed + Stats.Luck;
+    /// <summary>
+    /// How the pet compares two pieces: about what each stat is worth in a fight, and a little more for luck. When every stat
+    /// counted the same, some pets gave up their attack for luck, and then lost one fight in three.
+    /// </summary>
+    public double Power => Stats.Health * 0.3 + Stats.Attack + Stats.Defense * 0.4 + Stats.Speed * 0.3 + Stats.Luck * 0.4;
 
     public bool FullyUpgraded => Upgrade >= ItemTuning.MaxUpgrade;
     public int UpgradeCost => _tuning.UpgradeCost * ((int)Rarity + 1) * (Upgrade + 1);
