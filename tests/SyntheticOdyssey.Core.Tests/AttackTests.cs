@@ -38,7 +38,7 @@ public class AttackTests
             }
             Assert.True(weapon.Counter.Hits[0] < weapon.Quick.Hits[0] && weapon.Quick.Hits[0] < weapon.Charged.Hits[0]);
         }
-        Assert.Equal([2, 6, 4, 1, 6], Weapon.All.Select(weapon => weapon.Special.Hits.Count));
+        Assert.Equal([2, 6, 4, 1, 9], Weapon.All.Select(weapon => weapon.Special.Hits.Count));
     }
 
     [Theory]
@@ -185,6 +185,6 @@ public class AttackTests
             game.Pet.Step(0.25, map);
             game.Combat.Step(0.25, game.Pet, new Box(0, 0, 1920, 1032));
         }
-        Assert.Equal(2 * (int)Math.Round(AttackOf(game) * 0.37, MidpointRounding.AwayFromZero), before - glitch.Health);
+        Assert.Equal(3 * (int)Math.Round(AttackOf(game) * 0.25, MidpointRounding.AwayFromZero), before - glitch.Health);
     }
 }

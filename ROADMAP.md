@@ -213,7 +213,7 @@ Placed before loot, because visible gear depends on the final style.
 | Cannon | 2 | normal, from farther away | Barrage: 6 shots |
 | Fists | 2 | a little faster | Knockout: 4 punches, the last one stuns for 1.5 s |
 | Axe | 1, the strongest | slow | Quake: hits and stuns every enemy around for 1.2 s |
-| Daggers | 2 | fast | Flurry: 6 cuts |
+| Daggers | 3 | fast | Flurry: 9 cuts |
 
 - One blow in 4 is charged, when the enemy can take more than a quick one: 0.55 s of preparation, 1.8 times the damage.
 - The special attack comes after 4 other blows. They count from one fight to the next.

@@ -90,8 +90,8 @@ public sealed class Weapon
     public Blow Counter { get; }
     public Blow Special { get; }
 
-    // The hits are where the approved animations show them: the cannon, the fists and the daggers hit twice.
-    private static readonly int[] BladeHits = [11], CannonHits = [13, 21], FistHits = [7, 16], AxeHits = [13], DaggerHits = [6, 16];
+    // The hits are where the approved animations show them: the cannon and the fists hit twice, the daggers three times.
+    private static readonly int[] BladeHits = [11], CannonHits = [13, 21], FistHits = [7, 15], AxeHits = [13], DaggerHits = [6, 10, 16];
 
     /// <summary>In the order of the types.</summary>
     public static readonly IReadOnlyList<Weapon> All =
@@ -104,8 +104,8 @@ public sealed class Weapon
             new Blow(BlowKind.Special, 0.45, FistHits, [Play(0, 18), Play(4, Blow.LastFrame)], stun: 1.5)),
         new(WeaponType.Axe, "Axe", "Quake", "Splits the ground: hits and stuns every enemy around", rate: 0.75, power: 1.35, AxeHits, hold: 10,
             new Blow(BlowKind.Special, 1.8, AxeHits, [Play(0, 10), Hold(10, 0.3), Play(10, Blow.LastFrame)], stun: 1.2, hitsAll: true)),
-        new(WeaponType.Daggers, "Daggers", "Flurry", "Six cuts too fast to follow", rate: 1.4, power: 0.37, DaggerHits, hold: 3,
-            new Blow(BlowKind.Special, 0.33, DaggerHits, [Play(0, 18), Play(4, 18), Play(4, Blow.LastFrame)])),
+        new(WeaponType.Daggers, "Daggers", "Flurry", "Nine cuts too fast to follow", rate: 1.4, power: 0.25, DaggerHits, hold: 3,
+            new Blow(BlowKind.Special, 0.22, DaggerHits, [Play(0, 18), Play(4, 18), Play(4, Blow.LastFrame)])),
     ];
 
     public static Weapon Of(WeaponType type) => All[(int)type];
