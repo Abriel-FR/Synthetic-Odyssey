@@ -157,25 +157,6 @@ public class LootTests
     }
 
     [Fact]
-    public void What_it_equips_by_itself_never_makes_it_a_loser()
-    {
-        Parallel.For(0, 30, seed =>
-        {
-            var game = new CombatTests.Game(new CombatTuning(), seed, gear: new Inventory(new ItemTuning()));
-            var loot = new Loot(new LootTuning(), game.Progress, game.Inventory, new Random(seed));
-            int won = 0, fights = 0;
-            game.Combat.Won += () => { won++; loot.FightWon(); };
-            for (bool fighting = false; game.Time < 3 * 3600; fighting = game.Combat.Fighting)
-            {
-                game.Step();
-                loot.Step(game.Pet);
-                if (game.Combat.Fighting && !fighting) fights++;
-            }
-            Assert.True(won > 0.8 * fights, $"Pet {seed} won {won} of {fights} fights");
-        });
-    }
-
-    [Fact]
     public void Finds_a_little_while_away()
     {
         var inventory = new Inventory(new ItemTuning());

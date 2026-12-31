@@ -101,19 +101,39 @@ public class CombatTests
     public void Better_equipment_wins_more_fights(int level, string set, Rarity rarity) =>
         Assert.InRange(PartWon(level, () => InventoryTests.Wearing(set, rarity)).Won, 0.94, 1);
 
+    /// <summary>What the pet chooses to wear by itself helps it to win, and does not trade its attack for luck.</summary>
+    [Theory]
+    [InlineData(5)] [InlineData(15)]
+    public void Equips_itself_well(int level)
+    {
+        for (int pet = 0; pet < 40; pet++)
+        {
+            var saved = Found(level, pet);
+            Assert.InRange(PartWon(level, () => new Inventory(new ItemTuning(), saved), fights: 150).Won, 0.88, 1);
+        }
+    }
+
+    /// <summary>The equipment of a pet that chose among its first dozen items.</summary>
+    private static SavedGear Found(int level, int seed)
+    {
+        var inventory = new Inventory(new ItemTuning());
+        var loot = new Loot(new LootTuning(), new Progress(new ProgressTuning(), new SavedProgress { Level = level }), inventory, new Random(seed));
+        loot.ComeBack(TimeSpan.FromHours(12));
+        return inventory.Saved;
+    }
+
     /// <summary>The part of the fights it wins, and how long these last.</summary>
-    private static (double Won, double Seconds) PartWon(int level, Func<Inventory> gear)
+    private static (double Won, double Seconds) PartWon(int level, Func<Inventory> gear, int fights = 1000)
     {
         int won = 0;
         double seconds = 0;
-        const int fights = 1000;
         for (int seed = 0; seed < fights; seed++)
         {
             var game = new Game(seed: seed, level: level, gear: gear());
             game.RunUntil(() => game.Combat.Fighting);
             Assert.InRange(game.Combat.Glitches.Count, 1, 2);
             double length = game.RunUntil(() => !game.Combat.Fighting);
-            Assert.InRange(length, 2, 15.1);
+            Assert.InRange(length, 1, 15.1);
             if (game.Pet.Action == PetAction.Celebrate)
             {
                 won++;

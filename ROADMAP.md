@@ -190,6 +190,8 @@ Placed before loot, because visible gear depends on the final style.
 - Glitches are measured against a pet that wears the starting equipment. With it, the pet wins between 80 and 93% of its fights without help, as before. Better equipment wins more: at least 94% in the two cases tested, a rare salvage set at level 5 and a very rare prototype set at level 30.
 - A save from before the loot keeps its level, and starts with the base set.
 - When a bag is full of locked or legendary pieces, a new legendary still goes in: it is never lost.
+- To choose what it wears, the pet counts attack more than defense, speed and luck. Otherwise some pets traded their attack for luck and lost more fights.
+- To balance in sprint 10: in simulation, a pet that has found about 50 items, less than one day, wins almost every fight without help.
 - The numbers are in `Item.cs` and `Loot.cs`.
 
 **Resource use:** measured on a Windows machine of GitHub, not yet on Jérémie's PC. Private RAM is 14 to 15 MB at rest, as in sprint 5. Opening the page of the pet takes it to 33 MB, and it stays there after the page is closed. The `.exe` goes from 8.6 to 9.5 MB.
@@ -221,7 +223,6 @@ Placed before loot, because visible gear depends on the final style.
 - Skills have the effects and delays of the approved mock-up. Barrier starts under 60% of health, Nano Repair under 50%, the others as soon as an enemy is worth it. Shockwave also stuns for 0.6 s: without that, it was worth less than a blow.
 - The delay of a skill passes at full speed in a fight, and about 3 times slower between fights. In simulation, an attack skill is used in a little more than half of the fights with a Common module, and in 3 out of 4 to nearly all of them with a Legendary one.
 - All 25 pairs of weapon and skill win between 80 and 96% of the fights with the starting equipment. Won fights last about 7 to 8 seconds. To make up for the new attacks, glitches have 10% more health and hit about 15% harder.
-- The pet now gives more weight to attack when it chooses its equipment. Before, some pets gave it up for luck, and then lost 1 fight in 3 for hours.
 - To check while playing: with a full Legendary set and an attack skill, half of the fights last 3 seconds or less.
 - One attack animation is enough for each weapon: `Blow` in `Weapon.cs` holds or repeats some of its pictures for the other attacks. The numbers are in `Weapon.cs`, `Skill.cs` and `CombatTuning.cs`.
 
@@ -246,7 +247,7 @@ Placed before loot, because visible gear depends on the final style.
 - [ ] 5 unique items, one per weapon type, still to be drawn
 - [ ] Abilities to unlock with cores, including walking under windows
 - [ ] Pacing: first full set in 2 to 3 days, all the content in 3 to 4 weeks
-- [ ] Combat balance: check with Jérémie whether the pet still loses often. Sprint 7 fixed one cause, its choice of equipment
+- [ ] Combat balance: check with Jérémie whether the pet still loses often. Sprint 6 fixed one cause, its choice of equipment
 - [ ] Weaker enemies after a defeat, while the pet grows
 - [ ] Click balance: Jérémie finds it a bit too strong (today, one click is worth one blow of the pet)
 
