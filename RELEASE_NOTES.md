@@ -1,11 +1,17 @@
-Sprint 8 is complete: small props appear on your taskbar, and you can throw them at glitches.
+Sprint 9 is complete: every 20 to 40 minutes, something happens on your desktop, and your pet can use a hand.
 
 ## What's new
 
-- **Props:** 21 objects from 3 places. The scrapyard comes first, the neon alley from level 10 and the laboratory from level 20.
-- **Break them:** three clicks break a prop, which gives scrap. The pet breaks one by itself from time to time.
-- **Throw them:** grab a prop with the mouse and throw it at a glitch. It hits as hard as 3 blows of the pet and stuns for 3 seconds.
-- **Always something new:** broken props are replaced after a few minutes, and the ones nobody touches make room for others.
+A silent bubble above the pet announces each event. You lose nothing if you ignore it.
+
+- **Stairs:** a cache floats out of reach. Place your windows like stairs, and the pet climbs to it.
+- **Wave:** click the rift to let out 3 pairs of weak glitches, one after the other.
+- **Chest:** click in rhythm when the rings close. Each mistake leaves less inside, and the third one jams the lock.
+- **Thief:** it runs away with a stolen bag. Six clicks catch it.
+- **Boss:** a giant glitch. Click its weak spots when they light up.
+- **Duel:** a rival pet with a random look. Click at the last moment to parry its blows.
+
+Winning an event gives scrap and an item, with better odds for the high rarities, and sometimes a core.
 
 ## Install
 
