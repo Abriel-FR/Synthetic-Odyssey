@@ -1,0 +1,15 @@
+name: Try
+on:
+  push:
+    branches: [claude/project-thread-mt2bgl]
+jobs:
+  try:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet publish src/SyntheticOdyssey.App -c Release -o publish
+      - run: .github/try/try.ps1
