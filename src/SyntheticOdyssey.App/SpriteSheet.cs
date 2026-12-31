@@ -23,7 +23,7 @@ internal sealed unsafe class SpriteSheet : IDisposable
 
     private readonly Dictionary<string, Clip> _clips = [];
     private readonly byte* _pictures;
-    private readonly FileStream? _file;
+    private readonly Stream? _file;
     private readonly long _start;
 
     private SpriteSheet(Stream file)
@@ -43,13 +43,16 @@ internal sealed unsafe class SpriteSheet : IDisposable
         _start = file.Position;
         // Points inside the program itself, which Windows loads piece by piece when it is read.
         if (file is UnmanagedMemoryStream program) _pictures = program.PositionPointer;
-        else _file = (FileStream)file;
+        else _file = file;
         var last = _clips.Values.SelectMany(clip => clip.Frames).MaxBy(frame => frame.Offset);
         if (_start + last.Offset + last.Length != file.Length) throw new InvalidDataException("The file is cut.");
     }
 
     /// <param name="name">Name of the file in the folder Sprites.</param>
     public static SpriteSheet Load(string name) => new(typeof(SpriteSheet).Assembly.GetManifestResourceStream(name + ".sprites")!);
+
+    /// <summary>Keeps the whole file in memory.</summary>
+    public static SpriteSheet Of(byte[] file) => new(new MemoryStream(file));
 
     /// <summary>Reads the pictures from the disk, one at a time.</summary>
     public static SpriteSheet Open(string path)
@@ -89,7 +92,11 @@ internal sealed unsafe class SpriteSheet : IDisposable
         var packed = _file is null ? null : ArrayPool<byte>.Shared.Rent(frame.Length);
         try
         {
-            if (packed is not null) RandomAccess.Read(_file!.SafeFileHandle, packed.AsSpan(0, frame.Length), _start + frame.Offset);
+            if (packed is not null)
+            {
+                _file!.Position = _start + frame.Offset;
+                _file.ReadExactly(packed, 0, frame.Length);
+            }
             var source = packed is null ? new ReadOnlySpan<byte>(_pictures + frame.Offset, frame.Length) : packed.AsSpan(0, frame.Length);
             if (!BrotliDecoder.TryDecompress(source, pixels, out int read) || read != size)
                 throw new InvalidDataException("A picture is damaged.");

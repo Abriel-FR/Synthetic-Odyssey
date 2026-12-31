@@ -187,11 +187,10 @@ Placed before loot, because visible gear depends on the final style.
 - Salvage pieces and the 9 mismatched ones drop from level 1, military from level 10, prototype from level 20.
 - PC off or pet paused: 8 scrap and one item per hour, with 8 hours counted at most.
 - Full set, +5%: Health for the base set, Luck for salvage, Attack for military, Speed for prototype.
-- Glitches are measured against a pet that wears the starting equipment. With it, the pet wins between 80 and 93% of its fights without help, as before. Better equipment wins more: at least 94% in the two cases tested, a rare salvage set at level 5 and a very rare prototype set at level 30.
+- Glitches are measured against a pet that wears the starting equipment. With it, the pet wins between 80 and 93% of its fights without help, as before. Better equipment also makes the glitches stronger, but less than it helps the pet (Jérémie found the fights a bit easy). In simulation, a pet with about 60 items wins 92 to 95% of its fights instead of nearly all, in about 7 seconds.
 - A save from before the loot keeps its level, and starts with the base set.
 - When a bag is full of locked or legendary pieces, a new legendary still goes in: it is never lost.
 - To choose what it wears, the pet counts attack more than defense, speed and luck. Otherwise some pets traded their attack for luck and lost more fights.
-- To balance in sprint 10: in simulation, a pet that has found about 50 items, less than one day, wins almost every fight without help.
 - The numbers are in `Item.cs` and `Loot.cs`.
 
 **Visible gear:** each piece is drawn apart, with its depth. The game puts the outfit together, so 7 heads, 7 torsos, 7 pairs of legs and 4 swords give 1,372 looks without storing them all. It takes 4 to 5 seconds in the background for each change of outfit, and the pet keeps its previous look meanwhile. On the very first start, the pet appears after these few seconds. The result, about 5 MB, is kept in `%LOCALAPPDATA%\SyntheticOdyssey\Outfit`, so the next starts are immediate.
@@ -234,8 +233,8 @@ The `.exe` goes from 9.5 to 19.9 MB. All the gear takes 15.4 MB in it: storing t
 - When an attack comes while the pet is on guard, it dodges it a little more than 1 time in 3, more often with speed, then answers with a counter worth 1.3 blows.
 - Skills have the effects and delays of the approved mock-up. Barrier starts under 60% of health, Nano Repair under 50%, the others as soon as an enemy is worth it. Shockwave also stuns for 0.6 s: without that, it was worth less than a blow.
 - The delay of a skill passes at full speed in a fight, and about 3 times slower between fights. In simulation, an attack skill is used in a little more than half of the fights with a Common module, and in 3 out of 4 to nearly all of them with a Legendary one.
-- All 25 pairs of weapon and skill win between 80 and 96% of the fights with the starting equipment. Won fights last about 7 to 8 seconds. To make up for the new attacks, glitches have 10% more health and hit about 15% harder.
-- To check while playing: with a full Legendary set and an attack skill, half of the fights last 3 seconds or less.
+- With the starting equipment, all 25 pairs of weapon and skill win about 80 to 93% of the fights, now simulated one after another with a pet that walks in between. Half of the won fights last between 7 and 9 seconds. To make up for the new attacks, glitches have 10% more health and hit about 15% harder.
+- Glitches also get tougher in the fights where a rare attack skill is ready, by 85% of what it adds to a Common one. With good equipment, their damage follows it a little more than in sprint 6 (0.65 instead of 0.6). In simulation, from a Rare set to a full Legendary one, the pet wins about 90 to 98% of its fights, and the typical fight lasts 5 to 8 seconds. The shortest ones, about 1 in 50, still take 2 to 3 seconds with a Legendary attack skill.
 - One attack animation is enough for each weapon: `Blow` in `Weapon.cs` holds or repeats some of its pictures for the other attacks. The numbers are in `Weapon.cs`, `Skill.cs` and `CombatTuning.cs`.
 
 ### Sprint 8: Props

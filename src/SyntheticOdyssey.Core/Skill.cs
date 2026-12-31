@@ -44,6 +44,10 @@ public sealed record SkillInfo(string Name, double GestureLength, double Start, 
         return [.. Enumerable.Range(0, count).Select(i => (first + i * gap, total / count))];
     }
 
+    /// <summary>What an attack skill does more than with a Common module, compared with the attack of the pet.</summary>
+    internal static double ExtraPower(Skill skill, Rarity rarity) =>
+        skill is Skill.Barrier or Skill.NanoRepair ? 0 : Of(skill).Values[(int)rarity] - Of(skill).Values[0];
+
     /// <summary>What it does, for the page of the pet.</summary>
     public static string Describe(Skill skill, Rarity rarity)
     {
