@@ -397,7 +397,7 @@ The levels, their order and the prices are a proposal, to adjust while playing. 
 
 **Rules chosen:**
 
-- Everything costs 270 cores. An active player earns about 10 a day in simulation, so all the ranks take about 4 weeks, like the rest of the content. A rank is bought for good.
+- Everything costs 270 cores. An active player earns about 10 a day in simulation, so all the ranks take about 4 weeks, like the rest of the content. The last rank of an ability can be taken back at any time, with all its cores, to use them for another one (Abriel-FR's idea).
 - **Dash:** during a chase the pet runs after the thief and tackles it, which counts as a click. In simulation that makes 1.7, 2.1 then 2.6 tackles in a chase, out of the 6 clicks it takes. It also dashes now and then on its walk, and on a long way to a cache.
 - **Parry:** the pet tries it when it did not dodge, even during its own blow. In simulation, without any help, it raises the ordinary fights won from 91 to 95%, and those against a boss or a rival from about 10% to 35 or 45% at rank 3.
 - **High windows:** the pet gets onto a window that only its abilities can reach one time in three, so that it still lives mostly on the taskbar.

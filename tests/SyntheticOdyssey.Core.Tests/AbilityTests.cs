@@ -75,6 +75,40 @@ public class AbilityTests(Xunit.Abstractions.ITestOutputHelper output)
     }
 
     [Fact]
+    public void Cores_can_move_from_one_ability_to_another()
+    {
+        var inventory = new Inventory(ItemTuning.Nothing, new SavedGear { Abilities = [2, 0, 0] });
+        Assert.False(inventory.CanRaise(Ability.DoubleJump, 12));
+        inventory.Lower(Ability.Dash);
+        Assert.Equal((8, 1), (inventory.Cores, inventory.Abilities.RankOf(Ability.Dash)));
+        inventory.Raise(Ability.DoubleJump, 12);
+        Assert.Equal((2, 1), (inventory.Cores, inventory.Abilities.RankOf(Ability.DoubleJump)));
+        for (int i = 0; i < 3; i++) inventory.Lower(Ability.Dash);
+        Assert.Equal((6, 0), (inventory.Cores, inventory.Abilities.RankOf(Ability.Dash)));
+    }
+
+    [Theory]
+    [InlineData(PetAction.Dash)] [InlineData(PetAction.Grapple)] [InlineData(PetAction.Reel)] [InlineData(PetAction.Glide)]
+    [InlineData(PetAction.Flip)] [InlineData(PetAction.Hang)] [InlineData(PetAction.HangWalk)]
+    public void Taking_an_ability_back_while_it_is_used_leaves_the_pet_well(PetAction during)
+    {
+        var inventory = new Inventory(ItemTuning.Nothing, new SavedGear { Abilities = [1, 0, 0, 1, 1, 1] });
+        var pet = NewPet(300, 1032, inventory.Abilities);
+        var map = Map(during is PetAction.Grapple or PetAction.Reel ? Win(1, 700, 450, 1200, 1032) : Win(1, 500, 300, 1300, 700));
+        if (during == PetAction.Dash) map = Map();
+        if (during == PetAction.Glide)
+        {
+            pet = NewPet(900, 300, inventory.Abilities);
+            RunUntil(pet, map, () => false, 1);
+            map = Map();
+        }
+        Assert.True(RunUntil(pet, map, () => pet.Action == during));
+        foreach (var ability in Enum.GetValues<Ability>()) inventory.Lower(ability);
+        Assert.True(double.IsFinite(pet.Fuel));
+        Assert.True(RunUntil(pet, map, () => pet.Action == PetAction.Walk && !pet.UpsideDown, 15));
+    }
+
+    [Fact]
     public void Ranks_are_saved()
     {
         var inventory = new Inventory(ItemTuning.Nothing, new SavedGear { Abilities = [1, 0, 3] });

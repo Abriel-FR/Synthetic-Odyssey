@@ -103,8 +103,8 @@ public sealed partial class Pet
     private void StartGliding(DesktopMap map)
     {
         _slipped = false;
-        if (map.Ground - Y < tuning.GlideMinHeight) return;
-        _fuel = _abilities.ValueOf(Ability.Thrusters);
+        if (map.Ground - Y < tuning.GlideMinHeight || !_abilities.Has(Ability.Thrusters)) return;
+        _fuel = _fullFuel = _abilities.ValueOf(Ability.Thrusters);
         _glideTo = null;
         double nearest = double.MaxValue;
         foreach (var solid in map.Solids)
@@ -198,6 +198,7 @@ public sealed partial class Pet
             Y = Math.Min(Y, map.Ground);
             return;
         }
+        if (!_abilities.Has(Ability.MagneticBoots)) { LetGo(); return; } // its owner took them back
         // It stops and turns only when its feet are at the place where a half stride ends.
         double step = tuning.WalkSpeed * _abilities.ValueOf(Ability.MagneticBoots) * seconds, half = tuning.StrideLength / 2;
         switch (Action)

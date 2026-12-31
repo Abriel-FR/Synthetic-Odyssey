@@ -38,7 +38,7 @@ public sealed partial class Pet(PetTuning tuning, Random random, double x, doubl
     private double _routeIn;
     private readonly Abilities _abilities = abilities ?? new Abilities();
     private readonly Dictionary<nint, bool> _ceilingChoices = [];
-    private double _dashIn, _strollDashIn = tuning.MinStrollDash, _dashFor, _dashed, _secondJump, _fuel, _hangIn, _hangFor, _flipFrom;
+    private double _dashIn, _strollDashIn = tuning.MinStrollDash, _dashFor, _dashed, _secondJump, _fuel, _fullFuel, _hangIn, _hangFor, _flipFrom;
     private double? _glideTo;
     private bool _slipped, _softly, _toCeiling;
     private Box? _dashSweep;
@@ -128,7 +128,7 @@ public sealed partial class Pet(PetTuning tuning, Random random, double x, doubl
     };
 
     /// <summary>What is left for its thrusters while it glides, from 1 to 0.</summary>
-    public double Fuel => Action == PetAction.Glide ? Math.Clamp(_fuel / _abilities.ValueOf(Ability.Thrusters), 0, 1) : 0;
+    public double Fuel => Action == PetAction.Glide ? Math.Clamp(_fuel / _fullFuel, 0, 1) : 0;
 
     /// <summary>It hangs by its boots: Y is the bottom of the window, and its body is under it.</summary>
     public bool UpsideDown { get; private set; }

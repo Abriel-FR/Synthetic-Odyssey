@@ -187,7 +187,17 @@ public sealed class Inventory
         return level >= info.Level && rank < AbilityInfo.MaxRank && Cores >= info.CostOf(rank + 1);
     }
 
-    /// <summary>Pays for the next rank of an ability, for good.</summary>
+    /// <summary>Takes back the last rank of an ability, with all the cores it cost, to use them for another one.</summary>
+    public void Lower(Ability ability)
+    {
+        int rank = Abilities.RankOf(ability);
+        if (rank == 0) return;
+        Cores += AbilityInfo.Of(ability).CostOf(rank);
+        Abilities.Lower(ability);
+        Version++;
+    }
+
+    /// <summary>Pays for the next rank of an ability. <see cref="Lower"/> gives the cores back.</summary>
     public void Raise(Ability ability, int level)
     {
         if (!CanRaise(ability, level)) return;

@@ -57,5 +57,6 @@ public sealed class Abilities
     public double ValueOf(Ability ability) => Has(ability) ? AbilityInfo.Of(ability).Values[RankOf(ability) - 1] : 0;
 
     internal void Raise(Ability ability) => _ranks[(int)ability]++;
+    internal void Lower(Ability ability) => _ranks[(int)ability]--;
     internal List<int> Saved => [.. _ranks];
 }
