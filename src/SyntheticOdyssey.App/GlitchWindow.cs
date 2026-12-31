@@ -10,14 +10,12 @@ internal sealed class GlitchWindow : SpriteWindow
     private const int ClickRadius = 56;
 
     private readonly Glitch _glitch;
-    private readonly SpriteSheet _sheet;
     private readonly Action<Glitch> _clicked;
     private readonly int _barY;
 
     private GlitchWindow(Glitch glitch, SpriteSheet sheet, nint owner, Action<Glitch> clicked) : base(sheet, Magenta, owner)
     {
         _glitch = glitch;
-        _sheet = sheet;
         _clicked = clicked;
         _barY = sheet["rest"].Frames[0].Y - 14;
     }
@@ -30,7 +28,7 @@ internal sealed class GlitchWindow : SpriteWindow
     public void Update(double scale)
     {
         var (name, frame) = PictureOf(_glitch);
-        var clip = _sheet[name];
+        var clip = Sheet![name];
         bool bar = _glitch.Active && _glitch.Action != GlitchAction.Appear;
         Show(new Scene(clip, Math.Clamp(frame, 0, clip.Frames.Length - 1), _glitch.Facing,
             bar ? _glitch.Health / (double)_glitch.MaxHealth : -1, _barY, _glitch.Active ? ClickRadius : 0), _glitch.X, _glitch.Y, scale);

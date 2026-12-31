@@ -117,5 +117,5 @@ internal sealed class SettingsWindow : Window
 
     /// <summary>The pet, happy to be there.</summary>
     private static Image Portrait() =>
-        new() { Source = SpriteSheet.Load("Pet").Picture("happyR", 0), Height = SpriteSheet.PetHeight, Stretch = Stretch.Uniform };
+        new() { Source = Wardrobe.Portrait(), Height = SpriteSheet.PetHeight, Stretch = Stretch.Uniform };
 }

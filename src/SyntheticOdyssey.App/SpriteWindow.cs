@@ -29,7 +29,6 @@ internal abstract unsafe class SpriteWindow : IDisposable
     private static readonly Dictionary<nint, SpriteWindow> Windows = [];
     private static readonly WindowProc Proc = OnWindowMessage; // kept here so that it is never collected
 
-    private readonly SpriteSheet _sheet;
     private readonly uint _barColor;
     private nint _dc, _bitmap;
     private uint* _bits;
@@ -46,10 +45,10 @@ internal abstract unsafe class SpriteWindow : IDisposable
         RegisterClassW(ref info);
     }
 
-    protected SpriteWindow(SpriteSheet sheet, uint barColor, nint owner)
+    protected SpriteWindow(SpriteSheet? sheet, uint barColor, nint owner)
     {
         const uint popup = 0x80000000;
-        _sheet = sheet;
+        Sheet = sheet;
         _barColor = barColor;
         Handle = CreateWindowExW(WsExLayered | WsExTopmost | WsExToolWindow | WsExNoActivate, ClassName, "Synthetic Odyssey", popup, 0, 0, 0, 0, owner, 0, GetModuleHandleW(null), 0);
         if (Handle == 0) throw new System.ComponentModel.Win32Exception();
@@ -58,6 +57,9 @@ internal abstract unsafe class SpriteWindow : IDisposable
     }
 
     public nint Handle { get; private set; }
+
+    /// <summary>Where the pictures come from. Needed before showing anything.</summary>
+    protected SpriteSheet? Sheet { get; set; }
 
     public void Hide()
     {
@@ -168,7 +170,7 @@ internal abstract unsafe class SpriteWindow : IDisposable
     {
         var palette = _shown.Clip.Palette;
         bool mirror = _shown.Facing < 0;
-        _sheet.Read(frame, (pixels, f) =>
+        Sheet!.Read(frame, (pixels, f) =>
         {
             int width = to.Right - to.Left, height = to.Bottom - to.Top;
             if (width == f.Width && height == f.Height)

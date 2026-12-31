@@ -17,17 +17,17 @@ internal sealed record Clip(string Name, uint[] Palette, Frame[] Frames);
 /// only the one on screen is unpacked, so that many animations cost almost no memory.
 /// The character looks right, and is 150 pixels tall for the pet.
 /// </summary>
-internal sealed unsafe class SpriteSheet
+internal sealed unsafe class SpriteSheet : IDisposable
 {
     public const double PetHeight = 150;
 
     private readonly Dictionary<string, Clip> _clips = [];
     private readonly byte* _pictures;
+    private readonly FileStream? _file;
+    private readonly long _start;
 
-    private SpriteSheet(string name)
+    private SpriteSheet(Stream file)
     {
-        // Points inside the program itself, which Windows loads piece by piece when it is read.
-        var file = (UnmanagedMemoryStream)typeof(SpriteSheet).Assembly.GetManifestResourceStream(name)!;
         var reader = new BinaryReader(file);
         int clips = reader.ReadInt32();
         for (int i = 0; i < clips; i++)
@@ -40,11 +40,30 @@ internal sealed unsafe class SpriteSheet
                 frames[f] = new Frame(reader.ReadInt16(), reader.ReadInt16(), reader.ReadInt16(), reader.ReadInt16(), reader.ReadInt32(), reader.ReadInt32());
             _clips.Add(clip, new Clip(clip, palette, frames));
         }
-        _pictures = file.PositionPointer;
+        _start = file.Position;
+        // Points inside the program itself, which Windows loads piece by piece when it is read.
+        if (file is UnmanagedMemoryStream program) _pictures = program.PositionPointer;
+        else _file = (FileStream)file;
+        var last = _clips.Values.SelectMany(clip => clip.Frames).MaxBy(frame => frame.Offset);
+        if (_start + last.Offset + last.Length != file.Length) throw new InvalidDataException("The file is cut.");
     }
 
     /// <param name="name">Name of the file in the folder Sprites.</param>
-    public static SpriteSheet Load(string name) => new(name + ".sprites");
+    public static SpriteSheet Load(string name) => new(typeof(SpriteSheet).Assembly.GetManifestResourceStream(name + ".sprites")!);
+
+    /// <summary>Reads the pictures from the disk, one at a time.</summary>
+    public static SpriteSheet Open(string path)
+    {
+        var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
+        try { return new SpriteSheet(file); }
+        catch
+        {
+            file.Dispose();
+            throw;
+        }
+    }
+
+    public void Dispose() => _file?.Dispose();
 
     public Clip this[string clip] => _clips[clip];
 
@@ -67,12 +86,19 @@ internal sealed unsafe class SpriteSheet
     {
         int size = frame.Width * frame.Height;
         var pixels = ArrayPool<byte>.Shared.Rent(size);
+        var packed = _file is null ? null : ArrayPool<byte>.Shared.Rent(frame.Length);
         try
         {
-            if (!BrotliDecoder.TryDecompress(new ReadOnlySpan<byte>(_pictures + frame.Offset, frame.Length), pixels, out int read) || read != size)
+            if (packed is not null) RandomAccess.Read(_file!.SafeFileHandle, packed.AsSpan(0, frame.Length), _start + frame.Offset);
+            var source = packed is null ? new ReadOnlySpan<byte>(_pictures + frame.Offset, frame.Length) : packed.AsSpan(0, frame.Length);
+            if (!BrotliDecoder.TryDecompress(source, pixels, out int read) || read != size)
                 throw new InvalidDataException("A picture is damaged.");
             use(pixels.AsSpan(0, size), frame);
         }
-        finally { ArrayPool<byte>.Shared.Return(pixels); }
+        finally
+        {
+            ArrayPool<byte>.Shared.Return(pixels);
+            if (packed is not null) ArrayPool<byte>.Shared.Return(packed);
+        }
     }
 }
