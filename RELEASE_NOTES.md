@@ -1,19 +1,19 @@
-Sprint 5 terminé : le nouveau style est dans le jeu.
+Sprint 5 is complete: the new art style is in the game.
 
-## Nouveautés
+## What's new
 
-- Le pet a son vrai look : armure blanche, visière noire à yeux lumineux et épée.
-- Il réagit quand il est touché, s'éteint quand il perd et se relève.
-- Il saute et grimpe sur les fenêtres.
-- Six ennemis différents.
-- L'icône du programme est la tête du pet.
+- The pet has its real look: white armor, black visor with glowing eyes, and a sword.
+- It reacts when it is hit, shuts down when it loses, then gets back up.
+- It jumps and climbs onto windows.
+- Six different enemies.
+- The program icon is the pet's head.
 
-## Installer
+## Install
 
-1. Télécharger `SyntheticOdyssey.exe` ci-dessous et le ranger dans un dossier fixe.
-2. Quitter le pet s'il tourne déjà (clic droit sur lui), puis lancer le fichier.
-3. Windows peut afficher un avertissement, car le programme n'est pas signé : « Informations complémentaires », puis « Exécuter quand même ».
+1. Download `SyntheticOdyssey.exe` below and keep it in a permanent folder.
+2. Quit the pet if it is already running (right-click it), then start the file.
+3. Windows may show a warning because the program is not signed: choose "More info", then "Run anyway".
 
-Il faut Windows 64 bits et le [.NET Desktop Runtime 10 (x64)](https://dotnet.microsoft.com/download/dotnet/10.0). S'il manque, Windows propose de le télécharger au lancement.
+It needs 64-bit Windows and the [.NET Desktop Runtime 10 (x64)](https://dotnet.microsoft.com/download/dotnet/10.0). If it is missing, Windows offers to download it at launch.
 
-La progression est dans `%APPDATA%\SyntheticOdyssey`. Elle est conservée quand on remplace le fichier par une version plus récente.
+Your progress is in `%APPDATA%\SyntheticOdyssey`. It is kept when you replace the file with a newer version.

@@ -1,34 +1,42 @@
 # Synthetic Odyssey
 
-Desktop pet idle pour Windows. Abriel-FR, le propriétaire du projet, écrit en français : réponds-lui en français.
+Idle desktop pet for Windows. Abriel-FR, the owner of the project, writes in French.
 
-## Règle de délégation
+## Languages
 
-But : économiser les tokens du modèle le plus cher. Le Chef est la session principale, sur Opus.
+Abriel-FR's rule: the repository is preferably in English.
 
-| Travail | Qui |
+- **On GitHub:** everything is written in English. This covers documentation, `ROADMAP.md`, release notes, pull request titles and descriptions, comments, commit messages and code.
+- **In the game:** all content is in English.
+- **With Abriel-FR:** always answer in French.
+
+## Delegation rule
+
+Goal: save tokens on the most expensive model. The Chef is the main session, on Opus.
+
+| Work | Who |
 | --- | --- |
-| Collecter : chercher, relever, extraire | `commis` (Haiku) |
-| Comprendre du code ou un long document, comparer des sources | `sous-chef` (Sonnet) |
-| Réfléchir, concevoir, décider, écrire le code, lancer les commandes, vérifier | Chef (Opus) |
+| Collect: search, list, extract | `commis` (Haiku) |
+| Understand code or a long document, compare sources | `sous-chef` (Sonnet) |
+| Think, design, decide, write the code, run commands, check | Chef (Opus) |
 
-Cette règle est la demande permanente de Abriel-FR d'utiliser ces deux sous-agents, sans lui redemander.
+This rule is Abriel-FR's standing request to use these two subagents, without asking again.
 
-- **Déléguer quand la matière à lire est bien plus longue que la réponse attendue.** Un sous-agent démarre sans contexte et a un coût fixe : pour un court fichier déjà repéré ou une recherche évidente, le Chef le fait lui-même.
-- **Donner une mission complète** : la question précise, où chercher, le format de réponse voulu. Le sous-agent ne voit pas la conversation.
-- **Regrouper** les questions proches dans une seule mission, et n'envoyer qu'un agent à la fois sur une question.
-- **Ne pas refaire leur travail.** Le Chef ouvre seulement les passages cités dont dépend une décision.
-- Si le Commis ne suffit pas, passer au Sous-chef ; si le Sous-chef ne suffit pas, le Chef reprend la question.
+- **Delegate when there is far more to read than the answer needs.** A subagent starts without context and has a fixed cost: for a short file already located or an obvious search, the Chef does it.
+- **Give a complete assignment**: the precise question, where to look, the answer format wanted. The subagent does not see the conversation.
+- **Group** related questions in a single assignment, and send only one agent at a time on a question.
+- **Do not redo their work.** The Chef only opens the cited passages that a decision depends on.
+- If the Commis is not enough, move up to the Sous-chef; if the Sous-chef is not enough, the Chef takes the question back.
 
 ## Roadmap
 
-`ROADMAP.md` contient les sprints et le backlog. Le lire avant de commencer un travail sur le jeu, et le mettre à jour dans la même pull request que ce travail.
+`ROADMAP.md` holds the sprints and the backlog. Read it before starting work on the game, and update it in the same pull request as that work.
 
-## Fiches Obsidian
+## Obsidian notes
 
-Règle de Abriel-FR : les fiches Obsidian sont le deuxième cerveau du projet. La documentation se construit à partir d'elles, et elles restent à jour.
+Abriel-FR's rule: the Obsidian notes are the second brain of the project. Documentation is built from them, and they stay up to date.
 
-- **Où :** sur le PC de Abriel-FR, dans le coffre `the vault`. Partir de la fiche « Synthetic Odyssey », dans `Projets`, reliée depuis `INDEX`.
-- **Sur ce PC :** lire cette fiche avant de travailler, puis les notes liées qui concernent la tâche.
-- **Dans le cloud :** le coffre n'est pas accessible. S'appuyer sur la mémoire du projet et `ROADMAP.md`.
-- **Mise à jour :** le fil « Ranger le projet dans Obsidian » est le seul à modifier les fiches, selon les bonnes pratiques d'Obsidian. Lui faire transmettre chaque décision, validation ou étape terminée.
+- **Where:** on Abriel-FR's PC, in the vault `the vault`. Start from the note "Synthetic Odyssey", in `Projets`, linked from `INDEX`.
+- **On that PC:** read this note before working, then the linked notes that concern the task.
+- **In the cloud:** the vault is not reachable. Rely on the project memory and `ROADMAP.md`.
+- **Updates:** the thread "Ranger le projet dans Obsidian" is the only one that edits the notes, following Obsidian good practices. Have every decision, approval or finished step passed on to it.
