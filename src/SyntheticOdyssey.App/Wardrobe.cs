@@ -84,6 +84,9 @@ internal sealed class Wardrobe(string folder)
     public static SpriteSheet Effects(Skill skill, Rarity rarity) =>
         SpriteSheet.Of(OutfitPictures.Unpack(Piece($"skill.{skill.ToString().ToLowerInvariant()}.{(int)rarity}")));
 
+    /// <summary>The pictures of a prop, or of the scrap that comes out of it.</summary>
+    public static SpriteSheet Prop(string name) => SpriteSheet.Of(OutfitPictures.Unpack(Piece("prop." + name)));
+
     private static byte[] Piece(string name)
     {
         using var file = typeof(Wardrobe).Assembly.GetManifestResourceStream(name + ".layers")!;

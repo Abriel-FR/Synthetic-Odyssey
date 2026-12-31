@@ -10,7 +10,7 @@ using static SyntheticOdyssey.App.NativeMethods;
 namespace SyntheticOdyssey.App;
 
 /// <summary>All the numbers of the game.</summary>
-internal sealed record GameTuning(PetTuning Pet, CombatTuning Combat, ProgressTuning Progress, ItemTuning Items, LootTuning Loot);
+internal sealed record GameTuning(PetTuning Pet, CombatTuning Combat, ProgressTuning Progress, ItemTuning Items, LootTuning Loot, PropTuning Props);
 
 /// <summary>
 /// The window that follows the pet. Only the pet itself can be clicked.
@@ -28,6 +28,7 @@ internal sealed class PetWindow : SpriteWindow
     private readonly GameTuning _tuning;
     private readonly List<GlitchWindow> _glitchWindows = [];
     private readonly SkillEffects _effects;
+    private readonly PropWindows _propWindows;
     private readonly SaveFile _file;
     private readonly bool _trial;
     private readonly PetMood _mood = new(Random.Shared);
@@ -46,6 +47,7 @@ internal sealed class PetWindow : SpriteWindow
     private double _pressY;
     private Pet? _pet;
     private Combat? _combat;
+    private Props? _props;
     private DesktopScanner? _scanner;
     private NativeMethods.Point? _pressedAt;
     private PanelWindow? _panel;
@@ -69,6 +71,7 @@ internal sealed class PetWindow : SpriteWindow
         _data = data;
         _trial = trial;
         _effects = new SkillEffects(Handle);
+        _propWindows = new PropWindows(Handle);
         StartGame();
         _pausedByOwner = paused;
         _timer.Tick += (_, _) => Tick();
@@ -121,6 +124,7 @@ internal sealed class PetWindow : SpriteWindow
         Remember();
         foreach (var window in _glitchWindows) window.Dispose();
         _effects.Dispose();
+        _propWindows.Dispose();
         Dispose();
         Closed?.Invoke();
     }
@@ -144,6 +148,7 @@ internal sealed class PetWindow : SpriteWindow
         _pet = new Pet(tuning, Random.Shared, screen.Area.Left + screen.Area.Width * _data.PetPosition, screen.Area.Top + tuning.Height);
         _combat = new Combat(_tuning.Combat.ScaledBy(screen.Scale), _progress, _inventory, Random.Shared);
         _combat.Won += _loot.FightWon;
+        _props = new Props(_tuning.Props, screen.Scale, _progress, _inventory, Random.Shared);
     }
 
     /// <summary>While paused the pet is hidden. Nothing runs, except a look once a second for the end of a full screen.</summary>
@@ -159,6 +164,7 @@ internal sealed class PetWindow : SpriteWindow
             foreach (var window in _glitchWindows) window.Dispose();
             _glitchWindows.Clear();
             _effects.Dispose();
+            _propWindows.Dispose();
             _timer.Interval = TimeSpan.FromSeconds(1);
             _timer.IsEnabled = !_pausedByOwner;
             return;
@@ -243,18 +249,21 @@ internal sealed class PetWindow : SpriteWindow
         pet.Step(seconds, map);
         _combat!.Step(seconds, pet, _screen.Area);
         _loot.Step(pet);
+        _props!.Step(seconds, pet, _combat, map);
         _mood.Step(seconds, pet);
         _animator.Step(seconds, pet, _screen.Scale);
         ShowProgress(pet);
         ShowPet(pet, _combat);
         ShowGlitches();
         _effects.Update(pet, _combat, _inventory[Slot.Module], _screen.Scale);
+        _propWindows.Update(seconds, _props, pet, map.Ground, _screen.Scale);
 
         // Only as many frames as the current action needs.
         double framesPerSecond = pet.Action switch
         {
+            _ when _propWindows.Fast => 60,
             PetAction.Off when pet.Riding => 60,
-            PetAction.Idle or PetAction.Off when _combat.Glitches.Count == 0 && pet.ActionTime > 1.5 => 12,
+            PetAction.Idle or PetAction.Off when _combat.Glitches.Count == 0 && !_props.Moving && pet.ActionTime > 1.5 => 12,
             PetAction.Jump or PetAction.Fall or PetAction.HoldOn or PetAction.Carried => 60,
             _ => 30,
         };

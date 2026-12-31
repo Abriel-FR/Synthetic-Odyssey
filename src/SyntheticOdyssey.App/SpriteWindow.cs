@@ -11,9 +11,10 @@ namespace SyntheticOdyssey.App;
 /// <param name="BarY">Top of the bar, from the ground, at 100 %.</param>
 /// <param name="Stretch">Makes the picture wider, from the ground point.</param>
 /// <param name="Slope">How much the picture goes down for each pixel away from the ground point, on the side it faces.</param>
+/// <param name="Opacity">1 for the picture as it is, 0 for nothing.</param>
 /// <param name="ClickRadius">Size of the invisible disc that also takes the clicks, centered at half the bar height.</param>
 internal readonly record struct Scene(Clip Clip, int Frame, int Facing, double Bar = -1, int BarY = 0, int ClickRadius = 0, SpriteOverlay? Overlay = null,
-    double Stretch = 1, double Slope = 0);
+    double Stretch = 1, double Slope = 0, double Opacity = 1);
 
 /// <summary>A small picture drawn over the character, already at the size of the screen. X and Y are from its ground point.</summary>
 internal sealed record SpriteOverlay(uint[] Pixels, int Width, int Height, int X, int Y);
@@ -127,8 +128,8 @@ internal abstract unsafe class SpriteWindow : IDisposable
         var place = new Point { X = _at.X, Y = _at.Y };
         var size = new Point { X = width, Y = height };
         var from = default(Point);
-        const uint alphaFormat = 0x01FF0000, useAlpha = 2; // full opacity, and the alpha of each pixel
-        uint blend = alphaFormat;
+        const uint alphaFormat = 0x01000000, useAlpha = 2; // the alpha of each pixel, times the opacity
+        uint blend = alphaFormat | (uint)Math.Round(scene.Opacity * 255) << 16;
         UpdateLayeredWindow(Handle, 0, ref place, ref size, _dc, ref from, 0, ref blend, useAlpha);
         if (_visible) return;
         _visible = true;
