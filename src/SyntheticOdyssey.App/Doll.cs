@@ -9,22 +9,27 @@ namespace SyntheticOdyssey.App;
 /// <summary>
 /// The large picture of the pet with what it wears. Each piece was rendered alone with the depth of its pixels,
 /// so that any piece goes in front of and behind any other in the right places.
+/// The body and the torsos have one picture for each type of weapon, because the arms move and some weapons cover the hands.
 /// </summary>
 internal static class Doll
 {
-    private sealed record Layer(int X, int Y, int Width, int Height, byte[] Data)
+    private sealed record Layer(int X, int Y, int Width, int Height, byte[] Data, int Pose)
     {
-        /// <summary>After a palette of 256 premultiplied BGRA colors: the color of each pixel, then the low and the high bytes of its depth.</summary>
-        private const int PaletteBytes = 1024;
+        /// <summary>
+        /// After a palette of 256 premultiplied BGRA colors, for each pose: the color of each pixel, then the low and the high bytes of its depth.
+        /// </summary>
+        public const int PaletteBytes = 1024;
 
-        public uint ColorAt(int pixel) => BitConverter.ToUInt32(Data, Data[PaletteBytes + pixel] * 4);
-        public int DepthAt(int pixel) => Data[PaletteBytes + Width * Height + pixel] | Data[PaletteBytes + 2 * Width * Height + pixel] << 8;
+        private readonly int _start = PaletteBytes + Pose * Width * Height * 3;
+
+        public uint ColorAt(int pixel) => BitConverter.ToUInt32(Data, Data[_start + pixel] * 4);
+        public int DepthAt(int pixel) => Data[_start + Width * Height + pixel] | Data[_start + 2 * Width * Height + pixel] << 8;
     }
 
     public static BitmapSource Picture(Outfit outfit)
     {
-        string[] names = ["body", "legs-" + outfit.Legs, "torso-" + outfit.Torso, "helmet-" + outfit.Helmet, "weapon-" + outfit.Weapon];
-        var layers = Read(names, out int width, out int height);
+        string[] names = ["body", "legs-" + outfit.Legs, "torso-" + outfit.Torso, "helmet-" + outfit.Helmet, outfit.WeaponType.ToString().ToLowerInvariant() + "-" + outfit.Weapon];
+        var layers = Read(names, (int)outfit.WeaponType, out int width, out int height);
         var pixels = new uint[width * height];
         Span<(int Depth, uint Color)> stack = stackalloc (int, uint)[names.Length];
         for (int y = 0; y < height; y++)
@@ -60,7 +65,7 @@ internal static class Doll
         return result;
     }
 
-    private static List<Layer> Read(string[] names, out int width, out int height)
+    private static List<Layer> Read(string[] names, int weaponType, out int width, out int height)
     {
         var found = new Dictionary<string, Layer>();
         using var reader = new BinaryReader(typeof(Doll).Assembly.GetManifestResourceStream("Doll.layers")!);
@@ -70,15 +75,15 @@ internal static class Doll
         for (; count > 0; count--)
         {
             string name = reader.ReadString();
-            int x = reader.ReadInt16(), y = reader.ReadInt16(), w = reader.ReadInt16(), h = reader.ReadInt16(), size = reader.ReadInt32();
+            int x = reader.ReadInt16(), y = reader.ReadInt16(), w = reader.ReadInt16(), h = reader.ReadInt16(), poses = reader.ReadByte(), size = reader.ReadInt32();
             if (!names.Contains(name))
             {
                 reader.BaseStream.Seek(size, SeekOrigin.Current);
                 continue;
             }
-            var data = new byte[1024 + w * h * 3];
+            var data = new byte[Layer.PaletteBytes + poses * w * h * 3];
             if (!BrotliDecoder.TryDecompress(reader.ReadBytes(size), data, out int read) || read != data.Length) throw new InvalidDataException("A picture is damaged.");
-            found.Add(name, new Layer(x, y, w, h, data));
+            found.Add(name, new Layer(x, y, w, h, data, poses == 1 ? 0 : weaponType));
         }
         return [.. names.Select(name => found[name])];
     }
