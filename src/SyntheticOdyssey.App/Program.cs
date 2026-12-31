@@ -60,7 +60,8 @@ public static class Program
         }
         if (otherFolder is null) Autostart.Refresh();
 
-        var pet = new PetWindow(new GameTuning(tuning, combat, progress, items, loot), file, data, args.Contains("--paused"), trial);
+        string pictures = otherFolder ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SyntheticOdyssey");
+        var pet = new PetWindow(new Wardrobe(Path.Combine(pictures, "Outfit")), new GameTuning(tuning, combat, progress, items, loot), file, data, args.Contains("--paused"), trial);
         pet.Closed += app.Shutdown;
         app.Run();
     }
