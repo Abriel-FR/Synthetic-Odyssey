@@ -70,6 +70,16 @@ public class LootTests
         Assert.InRange(Part(Rarity.Legendary), 0.005, 0.02);
     }
 
+    [Fact]
+    public void Weapons_and_modules_come_in_every_kind()
+    {
+        var items = Items(1);
+        foreach (var kind in items.Where(item => item.Weapon is not null).GroupBy(item => item.Weapon!.Type).Select(g => g.Count()).Concat(items.Where(item => item.Skill is not null).GroupBy(item => item.Skill).Select(g => g.Count())))
+            Assert.InRange(kind / (double)items.Count, 0.02, 0.06);
+        Assert.Equal(5, items.Where(item => item.Weapon is not null).Select(item => item.Weapon!.Type).Distinct().Count());
+        Assert.Equal(5, items.Select(item => item.Skill).OfType<Skill>().Distinct().Count());
+    }
+
     [Theory]
     [InlineData(1)] [InlineData(30)]
     public void High_rarities_come_in_reasonable_numbers(int level)
@@ -144,6 +154,25 @@ public class LootTests
             loot.Step(game.Pet);
         }
         Assert.InRange(searches / 4.0, 14, 26); // an hour
+    }
+
+    [Fact]
+    public void What_it_equips_by_itself_never_makes_it_a_loser()
+    {
+        Parallel.For(0, 30, seed =>
+        {
+            var game = new CombatTests.Game(new CombatTuning(), seed, gear: new Inventory(new ItemTuning()));
+            var loot = new Loot(new LootTuning(), game.Progress, game.Inventory, new Random(seed));
+            int won = 0, fights = 0;
+            game.Combat.Won += () => { won++; loot.FightWon(); };
+            for (bool fighting = false; game.Time < 3 * 3600; fighting = game.Combat.Fighting)
+            {
+                game.Step();
+                loot.Step(game.Pet);
+                if (game.Combat.Fighting && !fighting) fights++;
+            }
+            Assert.True(won > 0.8 * fights, $"Pet {seed} won {won} of {fights} fights");
+        });
     }
 
     [Fact]

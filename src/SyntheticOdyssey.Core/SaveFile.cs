@@ -40,6 +40,12 @@ public sealed record SavedItem
     public string? Look { get; set; }
     public int Rarity { get; set; }
     public int Upgrade { get; set; }
+
+    /// <summary>Of a weapon. A save from before the other types only has blades.</summary>
+    public int WeaponType { get; set; }
+
+    /// <summary>Of a module. Null for another piece, and in a save from before the skills.</summary>
+    public int? Skill { get; set; }
     public bool Locked { get; set; }
     public bool New { get; set; }
 }

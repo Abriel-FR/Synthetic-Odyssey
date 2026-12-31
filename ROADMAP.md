@@ -2,7 +2,7 @@
 
 One sprint = one version that Jérémie can run and try. Their feedback shapes what comes next.
 
-**Where we are:** design done, sprints 1 to 5 finished and approved by Jérémie. The 9 armor pieces that belong to no set are drawn and approved. Sprint 6 is under way: the rules of the loot, the inventory and the menu are in the game, the armor on the pet itself is next.
+**Where we are:** design done, sprints 1 to 5 finished and approved by Jérémie. The 9 armor pieces that belong to no set are drawn and approved. Sprint 6 is under way: the rules of the loot, the inventory and the menu are in the game, the armor on the pet itself is next. The combat rules of sprint 7 are written ahead of it, on their own branch.
 
 ## Overview
 
@@ -15,7 +15,7 @@ One sprint = one version that Jérémie can run and try. Their feedback shapes w
 | 4. It grows | find it stronger every day | ✅ Done |
 | 5. Art direction | discover the real look of the game: pet, enemies, gear and menu | ✅ Done |
 | 6. Loot | equip it and see its armor change | In progress |
-| 7. Variety | see several fighting styles, weapons and sets | To do |
+| 7. Variety | see several fighting styles, weapons and sets | In progress |
 | 8. Props | grab an object and throw it at an enemy | To do |
 | 9. Events | help it reach a place with your windows | To do |
 | 10. Merchant and rarities | buy, sell and hunt for unique items | To do |
@@ -196,10 +196,34 @@ Placed before loot, because visible gear depends on the final style.
 
 ### Sprint 7: Variety
 
-- [ ] Charged blow, dodge with counter, special attack per weapon
-- [ ] Weapons of the other types as loot, in the 4 styles: cannon, fists, two-handed great axe and pair of daggers
-- [ ] Module skills: each module gives one at random among the 5, which triggers again after a delay. The effect and the delay get better with rarity, and the numbers are tuned by playing
+- [x] Rules: quick blow, charged blow, dodge with counter, special attack per weapon
+- [x] Rules: weapons of the 5 types as loot, in the 4 styles
+- [x] Rules: each module carries one of the 5 skills at random, which triggers again after a delay
+- [x] The page of the pet tells the special attack of a weapon and the skill of a module
+- [ ] Animations: the attack of each weapon, the dodge, the gestures and effects of the skills. Until then the pet makes the moves of the blade
+- [ ] Pictures of the weapons in the page of the pet
 - [ ] New glitches with their own attacks
+- [ ] Tried by Jérémie
+
+**Rules chosen:**
+
+| Weapon | Hits per blow | Speed | Special attack |
+| --- | --- | --- | --- |
+| Blade | 1 | normal | Cyclone: 2 wide cuts, on every enemy around |
+| Cannon | 2 | normal, from farther away | Barrage: 6 shots |
+| Fists | 2 | a little faster | Knockout: 4 punches, the last one stuns for 1.5 s |
+| Axe | 1, the strongest | slow | Quake: hits and stuns every enemy around for 1.2 s |
+| Daggers | 2 | fast | Flurry: 6 cuts |
+
+- One blow in 4 is charged, when the enemy can take more than a quick one: 0.55 s of preparation, 1.8 times the damage.
+- The special attack comes after 4 other blows. They count from one fight to the next.
+- When an attack comes while the pet is on guard, it dodges it a little more than 1 time in 3, more often with speed, then answers with a counter worth 1.3 blows.
+- Skills have the effects and delays of the approved mock-up. Barrier starts under 60% of health, Nano Repair under 50%, the others as soon as an enemy is worth it. Shockwave also stuns for 0.6 s: without that, it was worth less than a blow.
+- The delay of a skill passes at full speed in a fight, and about 3 times slower between fights. In simulation, an attack skill is used in a little more than half of the fights with a Common module, and in 3 out of 4 to nearly all of them with a Legendary one.
+- All 25 pairs of weapon and skill win between 80 and 96% of the fights with the starting equipment. Won fights last about 7 to 8 seconds. To make up for the new attacks, glitches have 10% more health and hit about 15% harder.
+- The pet now gives more weight to attack when it chooses its equipment. Before, some pets gave it up for luck, and then lost 1 fight in 3 for hours.
+- To check while playing: with a full Legendary set and an attack skill, half of the fights last 3 seconds or less.
+- One attack animation is enough for each weapon: `Blow` in `Weapon.cs` holds or repeats some of its pictures for the other attacks. The numbers are in `Weapon.cs`, `Skill.cs` and `CombatTuning.cs`.
 
 ### Sprint 8: Props
 
@@ -222,7 +246,7 @@ Placed before loot, because visible gear depends on the final style.
 - [ ] 5 unique items, one per weapon type, still to be drawn
 - [ ] Abilities to unlock with cores, including walking under windows
 - [ ] Pacing: first full set in 2 to 3 days, all the content in 3 to 4 weeks
-- [ ] Combat balance: find out why Jérémie often sees the pet lose, when the simulations of sprint 3 gave 80 to 93% of wins
+- [ ] Combat balance: check with Jérémie whether the pet still loses often. Sprint 7 fixed one cause, its choice of equipment
 - [ ] Weaker enemies after a defeat, while the pet grows
 - [ ] Click balance: Jérémie finds it a bit too strong (today, one click is worth one blow of the pet)
 

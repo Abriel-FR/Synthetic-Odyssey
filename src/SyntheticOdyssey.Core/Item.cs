@@ -43,7 +43,7 @@ public static class Looks
         new(0, 0, 5, 0, 3), // helmet
         new(18, 0, 6, 0, 0), // torso
         new(8, 0, 3, 4, 0), // legs
-        new(0, 8, 0, 3, 0), // blade
+        new(0, 8, 0, 3, 0), // weapon
     ];
 
     /// <summary>The stats of a set are those of its module: the other pieces have the same in every set.</summary>
@@ -76,17 +76,27 @@ public sealed class Item
     private readonly ItemTuning _tuning;
 
     /// <param name="look">One of <see cref="Looks.All"/> that exists for this slot.</param>
-    public Item(ItemTuning tuning, Slot slot, Look look, Rarity rarity, int upgrade = 0)
+    /// <param name="weaponType">Only counts for a weapon.</param>
+    /// <param name="skill">Only counts for a module.</param>
+    public Item(ItemTuning tuning, Slot slot, Look look, Rarity rarity, int upgrade = 0, WeaponType weaponType = WeaponType.Blade, Skill skill = default)
     {
         if (look.Only is { } only && only != slot) throw new ArgumentException($"There is no {slot} \"{look.Id}\".");
         _tuning = tuning;
         (Slot, Look, Rarity, Upgrade) = (slot, look, rarity, upgrade);
+        if (slot == Slot.Weapon) Weapon = Weapon.Of(weaponType);
+        if (slot == Slot.Module) Skill = skill;
         Stats = StatsAt(upgrade);
     }
 
     public Slot Slot { get; }
     public Look Look { get; }
     public Rarity Rarity { get; }
+
+    /// <summary>How it fights, or null when it is not a weapon.</summary>
+    public Weapon? Weapon { get; }
+
+    /// <summary>What it does in a fight, or null when it is not a module.</summary>
+    public Skill? Skill { get; }
 
     /// <summary>From 0 to <see cref="ItemTuning.MaxUpgrade"/>.</summary>
     public int Upgrade { get; private set; }
@@ -101,11 +111,14 @@ public sealed class Item
 
     public string Name => !Look.Set ? Look.Name : Look.Name + Slot switch
     {
-        Slot.Helmet => " Helmet", Slot.Torso => " Torso", Slot.Legs => " Legs", Slot.Weapon => " Blade", _ => " Module",
+        Slot.Helmet => " Helmet", Slot.Torso => " Torso", Slot.Legs => " Legs", Slot.Weapon => " " + Weapon!.Name, _ => " Module",
     };
 
-    /// <summary>How the pet compares two pieces.</summary>
-    public double Power => Stats.Health * 0.3 + Stats.Attack + Stats.Defense + Stats.Speed + Stats.Luck;
+    /// <summary>
+    /// How the pet compares two pieces: about what each stat is worth in a fight, and a little more for luck. When every stat
+    /// counted the same, some pets gave up their attack for luck, and then lost one fight in three.
+    /// </summary>
+    public double Power => Stats.Health * 0.3 + Stats.Attack + Stats.Defense * 0.4 + Stats.Speed * 0.3 + Stats.Luck * 0.4;
 
     public bool FullyUpgraded => Upgrade >= ItemTuning.MaxUpgrade;
     public int UpgradeCost => _tuning.UpgradeCost * ((int)Rarity + 1) * (Upgrade + 1);

@@ -93,7 +93,7 @@ public sealed class Loot
         int luck = Luck;
         var rarity = (Rarity)Pick([.. _tuning.RarityWeights.Select((weight, i) => weight * (1 + luck * _tuning.RarityPerLuck[i]))]);
         int look = Pick([.. Looks.All.Select(l => WeightOf(l, slot))]);
-        return new Item(_inventory.Tuning, slot, Looks.All[look], rarity);
+        return new Item(_inventory.Tuning, slot, Looks.All[look], rarity, 0, (WeaponType)_random.Next(Weapon.All.Count), (Skill)_random.Next(Enum.GetValues<Skill>().Length));
     }
 
     private double WeightOf(Look look, Slot slot)

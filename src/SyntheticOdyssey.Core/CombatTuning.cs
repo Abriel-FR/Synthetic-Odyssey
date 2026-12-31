@@ -13,12 +13,34 @@ public sealed record CombatTuning
     /// <summary>Damage of one click of the owner, compared with one blow of the pet.</summary>
     public double ClickPower { get; init; } = 1;
 
-    /// <summary>Time between two blows of the pet at level 1. Each point of speed makes it strike a little more often.</summary>
-    public double MinStrikeDelay { get; init; } = 1.1;
-    public double MaxStrikeDelay { get; init; } = 1.3;
+    /// <summary>Rest after a blow of the pet at level 1. Each point of speed makes it strike a little more often.</summary>
+    public double MinStrikeRest { get; init; } = 0.3;
+    public double MaxStrikeRest { get; init; } = 0.5;
     public double StrikesPerSpeed { get; init; } = 0.005;
     /// <summary>How much farther than the place of a glitch the pet can hit it.</summary>
     public double PetReach { get; init; } = 24;
+    /// <summary>The same for the cannon, which fires while the glitches still come.</summary>
+    public double CannonReach { get; init; } = 120;
+    /// <summary>How far from the pet its skills hit.</summary>
+    public double SkillReach { get; init; } = 320;
+
+    /// <summary>Chance that a blow is a charged one, when the enemy can take more than a quick one.</summary>
+    public double ChargedChance { get; init; } = 0.25;
+    /// <summary>Blows before each special attack. They count from one fight to the next.</summary>
+    public int BlowsPerSpecial { get; init; } = 4;
+    /// <summary>Chance to dodge an attack that comes while it does nothing else, and what each point of speed adds.</summary>
+    public double DodgeChance { get; init; } = 0.35;
+    public double DodgePerSpeed { get; init; } = 0.002;
+    public double MaxDodgeChance { get; init; } = 0.6;
+
+    /// <summary>Health under which it uses Barrier, then Nano Repair.</summary>
+    public double BarrierBelow { get; init; } = 0.6;
+    public double RepairBelow { get; init; } = 0.5;
+    /// <summary>
+    /// Between fights, the delay of a skill passes this many times slower. Otherwise every skill would be ready
+    /// for every fight, and the better delays of the rare modules would change nothing.
+    /// </summary>
+    public double CalmRecharge { get; init; } = 0.35;
 
     /// <summary>This much defense halves the damage the pet takes, twice as much leaves a third of it, and so on.</summary>
     public double HalvingDefense { get; init; } = 50;
@@ -30,15 +52,15 @@ public sealed record CombatTuning
 
     // Health and damage of the glitches at level 1. They grow with the level like the stats of the pet, so that
     // glitches hit harder and harder but fights stay as short.
-    public int MinHealth { get; init; } = 40;
-    public int MaxHealth { get; init; } = 70;
+    public int MinHealth { get; init; } = 44;
+    public int MaxHealth { get; init; } = 77;
 
     /// <summary>Glitches that come in pairs are weaker.</summary>
-    public int MinPairHealth { get; init; } = 21;
-    public int MaxPairHealth { get; init; } = 40;
+    public int MinPairHealth { get; init; } = 23;
+    public int MaxPairHealth { get; init; } = 44;
 
-    public int MinDamage { get; init; } = 8;
-    public int MaxDamage { get; init; } = 18;
+    public int MinDamage { get; init; } = 9;
+    public int MaxDamage { get; init; } = 21;
     public double PairDamage { get; init; } = 0.6;
     public double MinAttackDelay { get; init; } = 0.52;
     public double MaxAttackDelay { get; init; } = 1.72;
@@ -64,6 +86,8 @@ public sealed record CombatTuning
     public CombatTuning ScaledBy(double scale) => this with
     {
         PetReach = PetReach * scale,
+        CannonReach = CannonReach * scale,
+        SkillReach = SkillReach * scale,
         SpawnDistance = SpawnDistance * scale,
         GlitchSpeed = GlitchSpeed * scale,
         Standoffs = [.. Standoffs.Select(distance => distance * scale)],

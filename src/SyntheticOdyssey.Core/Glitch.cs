@@ -42,8 +42,12 @@ public sealed class Glitch(GlitchKind kind, double x, double y, int side, int he
 
     internal bool Gone => Action == GlitchAction.Die && ActionTime > DieLength || Action == GlitchAction.Leave && ActionTime > LeaveLength;
 
+    /// <summary>Seconds during which it can neither move nor attack.</summary>
+    public double StunnedFor { get; private set; }
+
     internal void Age(double seconds)
     {
+        StunnedFor = Math.Max(0, StunnedFor - seconds);
         ActionTime += seconds;
         HitAgo += seconds;
     }
@@ -52,6 +56,14 @@ public sealed class Glitch(GlitchKind kind, double x, double y, int side, int he
     {
         Action = action;
         ActionTime = 0;
+    }
+
+    /// <summary>Loses the attack it was preparing.</summary>
+    internal void Stun(double seconds)
+    {
+        if (!Active || Action == GlitchAction.Appear) return;
+        StunnedFor = Math.Max(StunnedFor, seconds);
+        if (Action != GlitchAction.Hover) Begin(GlitchAction.Hover);
     }
 
     internal void TakeHit(int damage)

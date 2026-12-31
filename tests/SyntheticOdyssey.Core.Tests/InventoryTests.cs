@@ -6,9 +6,9 @@ public class InventoryTests
 
     private static Item Make(Slot slot, string look, Rarity rarity = Rarity.Common, int upgrade = 0) => new(Tuning, slot, Looks.Find(look, slot)!, rarity, upgrade);
 
-    internal static Inventory Wearing(string set, Rarity rarity) => new(Tuning, new SavedGear
+    internal static Inventory Wearing(string set, Rarity rarity, WeaponType weapon = WeaponType.Blade, Skill skill = Skill.Barrier) => new(Tuning, new SavedGear
     {
-        Worn = [.. Enumerable.Range(0, 5).Select(slot => new SavedItem { Slot = slot, Look = set, Rarity = (int)rarity })],
+        Worn = [.. Enumerable.Range(0, 5).Select(slot => new SavedItem { Slot = slot, Look = set, Rarity = (int)rarity, WeaponType = (int)weapon, Skill = (int)skill })],
     });
 
     [Fact]
@@ -142,13 +142,34 @@ public class InventoryTests
     }
 
     [Fact]
+    public void Remembers_weapon_types_and_skills()
+    {
+        var inventory = Wearing(Looks.Military, Rarity.Rare, WeaponType.Axe, Skill.RailBeam);
+        var again = new Inventory(Tuning, inventory.Saved);
+        Assert.Equal(("Military Axe", WeaponType.Axe, Skill.RailBeam), (again[Slot.Weapon].Name, again.Outfit.WeaponType, again[Slot.Module].Skill));
+        Assert.Null(again[Slot.Helmet].Weapon);
+        Assert.Null(again[Slot.Helmet].Skill);
+    }
+
+    [Fact]
+    public void A_save_from_before_the_skills_gets_blades_and_always_the_same_skills()
+    {
+        var old = new SavedGear { Bag = [.. new[] { "base", "salvage", "military", "prototype" }.SelectMany(look => new[] { new SavedItem { Slot = 3, Look = look }, new SavedItem { Slot = 4, Look = look, Rarity = 1 } })] };
+        var bag = new Inventory(Tuning, old).Bag;
+        Assert.Equal(8, bag.Count);
+        Assert.All(bag.Where(item => item.Slot == Slot.Weapon), item => Assert.Equal(WeaponType.Blade, item.Weapon!.Type));
+        Assert.True(bag.Select(item => item.Skill).OfType<Skill>().Distinct().Count() > 1);
+        Assert.Equal(bag.Select(item => item.Skill), new Inventory(Tuning, old).Bag.Select(item => item.Skill));
+    }
+
+    [Fact]
     public void Leaves_out_what_it_does_not_know()
     {
         var inventory = new Inventory(Tuning, new SavedGear
         {
             Scrap = -4,
             Worn = [null, new SavedItem { Slot = 3, Look = "future" }, new SavedItem { Slot = 0, Look = "reactor" }, new SavedItem { Slot = 9, Look = "base" }],
-            Bag = [new SavedItem { Slot = 1, Look = "salvage", Upgrade = 99 }, new SavedItem { Slot = 1, Look = "salvage", Rarity = 12 }, new SavedItem()],
+            Bag = [new SavedItem { Slot = 1, Look = "salvage", Upgrade = 99 }, new SavedItem { Slot = 1, Look = "salvage", Rarity = 12 }, new SavedItem(), new SavedItem { Slot = 3, Look = "base", WeaponType = 8 }, new SavedItem { Slot = 4, Look = "base", Skill = 9 }],
         });
         Assert.Equal((Outfit.Base, 0, 5), (inventory.Outfit, inventory.Scrap, Assert.Single(inventory.Bag).Upgrade));
     }
