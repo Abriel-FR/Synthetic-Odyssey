@@ -1,7 +1,7 @@
 <Project>
   <PropertyGroup>
     <!-- A new version here, once on main, is published as a GitHub release: see "Release" in the README. -->
-    <Version>0.6.0</Version>
+    <Version>0.7.0</Version>
     <!-- Inside the program instead of a separate file: errors keep their line numbers. -->
     <DebugType>embedded</DebugType>
     <TargetFramework>net10.0</TargetFramework>

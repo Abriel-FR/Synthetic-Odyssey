@@ -52,6 +52,25 @@ jobs:
           if ($after.Progress.Level -lt 7) { throw 'The level was lost.' }
           if ($after.Progress.Level -eq 7 -and $after.Progress.Xp -le 1) { throw 'The pet did not save its progress in %APPDATA%.' }
 
+      - name: Check that the .exe fights with each type of weapon and each skill
+        run: |
+          $types = 'Blade', 'Cannon', 'Fists', 'Axe', 'Daggers'
+          $runs = foreach ($n in 0..4) {
+            $folder = "$env:RUNNER_TEMP\fight-$n"
+            New-Item -ItemType Directory $folder | Out-Null
+            $worn = "[{ `"Slot`": 3, `"Look`": `"base`", `"WeaponType`": $n }, { `"Slot`": 4, `"Look`": `"base`", `"Skill`": $n }]"
+            "{ `"Version`": 1, `"Progress`": { `"Level`": 7 }, `"Gear`": { `"Worn`": $worn } }" | Out-File "$folder\save.json" -Encoding ascii
+            [pscustomobject]@{ Type = $types[$n]; Folder = $folder; Pet = Start-Process publish\SyntheticOdyssey.exe -ArgumentList "--fight --data `"$folder`"" -PassThru }
+          }
+          Start-Sleep -Seconds 75
+          $failed = foreach ($run in $runs) {
+            $outfit = (Get-ChildItem "$($run.Folder)\Outfit" -Filter *.sprites -ErrorAction SilentlyContinue).Name
+            "$($run.Type): stopped $($run.Pet.HasExited), processor $($run.Pet.TotalProcessorTime.TotalSeconds) s, outfit $outfit" | Out-Host
+            if ($run.Pet.HasExited -or $outfit -notlike "*-$($run.Type)-*") { $run.Type }
+            if (-not $run.Pet.HasExited) { Stop-Process -Id $run.Pet.Id }
+          }
+          if ($failed) { throw "These pets stopped or did not take their weapon: $failed" }
+
       - name: Publish the release
         if: github.event_name == 'push'
         run: |
