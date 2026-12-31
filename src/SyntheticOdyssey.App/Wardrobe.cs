@@ -57,13 +57,17 @@ internal sealed class Wardrobe(string folder)
     {
         string path = Path.Combine(folder, $"{outfit.Helmet}-{outfit.Torso}-{outfit.Legs}-{outfit.Weapon}.{Version}.sprites");
         try { return SpriteSheet.Open(path); }
-        catch (Exception e) when (e is IOException or InvalidDataException) { } // not made yet, or damaged
+        catch (Exception) { } // not made yet, or damaged in any way: it is made again
 
         Directory.CreateDirectory(folder);
         string draft = path + ".tmp";
-        File.WriteAllBytes(draft, OutfitPictures.Compose(outfit, Piece));
+        using (var file = File.Create(draft))
+        {
+            file.Write(OutfitPictures.Compose(outfit, Piece));
+            file.Flush(flushToDisk: true); // otherwise a power cut could leave an empty file under the final name
+        }
         File.Move(draft, path, overwrite: true);
-        foreach (string old in Directory.EnumerateFiles(folder, "*.sprites"))
+        foreach (string old in Directory.EnumerateFiles(folder, "*.sprites*")) // and the drafts of a work that was cut short
             if (old != path)
                 try { File.Delete(old); }
                 catch (IOException) { } // the next change will do it
