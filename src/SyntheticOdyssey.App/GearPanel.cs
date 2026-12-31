@@ -30,7 +30,7 @@ internal sealed class GearPanel : PanelWindow
     private readonly MenuActions _menu;
     private readonly ItemPictures _pictures = new();
     private readonly Border _stats, _side;
-    private readonly Border _message = new() { Background = Theme.Dark, BorderThickness = new Thickness(4, 0, 0, 0), Padding = new Thickness(12, 5, 14, 6), CornerRadius = new CornerRadius(4), HorizontalAlignment = HorizontalAlignment.Center, Visibility = Visibility.Hidden };
+    private readonly Border _message = new() { Background = Theme.Dark, BorderThickness = new Thickness(4, 0, 0, 0), Padding = new Thickness(12, 5, 14, 6), CornerRadius = new CornerRadius(4), HorizontalAlignment = HorizontalAlignment.Center, Visibility = Visibility.Hidden, MinHeight = 34 };
     private readonly DispatcherTimer _messageTimer = new() { Interval = TimeSpan.FromSeconds(5) };
 
     private Item? _selected;
