@@ -2,7 +2,7 @@
 
 One sprint = one version that Abriel-FR can run and try. Their feedback shapes what comes next.
 
-**Where we are:** design done, sprints 1 to 7 finished and approved by Abriel-FR. Next: sprint 8, the props.
+**Where we are:** design done, sprints 1 to 8 finished and approved by Abriel-FR. Next: sprint 9, the events.
 
 ## Overview
 
@@ -16,7 +16,7 @@ One sprint = one version that Abriel-FR can run and try. Their feedback shapes w
 | 5. Art direction | discover the real look of the game: pet, enemies, gear and menu | ✅ Done |
 | 6. Loot | equip it and see its armor change | ✅ Done |
 | 7. Variety | see several fighting styles, weapons and sets | ✅ Done |
-| 8. Props | grab an object and throw it at an enemy | To do |
+| 8. Props | grab an object and throw it at an enemy | ✅ Done |
 | 9. Events | help it reach a place with your windows | To do |
 | 10. Merchant and rarities | buy, sell and hunt for unique items | To do |
 | 11. Assistant | get your Windows notifications from the pet | To do |
@@ -265,9 +265,32 @@ The `.exe` goes from 19.9 to 36.7 MB: 16 more weapons, and 8 more moves drawn fo
 
 ### Sprint 8: Props
 
-- [ ] Small breakable objects, which give scrap
-- [ ] Objects to grab and throw: worth about 3 blows of the pet, and the enemy is stunned
-- [ ] Props that change with level tiers, using the 3 places of sprint 5
+- [x] Rules: small breakable objects, which give scrap
+- [x] Rules: objects to grab and throw, worth 3 blows of the pet, and the enemy is stunned
+- [x] Rules: props that change with time and with level tiers, using the 3 places of sprint 5
+- [x] Pictures of the 21 props in the game, with the grab and the throw. They add 1.4 MB to the `.exe`
+- [x] RAM and CPU measured with the props on the screen
+- [x] Tried by Abriel-FR: approved on 2026-12-31
+
+**Rules chosen:**
+
+- Three props at a time on the taskbar, one to break and two to throw. The mock-up shows four: each one hides a bit of the screen, so there is one less.
+- The scrapyard from level 1, the neon alley from level 10, the laboratory from level 20, like the sets of the same style. The props of the old place leave when the level is reached.
+- Three clicks break a prop, which gives 1 to 3 scrap. Another one comes 6 to 12 minutes later. A prop that nobody touches is replaced after 20 to 30 minutes, for nothing.
+- A throw stuns for 3 seconds, as in the mock-up. The prop breaks on the glitch and gives its scrap too. A prop that falls from high breaks, and stays whole when it is put down gently.
+- Every 10 to 20 minutes, the pet breaks a prop itself. It never touches the ones to throw.
+- In simulation, 8 hours give about 30 to 50 scrap when the pet is alone, and about 320 when every prop is broken as soon as it comes. The searches of the pet give an estimated 400 to 500.
+- Props only stand on the taskbar. They fly in front of the windows and do not land on them.
+- Props are not saved: others come at the next start.
+- The numbers are in `PropTuning.cs`, and the names and sizes in `Prop.cs`.
+
+**Resource use:** measured on Abriel-FR's PC, 3 pets at the same time, each with its 3 props. The props cost 1 to 2 MB of RAM.
+
+| Situation | RAM | Processor (one core) |
+| --- | --- | --- |
+| Rest | 17 MB | 1.2% |
+| Walk | 17 MB | 2.2% |
+| Non-stop fights | 26 MB | 3.8% |
 
 ### Sprint 9: Events
 

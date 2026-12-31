@@ -96,6 +96,9 @@ public sealed class Combat
     /// <summary>A click on a glitch helps the pet.</summary>
     public void Click(Glitch glitch, Pet pet) => HitGlitch(glitch, pet, _tuning.ClickPower);
 
+    /// <summary>A prop thrown at a glitch.</summary>
+    public void Throw(Glitch glitch, Pet pet, double power, double stun) => HitGlitch(glitch, pet, power, stun);
+
     /// <summary>A click on the pet while it is switched off.</summary>
     public void HelpReboot()
     {
