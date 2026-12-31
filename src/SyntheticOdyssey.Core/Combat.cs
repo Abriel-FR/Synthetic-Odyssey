@@ -90,12 +90,14 @@ public sealed class Combat
         _strikeIn = 0;
         _health = PetMaxHealth;
 
-        // Measured against a pet of this level with the equipment it starts with, so that anything better is a real advantage.
+        // Measured against a pet of this level with the equipment it starts with. Better equipment makes the glitches a part
+        // stronger, so that fights stay a challenge, but never as much as it helps the pet.
         var tuning = _progress.Tuning;
         int level = _progress.Level;
-        PetStats first = tuning.FirstLevel, now = _plain.Total(tuning.StatsAt(level));
-        double toughness = (double)now.Attack / first.Attack * StrikeRate(now.Speed);
-        double strength = (double)now.Health / first.Health * DamageTaken(first.Defense) / DamageTaken(now.Defense);
+        PetStats first = tuning.FirstLevel, plain = _plain.Total(tuning.StatsAt(level)), worn = Stats;
+        double gear = Math.Max(1, Offense(worn) * Endurance(worn) / (Offense(plain) * Endurance(plain)));
+        double toughness = Offense(plain) / Offense(first) * Math.Pow(gear, _tuning.HealthPerGear);
+        double strength = Endurance(plain) / Endurance(first) * Math.Pow(gear, _tuning.DamagePerGear);
 
         bool pair = _random.NextDouble() < Math.Min(_tuning.MaxPairChance, _tuning.PairChance + _tuning.PairChancePerLevel * (level - 1));
         int side = HasRoom(pet.Facing, _tuning.SpawnDistance, pet, area) ? pet.Facing : -pet.Facing;
@@ -104,6 +106,9 @@ public sealed class Combat
         var kind = (GlitchKind)_random.Next(kinds);
         AddGlitch(side, kind);
         if (pair) AddGlitch(-side, (GlitchKind)_random.Next(kinds));
+
+        double Offense(PetStats stats) => stats.Attack * StrikeRate(stats.Speed);
+        double Endurance(PetStats stats) => stats.Health / DamageTaken(stats.Defense);
 
         void AddGlitch(int at, GlitchKind kind)
         {

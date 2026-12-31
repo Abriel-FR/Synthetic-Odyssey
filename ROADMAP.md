@@ -187,11 +187,10 @@ Placed before loot, because visible gear depends on the final style.
 - Salvage pieces and the 9 mismatched ones drop from level 1, military from level 10, prototype from level 20.
 - PC off or pet paused: 8 scrap and one item per hour, with 8 hours counted at most.
 - Full set, +5%: Health for the base set, Luck for salvage, Attack for military, Speed for prototype.
-- Glitches are measured against a pet that wears the starting equipment. With it, the pet wins between 80 and 93% of its fights without help, as before. Better equipment wins more: at least 94% in the two cases tested, a rare salvage set at level 5 and a very rare prototype set at level 30.
+- Glitches are measured against a pet that wears the starting equipment. With it, the pet wins between 80 and 93% of its fights without help, as before. Better equipment also makes the glitches stronger, but less than it helps the pet (Abriel-FR found the fights a bit easy). In simulation, a pet with about 60 items wins 92 to 95% of its fights instead of nearly all, in about 7 seconds.
 - A save from before the loot keeps its level, and starts with the base set.
 - When a bag is full of locked or legendary pieces, a new legendary still goes in: it is never lost.
 - To choose what it wears, the pet counts attack more than defense, speed and luck. Otherwise some pets traded their attack for luck and lost more fights.
-- To balance in sprint 10: in simulation, a pet that has found about 50 items, less than one day, wins almost every fight without help.
 - The numbers are in `Item.cs` and `Loot.cs`.
 
 **Visible gear:** each piece is drawn apart, with its depth. The game puts the outfit together, so 7 heads, 7 torsos, 7 pairs of legs and 4 swords give 1,372 looks without storing them all. It takes 4 to 5 seconds in the background for each change of outfit, and the pet keeps its previous look meanwhile. On the very first start, the pet appears after these few seconds. The result, about 5 MB, is kept in `%LOCALAPPDATA%\SyntheticOdyssey\Outfit`, so the next starts are immediate.
