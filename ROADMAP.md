@@ -1,231 +1,231 @@
 # Roadmap
 
-Un sprint = une version que Jérémie peut lancer et essayer. Son retour ajuste la suite.
+One sprint = one version that Jérémie can run and try. Their feedback shapes what comes next.
 
-**Où on en est :** conception terminée, sprints 1 à 5 terminés et validés par Jérémie. Avant le sprint 6, 9 pièces d'armure hors set sont en cours de dessin.
+**Where we are:** design done, sprints 1 to 5 finished and approved by Jérémie. Before sprint 6, 9 armor pieces that belong to no set are being drawn.
 
-## Vue d'ensemble
+## Overview
 
-| Sprint | À la fin, tu peux… | État |
+| Sprint | At the end, you can… | Status |
 | --- | --- | --- |
-| 0. Conception | lire toutes les règles du jeu | ✅ Terminé |
-| 1. Il marche | voir le pet marcher sur ta barre des tâches et tes fenêtres | ✅ Terminé |
-| 2. Il s'installe | le laisser tourner toute la journée sans qu'il gêne | ✅ Terminé |
-| 3. Premier combat | le voir battre un glitch et l'aider d'un clic | ✅ Terminé |
-| 4. Il progresse | le retrouver plus fort chaque jour | ✅ Terminé |
-| 5. Direction artistique | découvrir le vrai look du jeu : pet, ennemis, équipement et menu | ✅ Terminé |
-| 6. Butin | l'équiper et voir son armure changer | À faire |
-| 7. Variété | voir plusieurs styles de combat, armes et sets | À faire |
-| 8. Décors | attraper un objet et le lancer sur un ennemi | À faire |
-| 9. Événements | l'aider à atteindre une zone avec tes fenêtres | À faire |
-| 10. Marchand et raretés | acheter, vendre et chasser les objets uniques | À faire |
-| 11. Assistant | recevoir tes notifications Windows par le pet | À faire |
+| 0. Design | read all the rules of the game | ✅ Done |
+| 1. It walks | see the pet walk on your taskbar and your windows | ✅ Done |
+| 2. It settles in | let it run all day without it getting in the way | ✅ Done |
+| 3. First fight | see it beat a glitch and help it with a click | ✅ Done |
+| 4. It grows | find it stronger every day | ✅ Done |
+| 5. Art direction | discover the real look of the game: pet, enemies, gear and menu | ✅ Done |
+| 6. Loot | equip it and see its armor change | To do |
+| 7. Variety | see several fighting styles, weapons and sets | To do |
+| 8. Props | grab an object and throw it at an enemy | To do |
+| 9. Events | help it reach a place with your windows | To do |
+| 10. Merchant and rarities | buy, sell and hunt for unique items | To do |
+| 11. Assistant | get your Windows notifications from the pet | To do |
 
-Le jeu devient jouable au sprint 3 et son contenu de départ est complet au sprint 10.
+The game becomes playable in sprint 3, and its starting content is complete in sprint 10.
 
-## Détail des sprints
+## Sprint details
 
-Seul le sprint en cours est vraiment détaillé. Les autres sont précisés au moment de les commencer.
+Only the current sprint is really detailed. The others are refined when they start.
 
-### Sprint 1 : Il marche
+### Sprint 1: It walks
 
-- [x] Pet en version simple : silhouette ramassée et visière, sans détails (le vrai dessin vient au sprint 5)
-- [x] Animations : repos, marche, chute
-- [x] Marche sur la barre des tâches
-- [x] Marche sur le sommet des fenêtres, sans jamais entrer dedans
-- [x] Chute sans dégâts si la fenêtre disparaît
-- [x] Les clics passent à travers, sauf sur le pet
-- [x] Mesure de la RAM, du CPU et du GPU sur le PC de Jérémie
+- [x] Simple version of the pet: stocky shape and visor, no details (the real design comes in sprint 5)
+- [x] Animations: rest, walk, fall
+- [x] Walks on the taskbar
+- [x] Walks on top of windows, without ever going inside them
+- [x] Falls without harm when the window disappears
+- [x] Clicks go through, except on the pet
+- [x] RAM, CPU and GPU measured on Jérémie's PC
 
-**Résultat mesuré** (Ryzen 5 3600, RTX 3060, écran 3840 × 1080, `tools/measure.ps1`, 12 secondes par mesure) :
+**Measured result** (Ryzen 5 3600, RTX 3060, 3840 × 1080 screen, `tools/measure.ps1`, 12 seconds per measurement):
 
-| Dessin par | Action | RAM privée | CPU (% d'un cœur) | GPU |
+| Drawn by | Action | Private RAM | CPU (% of one core) | GPU |
 | --- | --- | --- | --- | --- |
-| Processeur (choisi) | Repos | 21 Mo | 0,9 % | 0 % |
-| Processeur (choisi) | Marche | 22 Mo | 2,9 % | 0 % |
-| Carte graphique | Repos | 31 Mo | 5,3 % | 0,1 % |
-| Carte graphique | Marche | 29 Mo | 4,7 % | 0,2 % |
+| Processor (chosen) | Rest | 21 MB | 0.9% | 0% |
+| Processor (chosen) | Walk | 22 MB | 2.9% | 0% |
+| Graphics card | Rest | 31 MB | 5.3% | 0.1% |
+| Graphics card | Walk | 29 MB | 4.7% | 0.2% |
 
-En comptant les bibliothèques partagées avec Windows, la RAM est d'environ 80 Mo.
+Counting the libraries shared with Windows, RAM is around 80 MB.
 
-**Décision (30/12/2026) :** garder WPF, avec le dessin par le processeur. Les repères (moins de 100 Mo de RAM, moins de 2 % d'un cœur au repos) sont tenus.
+**Decision (2026-12-30):** keep WPF, with drawing done by the processor. The targets (under 100 MB of RAM, under 2% of one core at rest) are met.
 
-Ajouté pour pouvoir l'essayer : attraper le pet à la souris et le déposer, et clic droit puis « Quit » pour le fermer.
+Added so that it could be tried: pick the pet up with the mouse and drop it, and right-click then "Quit" to close it.
 
-### Sprint 2 : Il s'installe
+### Sprint 2: It settles in
 
-- [x] Pause automatique en plein écran : le pet se cache pendant un jeu, une vidéo ou une présentation
-- [x] Il se tient quand la fenêtre bouge lentement (fait au sprint 1)
-- [x] Expressions de la visière et bulles d'emotes
-- [x] Premier lancement : nom du pet, écran, sons (coupés, et sans effet pour le moment), démarrage avec Windows
-- [x] Icône près de l'horloge : pause et réglages
-- [x] Sauvegarde des réglages et de la position
+- [x] Automatic pause in full screen: the pet hides during a game, a video or a presentation
+- [x] It holds on when the window moves slowly (done in sprint 1)
+- [x] Visor expressions and emote bubbles
+- [x] First launch: name of the pet, screen, sounds (off, and with no effect for now), start with Windows
+- [x] Icon next to the clock: pause and settings
+- [x] Settings and position are saved
 
-**Résultat mesuré** (même PC, `tools/measure.ps1`) :
+**Measured result** (same PC, `tools/measure.ps1`):
 
-| Action | RAM privée | CPU (% d'un cœur) | GPU |
+| Action | Private RAM | CPU (% of one core) | GPU |
 | --- | --- | --- | --- |
-| Repos | 21 Mo | 1,0 % | 0 % |
-| Marche | 23 Mo | 3 à 4 % | 0 % |
-| Pause | 15 Mo | 0 % | 0 % |
+| Rest | 21 MB | 1.0% | 0% |
+| Walk | 23 MB | 3 to 4% | 0% |
+| Paused | 15 MB | 0% | 0% |
 
-Mesurées en même temps, les versions des sprints 1 et 2 consomment autant en marche (3,5 %). Après l'ouverture des réglages, la RAM monte à environ 31 Mo jusqu'au prochain lancement.
+Measured side by side, the versions of sprints 1 and 2 use the same amount while walking (3.5%). After the settings have been opened, RAM goes up to about 31 MB until the next launch.
 
-Pas encore vérifié : plusieurs écrans, car le PC n'en a qu'un, et la pause pendant un vrai jeu.
+Not checked yet: several screens, because the PC has only one, and the pause during a real game.
 
-Ajouté : un clic sur le pet lui fait plaisir (un cœur), en attendant la page de stats du sprint 4.
+Added: a click on the pet pleases it (a heart), until the stats page of sprint 4.
 
-### Sprint 3 : Premier combat
+### Sprint 3: First fight
 
-- [x] Premier glitch, qui apparaît toutes les 1 à 3 minutes, parfois par deux (40 secondes à 1 minute depuis le sprint 4)
-- [x] Lame et coup rapide, combat de 5 à 15 secondes
-- [x] Clic sur l'ennemi = un coup du pet, avec effet d'impact
-- [x] Défaite sans perte, redémarrage plus rapide si on l'aide
+- [x] First glitch, which appears every 1 to 3 minutes, sometimes in pairs (40 seconds to 1 minute since sprint 4)
+- [x] Blade and quick blow, fights of 5 to 15 seconds
+- [x] A click on the enemy = one blow of the pet, with an impact effect
+- [x] Defeat costs nothing, and the restart is faster with help
 
-**Règles choisies :** sans aide, le pet gagne entre 80 et 93 % de ses combats, en 8 secondes environ. Après 15 secondes, les glitchs s'en vont. Après une défaite, chaque clic sur le pet fait gagner 15 secondes sur les 2 à 3 minutes d'attente, et la barre de sa visière montre où il en est. Tous ces nombres sont dans `CombatTuning.cs`.
+**Rules chosen:** without help, the pet wins between 80 and 93% of its fights, in about 8 seconds. After 15 seconds, the glitches leave. After a defeat, each click on the pet saves 15 seconds of the 2 to 3 minutes of waiting, and the bar on its visor shows how far along it is. All these numbers are in `CombatTuning.cs`.
 
-**Résultat mesuré** (même PC, `tools/measure.ps1`, 24 secondes, les quatre en même temps) :
+**Measured result** (same PC, `tools/measure.ps1`, 24 seconds, all four at the same time):
 
-| Action | RAM privée | CPU (% d'un cœur) | GPU |
+| Action | Private RAM | CPU (% of one core) | GPU |
 | --- | --- | --- | --- |
-| Repos | 23 Mo | 1,2 % | 0 % |
-| Marche | 26 Mo | 2,6 % | 0 % |
-| Combats sans arrêt | 23 à 32 Mo | 3,7 % | 0 % |
-| Pause | 15 Mo | 0 % | 0 % |
+| Rest | 23 MB | 1.2% | 0% |
+| Walk | 26 MB | 2.6% | 0% |
+| Non-stop fights | 23 to 32 MB | 3.7% | 0% |
+| Paused | 15 MB | 0% | 0% |
 
-La RAM ne monte pas de combat en combat (vérifié pendant une minute de combats sans arrêt).
+RAM does not grow from one fight to the next (checked during one minute of non-stop fights).
 
-**Retour de Jérémie :** le glitch est un peu fort, le pet perd souvent. L'équilibrage est prévu au sprint 10.
+**Jérémie's feedback:** the glitch is a bit strong, the pet often loses. Balancing is planned for sprint 10.
 
-Pour voir des combats sans attendre : option `--fight`, et `--lose` pour voir une défaite (voir le README).
+To see fights without waiting: option `--fight`, and `--lose` to see a defeat (see the README).
 
-### Sprint 4 : Il progresse
+### Sprint 4: It grows
 
-- [x] Niveaux et 5 stats : PV, attaque, défense, vitesse, chance
-- [x] Page de stats en cliquant sur le pet, ou par le menu du clic droit
-- [x] Page de stats déplaçable à la souris, qui se rouvre au même endroit (demande de Jérémie)
-- [x] Ennemis plus dangereux avec les niveaux
-- [x] Petite progression quand le PC est éteint
-- [x] Sauvegarde qui résiste à une coupure de courant pendant l'écriture, avant d'y mettre les niveaux
+- [x] Levels and 5 stats: health, attack, defense, speed, luck
+- [x] Stats page by clicking the pet, or from the right-click menu
+- [x] Stats page that can be dragged with the mouse and opens again in the same place (Jérémie's request)
+- [x] Enemies get more dangerous with levels
+- [x] Small progress while the PC is off
+- [x] Save that survives a power cut during writing, before levels are stored in it
 
-**Règles choisies :**
+**Rules chosen:**
 
-- Un glitch arrive 40 secondes à 1 minute après la fin du combat précédent, au lieu de 1 à 3 minutes : Jérémie trouvait le rythme trop lent.
-- Un glitch seul rapporte 6 XP, un glitch en duo 4 XP, même si le combat est perdu ensuite. Il n'y a pas de niveau maximum.
-- À 8 heures d'utilisation par jour, une simulation atteint le niveau 30 en 3 à 4 semaines.
-- Les PV et les dégâts des glitchs suivent le niveau du pet, et les duos deviennent un peu plus fréquents. Sans aide, le pet gagne entre 80 et 93 % de ses combats aux niveaux 1, 10, 30 et 60 en simulation, toujours en moins de 15 secondes.
-- PC éteint, en veille ou pet en pause : 60 XP par heure, environ un quart du rythme normal, avec 8 heures comptées au maximum. Le résumé s'affiche après une heure d'absence.
-- La chance est affichée et monte, mais elle ne sert à rien avant le butin du sprint 6.
-- La sauvegarde est écrite après chaque combat gagné, avec une copie de la précédente. Si elle est abîmée, le jeu reprend la copie.
-- Les nombres sont dans `CombatTuning.cs` et `Progress.cs`. La force du clic a maintenant son propre réglage (`ClickPower`), encore à 1.
+- A glitch arrives 40 seconds to 1 minute after the end of the previous fight, instead of 1 to 3 minutes: Jérémie found the pace too slow.
+- A glitch alone gives 6 XP, a glitch in a pair 4 XP, even if the fight is lost afterwards. There is no maximum level.
+- At 8 hours of use a day, a simulation reaches level 30 in 3 to 4 weeks.
+- The health and damage of glitches follow the level of the pet, and pairs become a little more frequent. Without help, the pet wins between 80 and 93% of its fights at levels 1, 10, 30 and 60 in simulation, always in under 15 seconds.
+- PC off, asleep or pet paused: 60 XP per hour, about a quarter of the normal pace, with 8 hours counted at most. The summary shows after an hour away.
+- Luck is displayed and goes up, but it does nothing before the loot of sprint 6.
+- The save is written after each fight won, with a copy of the previous one. If it is damaged, the game uses the copy.
+- The numbers are in `CombatTuning.cs` and `Progress.cs`. The strength of the click now has its own setting (`ClickPower`), still at 1.
 
-**Résultat mesuré** (même PC, `tools/measure.ps1`, 24 secondes, versions des sprints 3 et 4 en même temps) :
+**Measured result** (same PC, `tools/measure.ps1`, 24 seconds, versions of sprints 3 and 4 at the same time):
 
-| Action | RAM privée, sprint 3 | RAM privée, sprint 4 | CPU, sprint 3 | CPU, sprint 4 | GPU |
+| Action | Private RAM, sprint 3 | Private RAM, sprint 4 | CPU, sprint 3 | CPU, sprint 4 | GPU |
 | --- | --- | --- | --- | --- | --- |
-| Repos | 23 Mo | 23 Mo | 1,4 % | 1,2 % | 0 % |
-| Marche | 26 Mo | 25 Mo | 3,4 % | 3,3 % | 0 % |
-| Combats sans arrêt | 27 Mo | 27 à 30 Mo | 4,1 à 5,5 % | 4,6 à 5,2 % | 0 % |
+| Rest | 23 MB | 23 MB | 1.4% | 1.2% | 0% |
+| Walk | 26 MB | 25 MB | 3.4% | 3.3% | 0% |
+| Non-stop fights | 27 MB | 27 to 30 MB | 4.1 to 5.5% | 4.6 to 5.2% | 0% |
 
-Le sprint 4 ne coûte donc rien de plus. Les deux versions dépassent les 3,7 % notés au sprint 3, car davantage de pets tournaient pendant la mesure. Ouvrir la page de stats ajoute 4 à 8 Mo.
+So sprint 4 costs nothing more. Both versions exceed the 3.7% noted in sprint 3, because more pets were running during the measurement. Opening the stats page adds 4 to 8 MB.
 
-Pas testé : une vraie coupure de courant. Les tests simulent une sauvegarde abîmée ou à moitié écrite.
+Not tested: a real power cut. The tests simulate a save that is damaged or half written.
 
-### Sprint 5 : Direction artistique
+### Sprint 5: Art direction
 
-Placé avant le butin, car l'équipement visible dépend du style final.
+Placed before loot, because visible gear depends on the final style.
 
-**Méthode :** chaque élément est modélisé en 3D dans Blender, puis transformé en images que le jeu affiche. Jérémie valide les éléments un par un, avant l'intégration dans le jeu.
+**Method:** each element is modeled in 3D in Blender, then turned into pictures that the game displays. Jérémie approves the elements one by one, before they go into the game.
 
-- [x] Personnage : « Sentinelle », avec visière noire et yeux lumineux à 4 expressions
-- [x] Armures : 4 sets, soit le set de base (blanc, d'après la Sentinelle), récupération, militaire et prototype avancé
-- [x] Armes : 20 armes, soit 5 types (lame, canon, poings, grande hache à deux mains, paire de dagues) pour chacun des 4 sets
-- [x] Effets de combat
-- [x] Ennemis, avec un léger effet glitch : drone, araignée, fauve, gros costaud simiesque, méduse « plug and play » et bipède
-- [x] Petits décors : 21 objets, soit 7 par lieu (décharge, ruelle néon et laboratoire)
-- [x] Réactions du pet : coup reçu et défaite
-- [x] Mouvements sur les fenêtres : saut, montée en s'accrochant au bord, tenue, chute, pet attrapé à la souris
-- [x] Compétences des modules : bouclier (Barrier), soin (Nano Repair), onde de choc (Shockwave), rayon (Rail Beam) et salve de missiles (Missile Swarm)
-- [x] Maquette du menu et de l'inventaire
-- [x] Intégration dans le jeu : pet de 150 pixels de haut, vitesse de marche accordée à cette taille, consommation mesurée
-- [x] Essai par Jérémie : validé le 31/12/2026
+- [x] Character: "Sentinelle", with a black visor and glowing eyes with 4 expressions
+- [x] Armor: 4 sets, which are the base set (white, based on the Sentinelle), salvage, military and advanced prototype
+- [x] Weapons: 20 weapons, which are 5 types (blade, cannon, fists, two-handed great axe, pair of daggers) for each of the 4 sets
+- [x] Combat effects
+- [x] Enemies, with a light glitch effect: drone, spider, hound, big ape-like brute, "plug and play" jellyfish and biped
+- [x] Small props: 21 objects, 7 per place (scrapyard, neon alley and laboratory)
+- [x] Pet reactions: hit and defeat
+- [x] Movements on windows: jump, climb by the edge, hold on, fall, pet picked up with the mouse
+- [x] Module skills: shield (Barrier), healing (Nano Repair), shockwave (Shockwave), beam (Rail Beam) and missile salvo (Missile Swarm)
+- [x] Mock-up of the menu and inventory
+- [x] Integration into the game: pet 150 pixels tall, walking speed matched to that size, resource use measured
+- [x] Tried by Jérémie: approved on 2026-12-31
 
-**Dans le jeu :** le pet avec le set de base et l'épée, ses réactions, ses mouvements sur les fenêtres et les six ennemis. Les autres armures et armes, les compétences, les décors et le menu arrivent avec leurs sprints (6 à 8).
+**In the game:** the pet with the base set and the sword, its reactions, its movements on windows and the six enemies. The other armor and weapons, the skills, the props and the menu arrive with their sprints (6 to 8).
 
-**Consommation :** les images restent compressées dans le programme et une seule est lue à la fois. Le jeu les donne directement à Windows, et ne redessine rien quand l'image ne change pas.
+**Resource use:** the pictures stay compressed inside the program and only one is read at a time. The game hands them directly to Windows, and redraws nothing when the picture does not change.
 
-| Situation | RAM | Processeur (un cœur) | Carte graphique |
+| Situation | RAM | Processor (one core) | Graphics card |
 | --- | --- | --- | --- |
-| Repos | 14 Mo | 0,4 à 0,8 % | 0 % |
-| Marche | 14 Mo | 1 à 1,6 % | 0 % |
-| Combats sans arrêt | 20 Mo | 1,7 à 2,2 % | 0 % |
-| En pause | 7 Mo | 0 % | 0 % |
+| Rest | 14 MB | 0.4 to 0.8% | 0% |
+| Walk | 14 MB | 1 to 1.6% | 0% |
+| Non-stop fights | 20 MB | 1.7 to 2.2% | 0% |
+| Paused | 7 MB | 0% | 0% |
 
-### Sprint 6 : Butin
+### Sprint 6: Loot
 
-- [ ] Avant l'intégration des armes et armures, dessiner 9 pièces d'armure hors set, volontairement dépareillées : 3 têtes, 3 torses et 3 jambes. Elles ajoutent du hasard au butin
-- [ ] Fouille de trésors
-- [ ] 5 emplacements : arme, casque, torse, jambes, module
-- [ ] Raretés Commun à Légendaire
-- [ ] Set de base : le pet commence avec l'armure blanche et l'épée, et les autres armes blanches se trouvent en butin
-- [ ] Set de récupération, visible sur le pet, et bonus de set complet
-- [ ] Module : un bonus de stat, puis une compétence au sprint 7
-- [ ] Inventaire de 20 places, équipement automatique ; une pièce équipée par le joueur se verrouille
-- [ ] Recyclage : ferraille pour Commun et Rare, noyaux pour Très rare et Légendaire
-- [ ] Amélioration de l'équipement, jusqu'à +5
+- [ ] Before the weapons and armor go into the game, draw 9 armor pieces that belong to no set, mismatched on purpose: 3 heads, 3 torsos and 3 pairs of legs. They add randomness to the loot
+- [ ] Treasure digging
+- [ ] 5 slots: weapon, helmet, torso, legs, module
+- [ ] Rarities from Common to Legendary
+- [ ] Base set: the pet starts with the white armor and the sword, and the other white weapons are found as loot
+- [ ] Salvage set, visible on the pet, and full set bonus
+- [ ] Module: a stat bonus, then a skill in sprint 7
+- [ ] Inventory with 20 slots, automatic equipping; a piece equipped by the player gets locked
+- [ ] Recycling: scrap for Common and Rare, cores for Very rare and Legendary
+- [ ] Gear upgrades, up to +5
 
-### Sprint 7 : Variété
+### Sprint 7: Variety
 
-- [ ] Coup chargé, esquive avec contre, attaque spéciale par arme
-- [ ] Canon, poings, grande hache à deux mains et paire de dagues
-- [ ] Compétences des modules : chaque module en donne une au hasard parmi les 5, qui se redéclenche après un délai. L'effet et le délai sont meilleurs selon la rareté, et les chiffres se règlent en jouant
-- [ ] Sets militaire et prototype avancé
-- [ ] Nouveaux glitchs avec leurs propres attaques
+- [ ] Charged blow, dodge with counter, special attack per weapon
+- [ ] Cannon, fists, two-handed great axe and pair of daggers
+- [ ] Module skills: each module gives one at random among the 5, which triggers again after a delay. The effect and the delay get better with rarity, and the numbers are tuned by playing
+- [ ] Military and advanced prototype sets
+- [ ] New glitches with their own attacks
 
-### Sprint 8 : Décors
+### Sprint 8: Props
 
-- [ ] Petits objets destructibles, qui donnent de la ferraille
-- [ ] Objets à attraper et à lancer : environ 3 coups du pet, et l'ennemi est étourdi
-- [ ] Décors qui changent par paliers de niveau, avec les 3 lieux du sprint 5
+- [ ] Small breakable objects, which give scrap
+- [ ] Objects to grab and throw: worth about 3 blows of the pet, and the enemy is stunned
+- [ ] Props that change with level tiers, using the 3 places of sprint 5
 
-### Sprint 9 : Événements
+### Sprint 9: Events
 
-- [ ] Déclenchement toutes les 20 à 40 minutes, sans perte si ignoré
-- [ ] Escalier de fenêtres
-- [ ] Vague d'ennemis
-- [ ] Pet coincé
-- [ ] Coffre à rythme
-- [ ] Glitch voleur
+- [ ] One every 20 to 40 minutes, nothing lost if ignored
+- [ ] Staircase of windows
+- [ ] Wave of enemies
+- [ ] Stuck pet
+- [ ] Rhythm chest
+- [ ] Thief glitch
 
-### Sprint 10 : Marchand et raretés
+### Sprint 10: Merchant and rarities
 
-- [ ] Crédits et marchand ambulant
-- [ ] 5 objets uniques, un par type d'arme, à dessiner
-- [ ] Capacités à débloquer avec les noyaux, dont la marche sous les fenêtres
-- [ ] Équilibrage : premier set en 2 à 3 jours, tout le contenu en 3 à 4 semaines
-- [ ] Équilibrage des combats : comprendre pourquoi Jérémie voit le pet perdre souvent, alors que les simulations du sprint 3 donnaient 80 à 93 % de victoires
-- [ ] Ennemis plus faibles après une défaite, le temps que le pet progresse
-- [ ] Équilibrage du clic : Jérémie le trouve un peu trop fort (aujourd'hui, un clic vaut un coup du pet)
+- [ ] Credits and traveling merchant
+- [ ] 5 unique items, one per weapon type, still to be drawn
+- [ ] Abilities to unlock with cores, including walking under windows
+- [ ] Pacing: first full set in 2 to 3 days, all the content in 3 to 4 weeks
+- [ ] Combat balance: find out why Jérémie often sees the pet lose, when the simulations of sprint 3 gave 80 to 93% of wins
+- [ ] Weaker enemies after a defeat, while the pet grows
+- [ ] Click balance: Jérémie finds it a bit too strong (today, one click is worth one blow of the pet)
 
-### Sprint 11 : Assistant
+### Sprint 11: Assistant
 
-- [ ] Lecture des notifications Windows (demande une application signée)
-- [ ] Annonce des mails, rendez-vous et messages système
-- [ ] Réactions du pet selon la notification
+- [ ] Read Windows notifications (needs a signed application)
+- [ ] Announce emails, appointments and system messages
+- [ ] Pet reactions that depend on the notification
 
 ## Backlog
 
-Idées et demandes pas encore placées dans un sprint. On ajoute ici, on trie entre deux sprints.
+Ideas and requests not yet placed in a sprint. Add them here, sort them between two sprints.
 
-- Nouveaux sets d'équipement après les 4 premiers
-- Images plus grandes pour les écrans réglés au-dessus de 100 % : celles de 150 pixels y sont agrandies, donc un peu floues
-- Sources 3D (scripts Blender) à ranger dans le dépôt : elles sont seulement sur le PC de Jérémie
-- Sons du jeu (coupés par défaut)
-- Diffusion publique éventuelle
+- New gear sets after the first 4
+- Larger pictures for screens set above 100%: the 150-pixel ones are enlarged there, so slightly blurry
+- 3D sources (Blender scripts) to store in the repository: they are only on Jérémie's PC
+- Game sounds (off by default)
+- Possible public release
 
-## Mise à jour
+## Keeping this up to date
 
-- **Nouvelle idée :** une ligne dans le backlog.
-- **Pendant un sprint :** cocher ce qui est livré.
-- **Fin de sprint :** Jérémie essaie, on note ses retours, on met à jour « Où on en est » et on détaille le sprint suivant.
-- **Livraison :** chaque sprint donne une seule release GitHub, après la validation de Jérémie, avec le `.exe`, version `0.<sprint>.0`. Dans la pull request de fin de sprint, changer `<Version>` et `RELEASE_NOTES.md` : le reste est automatique (voir « Release » dans le `README.md`).
+- **New idea:** one line in the backlog.
+- **During a sprint:** tick what is delivered.
+- **End of a sprint:** Jérémie tries it, we note the feedback, update "Where we are" and detail the next sprint.
+- **Delivery:** each sprint gives a single GitHub release, after Jérémie's approval, with the `.exe`, version `0.<sprint>.0`. In the pull request that closes the sprint, change `<Version>` and `RELEASE_NOTES.md`: the rest is automatic (see "Release" in `README.md`).
