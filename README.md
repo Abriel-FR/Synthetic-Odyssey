@@ -35,9 +35,9 @@ The save is `%APPDATA%\SyntheticOdyssey\save.json`. Delete it to see the first l
 
 ## Release
 
-Each finished sprint is a release, numbered `0.<sprint>.0`; a fix raises the last number. A version to try before the sprint is approved ends with `-beta.1`, `-beta.2`...
+Each sprint gives one release, numbered `0.<sprint>.0`, once Abriel-FR has tried and approved it. Nothing is published before that: he tries the game with `dotnet run`. A fix to a published version raises the last number.
 
-In the pull request that finishes the sprint, change `<Version>` in `Directory.Build.props` and rewrite `RELEASE_NOTES.md`. Once merged into `main`, GitHub runs the tests, builds the `.exe`, checks that it starts, and publishes the release (`.github/workflows/release.yml`).
+After his approval, in the pull request that closes the sprint, change `<Version>` in `Directory.Build.props` and rewrite `RELEASE_NOTES.md`. Once merged into `main`, GitHub runs the tests, builds the `.exe`, checks that it starts, and publishes the release (`.github/workflows/release.yml`).
 
 To build the same `.exe` by hand: `dotnet publish src/SyntheticOdyssey.App -c Release -o publish`.
 
