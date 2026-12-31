@@ -9,7 +9,7 @@ namespace SyntheticOdyssey.App;
 /// <summary>
 /// Options: --data followed by a folder keeps another save there, for a second pet that does not touch the first.
 /// To see fights: --fight (one after another, with a short reboot), --lose (the pet loses the first time it is hit).
-/// To see loot: --loot (treasures one after another, an item for each glitch, of any set).
+/// To see loot: --loot (short pauses between fights, an item after each one, of any set).
 /// With these three, nothing the pet earns is saved.
 /// For measuring: --idle (never walks), --walk (never rests), --paused (starts paused).
 /// </summary>
@@ -41,7 +41,10 @@ public static class Program
         var items = args.Contains("--lose") ? ItemTuning.Nothing : new ItemTuning();
         var loot = new LootTuning();
         if (args.Contains("--loot"))
-            loot = loot with { MinDigDelay = 5, MaxDigDelay = 10, DigItemChance = 1, GlitchItemChance = 1, Sets = loot.Sets.ToDictionary(set => set.Key, set => (set.Value.Weight, 1)) };
+        {
+            combat = combat with { MinCalm = 7, MaxCalm = 8, MinReboot = 3, MaxReboot = 3 };
+            loot = loot with { MinWins = 1, MaxWins = 1, ItemChance = 1, Sets = loot.Sets.ToDictionary(set => set.Key, set => (set.Value.Weight, 1)) };
+        }
         bool trial = args.Contains("--loot") || args.Contains("--fight") || args.Contains("--lose");
         if (args.Contains("--idle") || args.Contains("--walk")) combat = combat with { MinCalm = 1e9, MaxCalm = 1e9 };
 

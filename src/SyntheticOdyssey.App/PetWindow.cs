@@ -143,7 +143,7 @@ internal sealed class PetWindow : SpriteWindow
         _panel?.Close();
         _pet = new Pet(tuning, Random.Shared, screen.Area.Left + screen.Area.Width * _data.PetPosition, screen.Area.Top + tuning.Height);
         _combat = new Combat(_tuning.Combat.ScaledBy(screen.Scale), _progress, _inventory, Random.Shared);
-        _combat.Beaten += _loot.GlitchBeaten;
+        _combat.Won += _loot.FightWon;
     }
 
     /// <summary>While paused the pet is hidden. Nothing runs, except a look once a second for the end of a full screen.</summary>
@@ -234,7 +234,7 @@ internal sealed class PetWindow : SpriteWindow
         NoticeAbsence();
         pet.Step(seconds, map);
         _combat!.Step(seconds, pet, _screen.Area);
-        _loot.Step(seconds, pet);
+        _loot.Step(pet);
         _mood.Step(seconds, pet);
         _animator.Step(seconds, pet, _screen.Scale);
         ShowProgress(pet);
