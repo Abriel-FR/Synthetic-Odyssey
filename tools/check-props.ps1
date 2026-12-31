@@ -71,7 +71,7 @@ $failed = foreach ($pet in $Pets) {
     Start-Sleep -Seconds 2 # the pictures of the last prop, and its arrival
 
     foreach ($window in $windows) { [Sprites]::Throw($window); Start-Sleep -Milliseconds 300 }
-    Start-Sleep -Seconds 4
+    Start-Sleep -Seconds 7 # about 2 s of flight, then 2.3 s for a broken prop to fade away
     $thrown = @($windows | Where-Object { -not [Sprites]::IsWindow($_) }).Count
     foreach ($i in 1..4) {
         foreach ($window in $windows) { if ([Sprites]::IsWindow($window)) { [Sprites]::Click($window) } }
