@@ -39,8 +39,8 @@ public abstract class GameEvent
     /// <summary>Seconds since the current phase began.</summary>
     public double PhaseTime { get; private protected set; }
 
-    /// <summary>What it gave, once it is won. The pet already has it.</summary>
-    public Find? Find { get; private set; }
+    /// <summary>What it gave, once it is won. The pet already has it. A chest that jams gives a little too.</summary>
+    public Find? Find { get; private protected set; }
 
     public static (double Width, double Height) SizeOf(EventKind kind) => Sizes[(int)kind];
 
@@ -164,15 +164,20 @@ public sealed class WaveEvent : GameEvent
     }
 }
 
-/// <summary>The first click starts the beats. It always opens in the end, with more inside when the rhythm was good.</summary>
+/// <summary>The first click starts the beats. Each mistake leaves less inside, and too many jam its lock.</summary>
 public sealed class ChestEvent : GameEvent
 {
+    /// <summary>How long the jammed lock shows before the chest goes away.</summary>
+    public const double JamLength = 1;
+    /// <summary>The click that starts it may be a double one. No ring is on its way yet.</summary>
+    private const double DoubleClick = 0.5;
     private const double OpenDelay = 0.4;
 
     private readonly EventTuning _tuning;
     private readonly Loot _loot;
     private readonly double[] _beats;
     private readonly List<bool> _results = [];
+    private bool _tried, _ignored; // the next beat already has a wrong click, the last one had none at all
 
     internal ChestEvent(EventTuning tuning, Loot loot, Random random, double x, double y, double stay) : base(EventKind.Chest, x, y, stay)
     {
@@ -191,27 +196,70 @@ public sealed class ChestEvent : GameEvent
     public IReadOnlyList<bool> Results => _results;
     public int Hits => _results.Count(hit => hit);
 
+    /// <summary>Every click beside the rhythm and every beat without a click. A click just before or after its beat is one mistake, not two.</summary>
+    public int Mistakes { get; private set; }
+
+    /// <summary>With this many mistakes the lock jams: the chest stays closed, and only a little scrap falls out.</summary>
+    public int MaxMistakes => _tuning.ChestShares.Count;
+    public bool Jammed => Mistakes >= MaxMistakes;
+
+    /// <summary>Seconds since the last mistake.</summary>
+    public double MistakeAgo { get; private set; } = double.PositiveInfinity;
+
+    /// <summary>Seconds since the lock jammed. The chest goes away after <see cref="JamLength"/>.</summary>
+    public double JammedFor { get; private set; }
+
     internal override bool Busy => Phase == EventPhase.Running;
 
     internal override void Click(Pet pet)
     {
         if (Phase == EventPhase.Waiting) Begin(EventPhase.Running);
-        else if (Phase == EventPhase.Running && _results.Count < _beats.Length)
+        if (Phase != EventPhase.Running || Jammed || PhaseTime < DoubleClick) return;
+
+        int next = _results.Count;
+        double toNext = next < _beats.Length ? _beats[next] - PhaseTime : double.MaxValue;
+        if (Math.Abs(toNext) <= _tuning.BeatTolerance)
         {
-            int next = _results.Count;
-            double early = _beats[next] - PhaseTime;
-            // Nearer to the beat before, which already has its click. For the first one, the owner may have double-clicked.
-            double before = next == 0 ? _tuning.BeatGaps[^1] : _beats[next] - _beats[next - 1];
-            if (early < before / 2) _results.Add(Math.Abs(early) <= _tuning.BeatTolerance);
+            End(true);
+            return;
         }
+        bool nearNext = next == 0 || toNext < PhaseTime - _beats[next - 1];
+        if (!nearNext && _ignored)
+        {
+            _ignored = false; // the late click of the beat that was just counted as missed
+            return;
+        }
+        _tried |= nearNext;
+        Fail();
     }
 
     private protected override void Update(double seconds, Pet pet, Combat combat, DesktopMap map)
     {
         Y = map.Ground;
+        MistakeAgo += seconds;
         if (Phase != EventPhase.Running) return;
-        while (_results.Count < _beats.Length && PhaseTime > _beats[_results.Count] + _tuning.BeatTolerance) _results.Add(false);
-        if (PhaseTime > _beats[^1] + _tuning.BeatTolerance + OpenDelay) Win(_loot.Give(_tuning.Reward, Hits / (double)_beats.Length));
+        while (!Jammed && _results.Count < _beats.Length && PhaseTime > _beats[_results.Count] + _tuning.BeatTolerance) End(false);
+        if (Jammed)
+        {
+            JammedFor += seconds;
+            if (JammedFor > JamLength) Begin(EventPhase.Leave);
+        }
+        else if (PhaseTime > _beats[^1] + _tuning.BeatTolerance + OpenDelay) Win(_loot.Give(_tuning.ChestReward, _tuning.ChestShares[Mistakes]));
+    }
+
+    private void End(bool hit)
+    {
+        _results.Add(hit);
+        _ignored = !hit && !_tried;
+        _tried = false;
+        if (_ignored) Fail();
+    }
+
+    private void Fail()
+    {
+        Mistakes++;
+        MistakeAgo = 0;
+        if (Jammed) Find = _loot.Give(_tuning.JamReward);
     }
 }
 

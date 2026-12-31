@@ -7,6 +7,9 @@ internal static class Rival
 {
     private const double Rate = 24, GuardRate = 18, DefeatLength = 35 / Rate;
 
+    /// <summary>Its animations, besides the attack.</summary>
+    public static readonly string[] Clips = ["calm", "draw", "defeat", "guard", "hit", "walk"];
+
     /// <summary>Top of its health bar, like the one of the pet.</summary>
     public const int BarY = -166;
 

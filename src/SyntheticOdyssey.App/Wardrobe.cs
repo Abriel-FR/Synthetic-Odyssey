@@ -10,8 +10,8 @@ namespace SyntheticOdyssey.App;
 /// then kept in a file: the next start is immediate, and they take no memory.
 /// </summary>
 /// <param name="folder">Only holds these files: the ones of the other outfits get deleted.</param>
-/// <param name="recolor">Changes every color of the pictures.</param>
-internal sealed class Wardrobe(string folder, Func<uint, uint>? recolor = null) : IDisposable
+/// <param name="rival">Only the animations of a duel, in the colors of the glitches.</param>
+internal sealed class Wardrobe(string folder, bool rival = false) : IDisposable
 {
     /// <summary>Another version of the program may have other pictures.</summary>
     private static readonly string Version = typeof(Wardrobe).Module.ModuleVersionId.ToString("N")[..8];
@@ -41,7 +41,7 @@ internal sealed class Wardrobe(string folder, Func<uint, uint>? recolor = null) 
     }
 
     /// <summary>For the rival of a duel. Its pictures are next to those of the pet.</summary>
-    public Wardrobe ForRival() => new(folder + "Rival", Rival.Recolor);
+    public Wardrobe ForRival() => new(folder + "Rival", rival: true);
 
     public void Dispose()
     {
@@ -60,7 +60,7 @@ internal sealed class Wardrobe(string folder, Func<uint, uint>? recolor = null) 
     private SpriteSheet Open(Outfit outfit)
     {
         var sheet = Find(outfit);
-        if (recolor is not null) sheet.Recolor(recolor);
+        if (rival) sheet.Recolor(Rival.Recolor);
         return sheet;
     }
 
@@ -70,7 +70,8 @@ internal sealed class Wardrobe(string folder, Func<uint, uint>? recolor = null) 
         try { return SpriteSheet.Open(path); }
         catch (Exception) { } // not made yet, or damaged in any way: it is made again
 
-        byte[] pictures = OutfitPictures.Compose(outfit, Piece);
+        // The rival comes while the owner does something else: it takes less of the processor, for a bit longer.
+        byte[] pictures = rival ? OutfitPictures.Compose(outfit, Piece, only: Rival.Clips, threads: 2) : OutfitPictures.Compose(outfit, Piece);
         try
         {
             Save(pictures, path);

@@ -18,6 +18,9 @@ internal sealed record GameTuning(PetTuning Pet, CombatTuning Combat, ProgressTu
 /// </summary>
 internal sealed class PetWindow : SpriteWindow
 {
+    /// <summary>How long the game stops when the owner parries or hits a weak spot, in seconds.</summary>
+    private const double ImpactStop = 0.09;
+
     private const uint Cyan = 0xFF39D5FF;
     private const int BarY = -166;
     internal const double DragThreshold = 4;
@@ -53,7 +56,7 @@ internal sealed class PetWindow : SpriteWindow
     private Events? _events;
     private EventWindow? _eventWindow;
     private Wardrobe? _rival;
-    private double _newsTime, _quietFor;
+    private double _newsTime, _quietFor, _impactAgo = double.PositiveInfinity;
     private DesktopScanner? _scanner;
     private NativeMethods.Point? _pressedAt;
     private PanelWindow? _panel;
@@ -258,6 +261,9 @@ internal sealed class PetWindow : SpriteWindow
         }
         if (Paused) return;
         NoticeAbsence();
+        double real = seconds;
+        _impactAgo += real;
+        if (_impactAgo < ImpactStop) seconds = 0; // the blow of the owner stops everything for a moment
         pet.Step(seconds, map);
         _combat!.Step(seconds, pet, _screen.Area);
         _loot.Step(pet);
@@ -267,7 +273,7 @@ internal sealed class PetWindow : SpriteWindow
         _animator.Step(seconds, pet, _screen.Scale);
         ShowProgress(pet);
         ShowPet(pet, _combat);
-        ShowGlitches(seconds);
+        ShowGlitches(real);
         _effects.Update(pet, _combat, _inventory[Slot.Module], _screen.Scale);
         _propWindows.Update(seconds, _props, pet, map.Ground, _screen.Scale);
         ShowEvent();
@@ -275,6 +281,7 @@ internal sealed class PetWindow : SpriteWindow
         // Only as many frames as the current action needs.
         double framesPerSecond = pet.Action switch
         {
+            _ when _impactAgo < 0.4 => 60,
             _ when _propWindows.Fast || _events!.Current is ChestEvent { Phase: EventPhase.Running } or ThiefEvent { Phase: EventPhase.Running } => 60,
             PetAction.Off when pet.Riding => 60,
             PetAction.Idle or PetAction.Off when _combat.Glitches.Count == 0 && !_props.Moving && !_events!.Moving && pet.ActionTime > 1.5 => 12,
@@ -387,6 +394,7 @@ internal sealed class PetWindow : SpriteWindow
             var window = _glitchWindows.Find(w => w.Glitch == glitch);
             if (window is null) _glitchWindows.Add(window = new GlitchWindow(glitch, Handle, _combat, _pet!, RivalPictures));
             window.Update(seconds, _screen.Scale);
+            if (window.Impact) _impactAgo = 0;
         }
     }
 

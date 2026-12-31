@@ -20,13 +20,15 @@ public static class OutfitPictures
 
     /// <param name="load">Gives the file of a piece, such as "helmet.base".</param>
     /// <param name="last">Stops after this animation.</param>
+    /// <param name="only">The animations to keep, without their side. The attack is always there. Null keeps everything.</param>
+    /// <param name="threads">At most this many at the same time. 0 takes half of the processor.</param>
     /// <returns>A file in the format of the sprites of the game.</returns>
-    public static byte[] Compose(Outfit outfit, Func<string, byte[]> load, string? last = null)
+    public static byte[] Compose(Outfit outfit, Func<string, byte[]> load, string? last = null, IReadOnlyCollection<string>? only = null, int threads = 0)
     {
         // The last two are the effects, behind the pet and in front of it.
         string[] names = ["body", "legs." + outfit.Legs, "torso." + outfit.Torso, "helmet." + outfit.Helmet, outfit.WeaponType.ToString().ToLowerInvariant() + "." + outfit.Weapon, "back." + outfit.Weapon, "front." + outfit.Weapon];
         const int face = 3, pieces = 5;
-        var options = new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount / 2) };
+        var options = new ParallelOptions { MaxDegreeOfParallelism = threads > 0 ? threads : Math.Max(1, Environment.ProcessorCount / 2) };
         var layers = new Layer[names.Length];
         Parallel.For(0, layers.Length, options, i => layers[i] = new Layer(load(names[i])));
 
@@ -35,7 +37,7 @@ public static class OutfitPictures
         string[] clips = [.. layers[face].Clips];
         if (last is not null) clips = clips[..(Array.IndexOf(clips, last) + 1)];
         string attack = Attacks[(int)outfit.WeaponType];
-        bool Kept(string clip) => Array.IndexOf(Attacks, clip[..^1]) < 0 || clip[..^1] == attack;
+        bool Kept(string clip) => Array.IndexOf(Attacks, clip[..^1]) < 0 ? only?.Contains(clip[..^1]) ?? true : clip[..^1] == attack;
         writer.Write(clips.Count(Kept));
         var calm = new Dictionary<char, LayerFrame[]?[]>();
         foreach (string clip in clips)

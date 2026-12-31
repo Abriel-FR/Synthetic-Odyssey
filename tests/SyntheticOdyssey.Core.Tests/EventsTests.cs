@@ -294,7 +294,7 @@ public class EventsTests
             world.RunUntil(() => chest.PhaseTime >= chest.Beats[i] + late(i), 5, tick);
             world.Events.Click(world.Pet);
         }
-        world.RunUntil(() => chest.Phase == EventPhase.Won, 3, tick);
+        world.RunUntil(() => chest.Over, 3, tick);
         return chest;
     }
 
@@ -323,27 +323,97 @@ public class EventsTests
         Assert.True(rhythms.Count > 15);
     }
 
-    [Fact]
-    public void Half_the_beats_give_about_half()
+    /// <summary>One wrong click is one mistake, before or after its beat, and so is a beat without a click.</summary>
+    [Theory]
+    [InlineData(-0.2)] [InlineData(0.2)] [InlineData(null)]
+    public void Each_mistake_leaves_less_and_the_third_one_jams_the_lock(double? late)
     {
-        var chest = Play(new World(), i => i % 2 == 0 ? 0 : 0.25);
-        Assert.Equal([true, false, true, false, true, false, true, false], chest.Results);
-        Assert.InRange(chest.Find!.Scrap, 4, 8);
+        var averages = new List<double>();
+        for (int mistakes = 0; mistakes <= 3; mistakes++)
+        {
+            var finds = new List<Find?>();
+            for (int seed = 0; seed < 60; seed++)
+            {
+                var world = new World(seed);
+                var chest = PlayAt(world, beats => beats.Select((beat, i) => i % 2 == 0 && i / 2 < mistakes ? beat + late : beat).OfType<double>());
+                Assert.Equal((mistakes, mistakes == 3), (chest.Mistakes, chest.Jammed));
+                Assert.Equal(mistakes == 3 ? EventPhase.Leave : EventPhase.Won, chest.Phase);
+                finds.Add(chest.Find);
+                Assert.Equal(mistakes == 0, double.IsInfinity(chest.MistakeAgo));
+                if (mistakes == 3) Assert.Equal((null, 0), (chest.Find!.Item, chest.Find.Cores));
+            }
+            averages.Add(finds.Average(find => find?.Scrap ?? 0));
+            Assert.InRange(finds.Count(find => find?.Item is not null) / 60.0, new[] { 1, 0.4, 0.1, 0 }[mistakes], new[] { 1, 0.8, 0.45, 0 }[mistakes]);
+        }
+        Assert.InRange(averages[0], 10.5, 12.5);
+        Assert.InRange(averages[1], 6, 8);
+        Assert.InRange(averages[2], 2, 4);
+        Assert.InRange(averages[3], 1, 2);
     }
 
     [Fact]
-    public void Clicking_as_fast_as_possible_does_not_work()
+    public void Each_mistake_lowers_the_odds_of_the_high_rarities()
     {
+        var tuning = new EventTuning();
         var world = new World();
+        var high = tuning.ChestShares.Select(share =>
+        {
+            var items = Enumerable.Range(0, 30000).Select(_ => world.Loot.Give(tuning.ChestReward, share).Item).OfType<Item>().ToList();
+            return items.Count(item => item.Rarity >= Rarity.VeryRare) / (double)items.Count;
+        }).ToList();
+        Assert.InRange(high[0], 0.10, 0.13);
+        Assert.InRange(high[1], 0.085, 0.105);
+        Assert.InRange(high[2], 0.06, 0.09);
+    }
+
+    [Fact]
+    public void Every_extra_click_counts_even_right_after_a_good_one()
+    {
+        var chest = PlayAt(new World(), beats => [.. beats, beats[1] + 0.05, beats[3] + 0.1]);
+        Assert.Equal((8, 2, EventPhase.Won), (chest.Hits, chest.Mistakes, chest.Phase));
+        chest = PlayAt(new World(), beats => [.. beats, beats[1] + 0.05, beats[1] + 0.1, beats[1] + 0.15]);
+        Assert.Equal((2, true, EventPhase.Leave), (chest.Hits, chest.Jammed, chest.Phase));
+    }
+
+    [Fact]
+    public void A_double_click_at_the_start_is_not_a_mistake()
+    {
+        var chest = PlayAt(new World(), beats => [0.1, 0.3, .. beats]);
+        Assert.Equal((8, 0), (chest.Hits, chest.Mistakes));
+    }
+
+    /// <summary>Clicks all the time, at a steady or a random pace, without looking.</summary>
+    [Fact]
+    public void Clicking_everywhere_never_pays()
+    {
+        for (int seed = 0; seed < 10; seed++)
+            for (double every = 0.05; every < 0.6; every += 0.05)
+                Assert.True(PlayAt(new World(seed), _ => Enumerable.Range(1, 200).Select(i => 0.5 + i * every)).Jammed);
+
+        var random = new Random(1);
+        int open = 0, tries = 0;
+        for (int seed = 0; seed < 40; seed++)
+            for (double every = 0.6; every < 1.3; every += 0.1, tries++)
+            {
+                double shift = random.NextDouble() * every;
+                if (!PlayAt(new World(seed), _ => Enumerable.Range(0, 20).Select(i => 0.6 + shift + i * every + random.NextDouble() * 0.1)).Jammed) open++;
+            }
+        Assert.InRange(open / (double)tries, 0, 0.05);
+    }
+
+    /// <summary>Clicks at these times, on the clock of the chest, as long as it runs.</summary>
+    private static ChestEvent PlayAt(World world, Func<IReadOnlyList<double>, IEnumerable<double>> clicks)
+    {
         var chest = world.Call<ChestEvent>(EventKind.Chest);
         world.Events.Click(world.Pet);
-        while (chest.Phase == EventPhase.Running)
+        foreach (double at in clicks(chest.Beats).Order())
         {
+            world.RunUntil(() => chest.Over || chest.PhaseTime >= at, 20);
+            if (chest.Over) break;
             world.Events.Click(world.Pet);
-            world.Run(0.1);
         }
-        Assert.Equal(0, chest.Hits);
-        Assert.Equal(1, chest.Find!.Scrap); // it still opens
+        world.RunUntil(() => chest.Over, 15);
+        return chest;
     }
 
     [Fact]

@@ -9,8 +9,6 @@ namespace SyntheticOdyssey.App;
 /// <param name="Facing">1 for right, -1 to mirror the picture.</param>
 /// <param name="Bar">Part of the health bar that is full, or below 0 for no bar.</param>
 /// <param name="BarY">Top of the bar, from the ground, at 100 %.</param>
-/// <param name="Under">Another picture over the character, but under <paramref name="Overlay"/>.</param>
-/// <param name="Lean">How much the picture goes to the right for each pixel above the ground: the feet stay in place.</param>
 /// <param name="Stretch">Makes the picture wider, from the ground point.</param>
 /// <param name="Slope">How much the picture goes down for each pixel away from the ground point, on the side it faces.</param>
 /// <param name="Opacity">1 for the picture as it is, 0 for nothing.</param>
@@ -18,7 +16,7 @@ namespace SyntheticOdyssey.App;
 /// <param name="Fringe">Adds the green and magenta edges of the glitches behind the picture.</param>
 /// <param name="ClickRadius">Size of the invisible disc that also takes the clicks, centered at half the bar height.</param>
 internal readonly record struct Scene(Clip Clip, int Frame, int Facing, double Bar = -1, int BarY = 0, int ClickRadius = 0, SpriteOverlay? Overlay = null,
-    double Stretch = 1, double Slope = 0, double Opacity = 1, SpriteOverlay? Under = null, double Lean = 0, int BarWidth = 48, bool Fringe = false);
+    double Stretch = 1, double Slope = 0, double Opacity = 1, int BarWidth = 48, bool Fringe = false);
 
 /// <summary>
 /// A small picture drawn over the character, already at the size of the screen. X and Y are from its ground point.
@@ -125,12 +123,6 @@ internal abstract unsafe class SpriteWindow : IDisposable
             box.Top += (int)Math.Floor(Math.Min(0, scene.Slope * start * scale));
             box.Bottom += (int)Math.Ceiling(Math.Max(0, scene.Slope * (start + wide) * scale));
         }
-        if (scene.Lean != 0)
-        {
-            int head = Shift(scene.Lean, box.Top), feet = Shift(scene.Lean, box.Bottom);
-            box.Left += Math.Min(0, Math.Min(head, feet));
-            box.Right += Math.Max(0, Math.Max(head, feet));
-        }
         if (scene.Fringe)
         {
             box.Left -= FringeWidth;
@@ -138,8 +130,7 @@ internal abstract unsafe class SpriteWindow : IDisposable
         }
         if (scene.Bar >= 0) box = Union(box, bar);
         if (scene.ClickRadius > 0) box = Union(box, disc);
-        foreach (var over in (SpriteOverlay?[])[scene.Under, scene.Overlay])
-            if (over is not null) box = Union(box, new Rect { Left = over.X, Top = over.Y, Right = over.X + over.Width, Bottom = over.Y + over.Height });
+        if (scene.Overlay is { } over) box = Union(box, new Rect { Left = over.X, Top = over.Y, Right = over.X + over.Width, Bottom = over.Y + over.Height });
 
         int width = box.Right - box.Left, height = box.Bottom - box.Top;
         Reserve(width, height);
@@ -148,7 +139,6 @@ internal abstract unsafe class SpriteWindow : IDisposable
         if (scene.Fringe) DrawFringe(frame, sprite, box);
         DrawSprite(frame, sprite, box);
         if (scene.Bar >= 0) DrawBar(bar, box, scene.Bar);
-        if (scene.Under is { } under) DrawOverlay(under, box);
         if (scene.Overlay is { } top) DrawOverlay(top, box);
 
         (_left, _top) = (box.Left, box.Top);
@@ -205,8 +195,6 @@ internal abstract unsafe class SpriteWindow : IDisposable
         _bits = (uint*)bits;
     }
 
-    private static int Shift(double lean, int y) => (int)Math.Round(-lean * y);
-
     private uint* At(int x, int y, Rect box) => _bits + (y - box.Top) * _capacityX + (x - box.Left);
 
     private void DrawSprite(Frame frame, Rect to, Rect box)
@@ -222,7 +210,7 @@ internal abstract unsafe class SpriteWindow : IDisposable
                 for (int y = 0; y < height; y++)
                 {
                     var row = pixels.Slice(y * width, width);
-                    uint* target = At(to.Left + Shift(_shown.Lean, to.Top + y), to.Top + y, box);
+                    uint* target = At(to.Left, to.Top + y, box);
                     if (mirror) target += width - 1;
                     int step = mirror ? -1 : 1;
                     foreach (byte color in row)
@@ -238,7 +226,7 @@ internal abstract unsafe class SpriteWindow : IDisposable
             double stepX = (double)f.Width / width, stepY = (double)f.Height / height;
             for (int y = slope == 0 ? 0 : box.Top - to.Top; y < (slope == 0 ? height : box.Bottom - to.Top); y++)
             {
-                uint* target = At(to.Left + Shift(_shown.Lean, to.Top + y), to.Top + y, box);
+                uint* target = At(to.Left, to.Top + y, box);
                 for (int x = 0; x < width; x++)
                 {
                     double sourceY = (y + 0.5 - slope * (mirror ? -1 : 1) * (to.Left + x)) * stepY - 0.5;

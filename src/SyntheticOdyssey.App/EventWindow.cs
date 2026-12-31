@@ -46,7 +46,7 @@ internal sealed class EventWindow : SpriteWindow
             GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, true, true); // unpacking leaves several MB behind
         }
 
-        double time = Event.PhaseTime, up = 0, opacity = 1, stretch = 1;
+        double time = Event.PhaseTime, up = 0, side = 0, opacity = 1, stretch = 1;
         int at = (int)(time * Rate), slow = (int)(time * 12);
         var (name, frame, facing, radius, middle) = ("rest", 0, 1, 0, 0);
         SpriteOverlay? over = null;
@@ -63,7 +63,8 @@ internal sealed class EventWindow : SpriteWindow
                 (radius, middle) = (56, -40);
                 bool beat = Event.Phase == EventPhase.Running && chest.Results.Count > 0 && chest.Results[^1] && time - chest.Beats[chest.Results.Count - 1] is >= 0 and < 6 / Rate;
                 (name, frame) = Event.Phase == EventPhase.Won ? ("open", at) : beat ? ("beat", (int)((time - chest.Beats[chest.Results.Count - 1]) * Rate)) : ("rest", (int)(time * 8) % 12);
-                if (Event.Phase == EventPhase.Running) over = _marks.Rings(chest, scale);
+                if (Event.Phase == EventPhase.Running || chest.Jammed) over = _marks.Rings(chest, scale);
+                if (chest.MistakeAgo < 0.3) side = 6 * (1 - chest.MistakeAgo / 0.3) * Math.Cos(chest.MistakeAgo * 60);
                 break;
             case DuelEvent duel:
                 facing = duel.X < _petX ? 1 : -1;
@@ -91,7 +92,7 @@ internal sealed class EventWindow : SpriteWindow
 
         var clip = Sheet[name];
         Show(new Scene(clip, Math.Clamp(frame, 0, clip.Frames.Length - 1), facing, -1, middle * 2, Event.Phase is EventPhase.Waiting or EventPhase.Running ? radius : 0, over, stretch,
-            Opacity: Math.Round(Math.Clamp(opacity, 0, 1) * 20) / 20, Fringe: Event is DuelEvent), Event.X, Event.Y - up * scale, scale);
+            Opacity: Math.Round(Math.Clamp(opacity, 0, 1) * 20) / 20, Fringe: Event is DuelEvent), Event.X + side * scale, Event.Y - up * scale, scale);
 
         const uint noMove = 0x2;
         if (_placed || Event.Kind == EventKind.Thief) return;

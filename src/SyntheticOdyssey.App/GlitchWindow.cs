@@ -31,9 +31,14 @@ internal sealed class GlitchWindow : SpriteWindow
 
     public Glitch Glitch => _glitch;
 
+    /// <summary>The owner has just parried, or hit a weak spot.</summary>
+    public bool Impact => _marks?.Impact == true;
+
+    /// <param name="seconds">Real time, even when the game stops for an impact.</param>
     public void Update(double seconds, double scale)
     {
         var marks = _marks?.Picture(_glitch, _combat, _barY, seconds, scale);
+        double x = _glitch.X + (_marks?.Shake ?? 0) * scale;
         bool bar = _glitch.Active && _glitch.Action != GlitchAction.Appear;
         double part = bar ? _glitch.Health / (double)_glitch.MaxHealth : -1;
         if (_glitch.Outfit is not null)
@@ -43,7 +48,7 @@ internal sealed class GlitchWindow : SpriteWindow
             var (pose, at) = Rival.PictureOf(_glitch);
             var moves = Sheet[pose + (_glitch.Facing > 0 ? "R" : "L")];
             double left = _glitch.Action == GlitchAction.Leave ? Math.Max(0, Math.Round(1 - _glitch.ActionTime / Glitch.LeaveLength, 1)) : 1;
-            Show(new Scene(moves, Math.Clamp(at, 0, moves.Frames.Length - 1), _glitch.Facing, part, Rival.BarY, _glitch.Active ? ClickRadius : 0, marks, Opacity: left, Fringe: true), _glitch.X, _glitch.Y, scale);
+            Show(new Scene(moves, Math.Clamp(at, 0, moves.Frames.Length - 1), _glitch.Facing, part, Rival.BarY, _glitch.Active ? ClickRadius : 0, marks, Opacity: left, Fringe: true), x, _glitch.Y, scale);
             return;
         }
 
@@ -60,7 +65,7 @@ internal sealed class GlitchWindow : SpriteWindow
             // Its large pictures take a moment to unpack: it comes out of the rift with the small ones, made larger.
             bool ready = Sheet != _small;
             if (ready && name != "hit") frame /= 2;
-            Show(new Scene(clip, Math.Clamp(frame, 0, clip.Frames.Length - 1), _glitch.Facing, ready ? part : -1, _barY, 0, ready ? marks : null, BarWidth: BossBar), _glitch.X, _glitch.Y, ready ? scale : scale * _glitch.Size);
+            Show(new Scene(clip, Math.Clamp(frame, 0, clip.Frames.Length - 1), _glitch.Facing, ready ? part : -1, _barY, 0, ready ? marks : null, BarWidth: BossBar), x, _glitch.Y, ready ? scale : scale * _glitch.Size);
             return;
         }
         Show(new Scene(clip, Math.Clamp(frame, 0, clip.Frames.Length - 1), _glitch.Facing, part, _barY, _glitch.Active ? ClickRadius : 0,

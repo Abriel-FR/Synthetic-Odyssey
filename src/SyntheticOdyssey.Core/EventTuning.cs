@@ -22,7 +22,7 @@ public sealed record EventTuning
     public double ReminderLength { get; init; } = 4;
     public double ReminderEvery { get; init; } = 120;
 
-    /// <summary>For an event that went well. The chest gives a part of it that depends on the rhythm.</summary>
+    /// <summary>For an event that went well.</summary>
     public Reward Reward { get; init; } = new(MinScrap: 8, MaxScrap: 15, ItemChance: 1, CoreChance: 0.1, ExtraLuck: 60);
 
     /// <summary>Free room around the things that stand on the taskbar, and between them and the pet.</summary>
@@ -47,6 +47,14 @@ public sealed record EventTuning
     public IReadOnlyList<double> BeatGaps { get; init; } = [0.55, 0.55, 0.7, 0.7, 0.9, 0.9, 1.1];
     /// <summary>A click this long before or after a beat still counts.</summary>
     public double BeatTolerance { get; init; } = 0.16;
+    /// <summary>Better odds than the others for a perfect rhythm, because each mistake lowers them.</summary>
+    public Reward ChestReward { get; init; } = new(MinScrap: 8, MaxScrap: 15, ItemChance: 1, CoreChance: 0.1, ExtraLuck: 120);
+    /// <summary>
+    /// Part of the reward after 0, 1, 2... mistakes: the scrap, the chances of an item and of a core, and the better
+    /// odds for the high rarities. One more mistake and the lock jams.
+    /// </summary>
+    public IReadOnlyList<double> ChestShares { get; init; } = [1, 0.6, 0.25];
+    public Reward JamReward { get; init; } = new(MinScrap: 1, MaxScrap: 2, ItemChance: 0, CoreChance: 0, ExtraLuck: 0);
 
     // Thief: every click takes one piece of scrap from it, and the last one its whole bag.
     public int ThiefHealth { get; init; } = 6;

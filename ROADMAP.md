@@ -305,7 +305,9 @@ The `.exe` goes from 19.9 to 36.7 MB: 16 more weapons, and 8 more moves drawn fo
 - [x] Events in the game, with an option to try each one without waiting
 - [x] RAM and CPU measured during an event
 - [x] Boss and duel on the screen, with their pictures and bubbles
-- [ ] RAM and CPU measured during a boss and a duel
+- [x] RAM and CPU measured during a boss and a duel
+- [x] First try by Abriel-FR: a chest that punishes mistakes, and more impact on parries and weak spots
+- [x] Mistakes and jammed lock of the chest on the screen
 - [ ] Tried by Abriel-FR
 
 **Rules chosen:**
@@ -313,7 +315,7 @@ The `.exe` goes from 19.9 to 36.7 MB: 16 more weapons, and 8 more moves drawn fo
 - 20 to 40 minutes between the beginnings of two events, never the same kind twice in a row. The bubble shows for 8 seconds, then for 4 seconds every 2 minutes. An event nobody begins leaves after 10 to 15 minutes.
 - **Stairs:** a cache floats 540 to 640 pixels above the taskbar, out of reach from a single window. As soon as the windows make a way up, the pet climbs by itself. It must climb: dropped up there with the mouse, it has to start again from the taskbar. In simulation, it gets there more than 95% of the time once it has seen a way.
 - **Wave:** a click on a rift lets out 3 pairs of weak glitches, one pair after the other. The pet does not recover in between. In simulation it wins 30 to 60% of the waves alone, and more than 85% with one click a second. A defeat is an ordinary one.
-- **Chest:** the first click starts 8 beats, for about 7 seconds. A ring closes on the chest for each one. The short and long gaps are shuffled for every chest, so the rhythm changes but stays as hard (Abriel-FR's question). A click counts within 0.16 seconds of the beat. The chest always opens, with a part of the reward that follows the beats clicked in time.
+- **Chest:** the first click starts 8 beats, for about 7 seconds. A ring closes on the chest for each one. The short and long gaps are shuffled for every chest, so the rhythm changes but stays as hard (Abriel-FR's question). A click counts within 0.16 seconds of the beat. Every other click is a mistake, and so is a beat without a click. Only a double click at the very start is forgiven. Without a mistake, the chest gives the whole reward, with twice the bonus of the other events for the high rarities. One mistake leaves 60% of it and two leave 25%: less scrap, fewer chances of an item or a core, and lower odds for the high rarities. The third one jams the lock: no item and no core, only 1 or 2 scrap (rules approved by Abriel-FR after a first try).
 - **Thief:** it strolls on the taskbar with a bag stolen from someone else. From the first click it runs for 20 seconds. Six clicks catch it, and each one already gives 1 scrap.
 - **Boss:** a click on a big rift lets out a giant glitch, 2.2 times the normal size, for a fight of 30 seconds at most. Its weak spots light up one at a time, for 1.8 seconds. A click on one is worth 2.6 blows of the pet, and every third one stuns the boss. Clicks elsewhere do nothing, and the boss does not attack while a spot is lit. In simulation the pet wins 15 to 20% of these fights alone, about 85% with half of the spots, and more than 95% with 8 out of 10.
 - **Duel:** a rival pet waits on the taskbar, with a random look and weapon. It shows each blow 0.85 to 1.4 seconds in advance. A click in the last 0.3 seconds parries it, hurts the rival and stuns it for 1 second. A click that is too early wastes the try. In simulation the pet wins less than 1 duel in 3 alone, and nearly all of them with 8 parries out of 10.
@@ -326,7 +328,11 @@ The `.exe` goes from 19.9 to 36.7 MB: 16 more weapons, and 8 more moves drawn fo
 
 **Boss and duel on the screen:** all six glitches have giant pictures of their own, drawn at the right size with half as many frames. They add 2.1 MB to the `.exe`. The rival uses the pieces of the pet, with its colors changed when the file is opened, so any look and weapon costs nothing more. Its pictures take a few seconds to put together, then it shows up.
 
-**Resource use:** an event adds about 4 MB of RAM while it lasts: 21 MB with the chest, the thief or the wave, against 17 MB at rest. The processor stays between 3 and 4% of one core, measured with 4 pets at the same time while the PC was rendering pictures.
+**Impact of a good click:** a parry or a weak spot stops the game for 0.09 seconds, with a star, a ring and sparks at that place, and the enemy shakes.
+
+**Mistakes on the chest:** three crosses above it turn red one by one, and it shakes under a red cross. At the third one, a padlock snaps shut on it.
+
+**Resource use:** an event adds about 4 MB of RAM while it lasts: 21 MB with the chest, the thief or the wave, against 17 MB at rest. The processor stays between 3 and 4% of one core, measured with 4 pets at the same time while the PC was rendering pictures. With a boss, it is 27 MB and 12% of one core, with one boss after the other. A duel first puts its rival together: about 8 seconds on one or two cores, up to 160 MB, which it then gives back. Changing the outfit of the pet costs the same.
 
 ### Sprint 10: Merchant and rarities
 

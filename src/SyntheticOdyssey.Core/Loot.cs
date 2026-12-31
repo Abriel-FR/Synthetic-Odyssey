@@ -75,11 +75,11 @@ public sealed class Loot
     public void FightWon() => _winsLeft--;
 
     /// <summary>The reward of an event.</summary>
-    /// <param name="share">Part of it that was earned, from 0 to 1. There is always some scrap.</param>
+    /// <param name="share">Part of it that was earned, from 0 to 1. The odds of the high rarities follow it. There is always some scrap.</param>
     public Find Give(Reward reward, double share = 1)
     {
         int scrap = Math.Max(1, (int)Math.Round(_random.Next(reward.MinScrap, reward.MaxScrap + 1) * share));
-        var item = _random.NextDouble() < reward.ItemChance * share ? Roll(reward.ExtraLuck) : null;
+        var item = _random.NextDouble() < reward.ItemChance * share ? Roll((int)(reward.ExtraLuck * share)) : null;
         var find = _inventory.Receive(scrap, _random.NextDouble() < reward.CoreChance * share ? 1 : 0, item);
         Found?.Invoke(find);
         return find;
