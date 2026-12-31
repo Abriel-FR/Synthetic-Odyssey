@@ -378,20 +378,31 @@ The `.exe` goes from 19.9 to 36.7 MB: 16 more weapons, and 8 more moves drawn fo
 
 **Rule chosen by Abriel-FR:** the level of the pet makes an ability available, then cores unlock it and improve it, in 3 ranks. The player picks what comes first, and the pet uses its abilities on its own.
 
-- [ ] Rules: abilities, ranks and their cost in cores
+- [x] Rules: abilities, ranks and their cost in cores
+- [ ] Models of the screen and of the animations, approved by Abriel-FR
 - [ ] Screen to unlock and improve an ability
-- [ ] The six abilities below, with their animations
+- [ ] Pictures of the six abilities, and abilities in the game
+- [ ] RAM and CPU measured
 
-| Level | Ability | What it does | What the ranks improve |
-| --- | --- | --- | --- |
-| 5 | Dash | moves in a flash, useful to chase the thief glitch | shorter delay |
-| 8 | Parry | has a chance to block a blow | better chance |
-| 12 | Double jump | reaches higher windows | higher jump |
-| 16 | Grappling hook | climbs on windows | longer reach |
-| 20 | Thrusters | glide when a window slips away under the pet | longer flight |
-| 25 | Magnetic boots | walk upside down under a window (Abriel-FR's favorite) | faster walk under windows |
+| Level | Ability | What it does | Cores for ranks 1, 2, 3 | What the ranks change |
+| --- | --- | --- | --- | --- |
+| 5 | Dash | moves up to 420 pixels in a flash, and tackles the thief glitch | 4, 8, 12 | ready again after 9, 7, 5 s |
+| 8 | Parry | has a chance to block a whole attack | 5, 10, 15 | 12, 18, 25% of the attacks |
+| 12 | Double jump | jumps again in the air | 6, 12, 18 | windows up to 430, 490, 550 pixels high, instead of 360 |
+| 16 | Grappling hook | pulls itself up to the edge of a window | 8, 16, 24 | windows up to 600, 750, 900 pixels high |
+| 20 | Thrusters | glides when a window slips away under the pet | 10, 20, 30 | flies for 1.5, 2.5, 4 s |
+| 25 | Magnetic boots | walks upside down under a window (Abriel-FR's favorite) | 12, 24, 36 | 1, 1.4, 1.8 times its walking speed |
 
-The levels and their order are a proposal, to adjust while playing.
+The levels, their order and the prices are a proposal, to adjust while playing. They are all in one table, in `Ability.cs`. The distances are in `PetTuning.cs`.
+
+**Rules chosen:**
+
+- Everything costs 270 cores. An active player earns about 10 a day in simulation, so all the ranks take about 4 weeks, like the rest of the content. A rank is bought for good.
+- **Dash:** during a chase the pet runs after the thief and tackles it, which counts as a click. In simulation that makes 1.7, 2.1 then 2.6 tackles in a chase, out of the 6 clicks it takes. It also dashes now and then on its walk, and on a long way to a cache.
+- **Parry:** the pet tries it when it did not dodge, even during its own blow. In simulation, without any help, it raises the ordinary fights won from 91 to 95%, and those against a boss or a rival from about 10% to 35 or 45% at rank 3.
+- **High windows:** the pet gets onto a window that only its abilities can reach one time in three, so that it still lives mostly on the taskbar.
+- **Thrusters:** they start after 0.2 s of fall, only when the window went away by itself, and steer to a window nearby. A pet dropped by its owner still falls.
+- **Magnetic boots:** under a window 180 to 460 pixels above its feet, for 10 to 25 seconds, then nothing for 40 seconds. It follows the window when it moves slowly, and comes down for a fight or a thief.
 
 ### Sprint 12: Assistant
 

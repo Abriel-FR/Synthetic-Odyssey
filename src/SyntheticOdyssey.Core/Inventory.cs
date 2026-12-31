@@ -34,6 +34,7 @@ public sealed class Inventory
         Cores = Math.Max(0, saved?.Cores ?? 0);
         Credits = Math.Max(0, saved?.Credits ?? 0);
         for (int i = 0; i < _boosts.Length && i < saved?.Boosts?.Count; i++) _boosts[i] = Math.Clamp(saved.Boosts[i], 0, MaxBoost);
+        Abilities = new Abilities(saved?.Abilities);
         Outfit = CurrentOutfit;
     }
 
@@ -48,8 +49,11 @@ public sealed class Inventory
     /// <summary>Upgrades the equipment.</summary>
     public int Scrap { get; private set; }
 
-    /// <summary>For the abilities to unlock, later.</summary>
+    /// <summary>Unlocks and improves the abilities.</summary>
     public int Cores { get; private set; }
+
+    /// <summary>What the pet can do with its cores. Give it to the <see cref="Pet"/>, which uses it by itself.</summary>
+    public Abilities Abilities { get; }
 
     /// <summary>To buy from the merchant.</summary>
     public int Credits { get; private set; }
@@ -174,6 +178,24 @@ public sealed class Inventory
         Version++;
     }
 
+    /// <summary>The ability can be unlocked or improved now.</summary>
+    /// <param name="level">Of the pet.</param>
+    public bool CanRaise(Ability ability, int level)
+    {
+        var info = AbilityInfo.Of(ability);
+        int rank = Abilities.RankOf(ability);
+        return level >= info.Level && rank < AbilityInfo.MaxRank && Cores >= info.CostOf(rank + 1);
+    }
+
+    /// <summary>Pays for the next rank of an ability, for good.</summary>
+    public void Raise(Ability ability, int level)
+    {
+        if (!CanRaise(ability, level)) return;
+        Cores -= AbilityInfo.Of(ability).CostOf(Abilities.RankOf(ability) + 1);
+        Abilities.Raise(ability);
+        Version++;
+    }
+
     /// <summary>Turns a piece of the bag into scrap or cores. Nothing happens when it is locked or worn.</summary>
     public void Recycle(Item item)
     {
@@ -200,7 +222,7 @@ public sealed class Inventory
         return true;
     }
 
-    public SavedGear Saved => new() { Scrap = Scrap, Cores = Cores, Credits = Credits, Boosts = [.. _boosts], Worn = [.. _worn.Select(Save)], Bag = [.. _bag.Select(Save)] };
+    public SavedGear Saved => new() { Scrap = Scrap, Cores = Cores, Credits = Credits, Boosts = [.. _boosts], Abilities = Abilities.Saved, Worn = [.. _worn.Select(Save)], Bag = [.. _bag.Select(Save)] };
 
     /// <summary>The piece it wore takes the place of this one in the bag.</summary>
     private void PutOn(Item item)

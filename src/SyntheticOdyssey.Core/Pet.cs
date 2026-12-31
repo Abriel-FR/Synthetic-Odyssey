@@ -1,12 +1,13 @@
 namespace SyntheticOdyssey.Core;
 
-public enum PetAction { Idle, Walk, Turn, Crouch, Jump, Climb, Fall, Land, HoldOn, Carried, Guard, Strike, Celebrate, Off, Reboot, Dig, Dodge, Skill }
+public enum PetAction { Idle, Walk, Turn, Crouch, Jump, Climb, Fall, Land, HoldOn, Carried, Guard, Strike, Celebrate, Off, Reboot, Dig, Dodge, Skill, Dash, Block, Grapple, Reel, Glide, Flip, Hang, HangWalk, HangTurn }
 
 /// <summary>
 /// Movement rules of the pet. Knows nothing about how it is drawn or where windows come from.
-/// X is the center of the feet and Y the ground under them.
+/// X is the center of the feet and Y the ground under them. When it is upside down, Y is the bottom of the window it hangs from.
 /// </summary>
-public sealed class Pet(PetTuning tuning, Random random, double x, double y)
+/// <param name="abilities">What it has learned, or null for nothing.</param>
+public sealed partial class Pet(PetTuning tuning, Random random, double x, double y, Abilities? abilities = null)
 {
     // The pictures were animated for these lengths, most of them at 24 pictures a second.
     public const double DodgeLength = 0.5, CelebrateLength = 20 / 30.0 + 34 / 24.0, RebootLength = 27 / 24.0;
@@ -14,6 +15,13 @@ public sealed class Pet(PetTuning tuning, Random random, double x, double y)
     public const double CrouchLength = 8 / 24.0, ClimbLength = 46 / 24.0, SoftLanding = 16 / 24.0, HardLanding = 54 / 24.0;
     /// <summary>A search in the ground, and the moment it finds something.</summary>
     public const double DigLength = 4, DigFindTime = 3;
+    /// <summary>The dash: it gathers itself, moves in a flash, then brakes.</summary>
+    public const double DashLength = 18 / 24.0, DashStart = 4 / 24.0, DashEnd = 10 / 24.0;
+    /// <summary>The hook leaves its hand at HookThrow, and is on the window at the end of the throw.</summary>
+    public const double GrappleLength = 10 / 24.0, HookThrow = 4 / 24.0;
+    public const double BlockLength = 12 / 24.0, FlipLength = 16 / 24.0;
+    /// <summary>The half turn at the beginning of a fall from a ceiling.</summary>
+    public const double TurnOverLength = 10 / 24.0;
     private const double GripRelease = 0.4, DrawLength = 10 / 24.0;
 
     private readonly HashSet<nint> _covering = [];
@@ -28,6 +36,12 @@ public sealed class Pet(PetTuning tuning, Random random, double x, double y)
     private RouteStep? _route;
     private nint _routeFrom;
     private double _routeIn;
+    private readonly Abilities _abilities = abilities ?? new Abilities();
+    private readonly Dictionary<nint, bool> _ceilingChoices = [];
+    private double _dashIn, _strollDashIn = tuning.MinStrollDash, _dashFor, _dashed, _secondJump, _fuel, _hangIn, _hangFor, _flipFrom;
+    private double? _glideTo;
+    private bool _slipped, _softly, _toCeiling;
+    private Box? _dashSweep;
 
     public double X { get; private set; } = x;
     public double Y { get; private set; } = y;
@@ -74,7 +88,7 @@ public sealed class Pet(PetTuning tuning, Random random, double x, double y)
     public int StrikeFrame => (int)Blow.FrameAt(BlowTime);
 
     /// <summary>In a fight, on its feet, whatever it is doing there.</summary>
-    public bool InFight => Action is PetAction.Guard or PetAction.Strike or PetAction.Dodge or PetAction.Skill;
+    public bool InFight => Action is PetAction.Guard or PetAction.Strike or PetAction.Dodge or PetAction.Block or PetAction.Skill;
 
     /// <summary>Its weapon is out and it faces the enemy it was told to.</summary>
     public bool Ready => Action == PetAction.Guard && _readyIn <= 0;
@@ -93,12 +107,45 @@ public sealed class Pet(PetTuning tuning, Random random, double x, double y)
     /// <summary>The windows make a way to its goal, and it follows it.</summary>
     public bool HasRoute => _route is not null;
 
-    private Box Body => BodyAt(X, Y);
-    private bool Airborne => Action is PetAction.Jump or PetAction.Fall;
+    /// <summary>Something that runs away on the taskbar, or null. A pet that can dash goes after it.</summary>
+    public double? Chase { get; set; }
+
+    /// <summary>Where its last dash began.</summary>
+    public double DashFrom { get; private set; }
+
+    /// <summary>Seconds since it jumped again in the air.</summary>
+    public double SecondJumpAgo { get; private set; } = double.PositiveInfinity;
+
+    /// <summary>The corner of the window that its hook flies to or holds, or null.</summary>
+    public (double X, double Y)? Hook { get; private set; }
+
+    /// <summary>How far the hook is on its way, from 0 in its hand to 1 on the window.</summary>
+    public double HookOut => Action switch
+    {
+        PetAction.Grapple => Math.Clamp((ActionTime - HookThrow) / (GrappleLength - HookThrow), 0, 1),
+        PetAction.Reel => 1,
+        _ => 0,
+    };
+
+    /// <summary>What is left for its thrusters while it glides, from 1 to 0.</summary>
+    public double Fuel => Action == PetAction.Glide ? Math.Clamp(_fuel / _abilities.ValueOf(Ability.Thrusters), 0, 1) : 0;
+
+    /// <summary>It hangs by its boots: Y is the bottom of the window, and its body is under it.</summary>
+    public bool UpsideDown { get; private set; }
+
+    /// <summary>This fall began upside down: it turns over first.</summary>
+    public bool FromCeiling { get; private set; }
+
+    /// <summary>Its dash goes through this place at this very moment.</summary>
+    public bool Tackles(double x, double halfWidth) => SupportWindow == 0 && _dashSweep is { } sweep && x + halfWidth >= sweep.Left && x - halfWidth <= sweep.Right;
+
+    private Box Body => BodyAt(X, UpsideDown ? Y + tuning.Height : Y);
+    private bool Airborne => Action is PetAction.Jump or PetAction.Fall or PetAction.Reel or PetAction.Glide or PetAction.Flip;
 
     /// <summary>Gets down from its window, in front of the ones below, when it has nothing else to do.</summary>
     public void DropDown()
     {
+        if (UpsideDown) LetGo();
         if (SupportWindow == 0 || !CanFight) return;
         StartFalling();
         _dropping = true;
@@ -107,7 +154,8 @@ public sealed class Pet(PetTuning tuning, Random random, double x, double y)
     public void PickUp()
     {
         SupportWindow = 0;
-        Tumbling = _dropping = false;
+        Tumbling = _dropping = _slipped = _softly = _toCeiling = FromCeiling = UpsideDown = false;
+        Hook = null;
         Begin(PetAction.Carried);
     }
 
@@ -170,6 +218,14 @@ public sealed class Pet(PetTuning tuning, Random random, double x, double y)
         Begin(PetAction.Dodge);
     }
 
+    /// <summary>Raises its weapon against an attack that comes from this side.</summary>
+    public void Block(int facing)
+    {
+        if (!Ready) return;
+        Facing = facing;
+        Begin(PetAction.Block);
+    }
+
     /// <summary>Makes the gesture of a skill.</summary>
     public void UseSkill(double length)
     {
@@ -206,6 +262,11 @@ public sealed class Pet(PetTuning tuning, Random random, double x, double y)
         if (seconds <= 0) return;
         ActionTime += seconds;
         _readyIn -= seconds;
+        _dashIn -= seconds;
+        _strollDashIn -= seconds;
+        _hangIn -= seconds;
+        SecondJumpAgo += seconds;
+        _dashSweep = null;
         if (Action == PetAction.Carried) return;
 
         KeepInside(map);
@@ -214,6 +275,7 @@ public sealed class Pet(PetTuning tuning, Random random, double x, double y)
         FollowRoute(seconds, map);
 
         if (Airborne) Fly(seconds, map);
+        else if (UpsideDown) Hang(seconds, map);
         else StayOnSupport(seconds, map);
     }
 
@@ -227,22 +289,26 @@ public sealed class Pet(PetTuning tuning, Random random, double x, double y)
     private void FollowSupport(double seconds, DesktopMap map)
     {
         if (SupportWindow == 0) return;
-        if (map.FindWindow(SupportWindow) is not { } now) { StartFalling(); return; }
+        if (map.FindWindow(SupportWindow) is not { } now) { Slip(); return; }
 
         double left = now.Left - _supportBounds.Left, right = now.Right - _supportBounds.Right;
         double dx = Math.Abs(left - right) < 1 ? left : 0; // otherwise it is being resized
-        double dy = now.Top - _supportBounds.Top;
+        double dy = UpsideDown ? now.Bottom - _supportBounds.Bottom : now.Top - _supportBounds.Top;
         _supportBounds = now;
 
         bool moved = dx != 0 || dy != 0;
         double speed = Math.Sqrt(dx * dx + dy * dy) / seconds;
         _windowSpeed += (speed - _windowSpeed) * Math.Min(1, seconds * 12);
-        if (_windowSpeed > tuning.GripSpeed) { StartFalling(); return; }
+        if (_windowSpeed > tuning.GripSpeed) { Slip(); return; }
 
         X += dx;
         Y += dy;
         _stillFor = moved ? 0 : _stillFor + seconds;
-        if (moved)
+        if (UpsideDown)
+        {
+            if (moved && Action != PetAction.Hang) Begin(PetAction.Hang);
+        }
+        else if (moved)
         {
             if (Powered && Action is not (PetAction.HoldOn or PetAction.Climb)) Begin(PetAction.HoldOn);
         }
@@ -271,7 +337,7 @@ public sealed class Pet(PetTuning tuning, Random random, double x, double y)
 
     private void StayOnSupport(double seconds, DesktopMap map)
     {
-        if (!HasFooting(map)) { StartFalling(); return; }
+        if (!HasFooting(map)) { Slip(); return; }
 
         switch (Action)
         {
@@ -281,6 +347,7 @@ public sealed class Pet(PetTuning tuning, Random random, double x, double y)
                 break;
             case PetAction.Strike when BlowTime > Blow.Length:
             case PetAction.Dodge when ActionTime > DodgeLength:
+            case PetAction.Block when ActionTime > BlockLength:
             case PetAction.Skill when ActionTime > _skillLength:
                 Begin(PetAction.Guard);
                 break;
@@ -292,6 +359,13 @@ public sealed class Pet(PetTuning tuning, Random random, double x, double y)
             case PetAction.Climb when ActionTime > ClimbLength:
                 Rest();
                 break;
+            case PetAction.Dash:
+                Dash(seconds, map);
+                break;
+            case PetAction.Grapple when ActionTime > GrappleLength:
+                SupportWindow = 0;
+                Begin(PetAction.Reel);
+                break;
             case PetAction.Crouch when ActionTime > CrouchLength:
                 Leap(map);
                 break;
@@ -301,6 +375,8 @@ public sealed class Pet(PetTuning tuning, Random random, double x, double y)
                 break;
             case PetAction.Idle when _covering.Count > 0 && ExitDirection(map) is var exit and not 0:
                 Go(exit);
+                break;
+            case PetAction.Idle when StartsDash(map):
                 break;
             case PetAction.Idle when ActionTime > (_route is null ? _decisionIn : Math.Min(_decisionIn, tuning.RouteRest)):
                 Go(ChooseDirection(map));
@@ -328,6 +404,13 @@ public sealed class Pet(PetTuning tuning, Random random, double x, double y)
 
     private void Walk(double seconds, DesktopMap map)
     {
+        if (StartsDash(map)) return;
+        if (!_stopping && _route is null && CeilingAbove(map) is { } ceiling)
+        {
+            _toCeiling = true;
+            Crouch(ceiling.WindowId);
+            return;
+        }
         double step = tuning.WalkSpeed * seconds;
         int before = (int)(_strides * 2);
         _strides += step / tuning.StrideLength;
@@ -384,7 +467,7 @@ public sealed class Pet(PetTuning tuning, Random random, double x, double y)
             if (_covering.Contains(solid.WindowId)) continue;
             double distance = (Side(solid, direction) - X) * direction - tuning.HalfWidth;
             if (distance < -0.001 || distance >= free || !solid.Bounds.Overlaps(BodyAt(X, Y) with { Left = double.MinValue, Right = double.MaxValue }, 0.5)) continue;
-            if (_stopping || direction != Facing || !CanGetOnto(solid, map)) free = distance; // it does not jump while it stops
+            if (_stopping || direction != Facing || !CanGetOnto(solid, map) || !Dares(solid)) free = distance; // it does not jump while it stops
         }
         if (SupportWindow == 0) return free;
 
@@ -417,12 +500,19 @@ public sealed class Pet(PetTuning tuning, Random random, double x, double y)
         foreach (var solid in map.Solids)
         {
             double distance = (Side(solid, Facing) - X) * Facing;
-            if (distance < 0 || distance > tuning.LeapDistance || _covering.Contains(solid.WindowId) || !CanGetOnto(solid, map)) continue;
+            if (distance < 0 || distance > tuning.LeapDistance || _covering.Contains(solid.WindowId) || !CanGetOnto(solid, map) || !Dares(solid)) continue;
             bool wanted = _route is { } route ? route.Window == solid.WindowId && route.Direction == Facing : Chooses(solid.WindowId, 0.5);
             if (wanted || solid.Bounds.Overlaps(BodyAt(X, Y) with { Left = double.MinValue, Right = double.MaxValue }, 0.5)) return solid;
         }
         return null;
     }
+
+    /// <summary>How high above its feet a window can be, with what it has learned.</summary>
+    private double Reach => Math.Max(tuning.ClimbReach, Math.Max(_abilities.ValueOf(Ability.DoubleJump), _abilities.ValueOf(Ability.GrapplingHook)) * tuning.Pixel);
+
+    /// <summary>It does not get onto every window that only its abilities can reach.</summary>
+    private bool Dares(Solid solid) =>
+        Y - solid.Bounds.Top <= tuning.ClimbReach || _route is { Window: not 0 } route && route.Window == solid.WindowId || Chooses(solid.WindowId, tuning.HighWindowChance);
 
     private bool CanGetOnto(Solid solid, DesktopMap map) => CanGetOnto(solid, map, X, Y, Facing);
 
@@ -430,7 +520,7 @@ public sealed class Pet(PetTuning tuning, Random random, double x, double y)
     private bool CanGetOnto(Solid solid, DesktopMap map, double x, double y, int facing)
     {
         double top = solid.Bounds.Top, rise = y - top;
-        if (!solid.IsWindowTop || rise <= 0 || rise > tuning.ClimbReach || top - tuning.Height < map.Area.Top) return false;
+        if (!solid.IsWindowTop || rise <= 0 || rise > Reach || top - tuning.Height < map.Area.Top) return false;
 
         double edge = Side(solid, facing), landing = edge + facing * tuning.LandingRoom;
         if (landing < solid.Bounds.Left || landing > solid.Bounds.Right) return false;
@@ -454,12 +544,19 @@ public sealed class Pet(PetTuning tuning, Random random, double x, double y)
     /// <summary>Looks for a way a few times a second, because the owner moves the windows.</summary>
     private void FollowRoute(double seconds, DesktopMap map)
     {
-        if (_goal is not { } goal) return;
+        if (_goal is not { } goal)
+        {
+            // It runs after a thief as it goes to a goal.
+            bool chases = Chase is not null && _abilities.Has(Ability.Dash) && Powered;
+            if (chases && (UpsideDown || SupportWindow != 0 && Action is PetAction.Idle or PetAction.Walk)) DropDown();
+            _route = chases && SupportWindow == 0 && !Airborne ? new RouteStep(Chase!.Value, 0, 0) : null;
+            return;
+        }
         _routeIn -= seconds;
         if (Airborne || _routeIn > 0 && _routeFrom == SupportWindow) return;
         _routeIn = tuning.RouteRefresh;
         _routeFrom = SupportWindow;
-        _route = _covering.Count > 0 || !Powered ? null : FindRoute(goal, map);
+        _route = _covering.Count > 0 || !Powered || UpsideDown ? null : FindRoute(goal, map);
     }
 
     /// <summary>The first step of the way with the fewest jumps, only upwards, or null when there is none.</summary>
@@ -511,7 +608,7 @@ public sealed class Pet(PetTuning tuning, Random random, double x, double y)
     public bool CanReach((double X, double Y) place, DesktopMap map) => FindRoute(place, map) is not null;
 
     /// <summary>It stands where it can touch this place.</summary>
-    public bool Touches((double X, double Y) place) => !Airborne && Action is not (PetAction.Carried or PetAction.Climb) && Touches(place, X, Y);
+    public bool Touches((double X, double Y) place) => !Airborne && !UpsideDown && Action is not (PetAction.Carried or PetAction.Climb) && Touches(place, X, Y);
 
     private bool Touches((double X, double Y) place, double x, double y) =>
         Math.Abs(place.X - x) <= tuning.HalfWidth && place.Y <= y && place.Y >= y - tuning.Height;
@@ -530,6 +627,10 @@ public sealed class Pet(PetTuning tuning, Random random, double x, double y)
 
     private void FlyStep(double seconds, DesktopMap map)
     {
+        if (Action == PetAction.Reel) { Reel(seconds, map); return; }
+        if (Action == PetAction.Flip) { Flip(map); return; }
+        if (_secondJump > 0 && _vy >= 0) JumpAgain();
+        if (_slipped && ActionTime > (FromCeiling ? Math.Max(tuning.GlideDelay, TurnOverLength) : tuning.GlideDelay)) StartGliding(map);
         X = Math.Clamp(X + _vx * seconds, map.Area.Left + tuning.HalfWidth, map.Area.Right - tuning.HalfWidth);
         if (_climbing && ReachEdge(map)) return;
         foreach (var solid in map.Solids)
@@ -538,7 +639,8 @@ public sealed class Pet(PetTuning tuning, Random random, double x, double y)
             X = _vx > 0 ? solid.Bounds.Left - tuning.HalfWidth : _vx < 0 ? solid.Bounds.Right + tuning.HalfWidth : X;
         }
 
-        _vy = Math.Min(_vy + tuning.Gravity * seconds, tuning.MaxFallSpeed);
+        if (Action == PetAction.Glide) Glide(seconds);
+        else _vy = Math.Min(_vy + tuning.Gravity * seconds, tuning.MaxFallSpeed);
         double from = Y;
         Y += _vy * seconds;
         _highestY = Math.Min(_highestY, Y);
@@ -546,7 +648,7 @@ public sealed class Pet(PetTuning tuning, Random random, double x, double y)
         if (_vy > 0)
         {
             if (Action == PetAction.Jump && Y - _highestY > tuning.TumbleHeight) Begin(PetAction.Fall);
-            Tumbling = Y - _highestY > tuning.TumbleHeight;
+            Tumbling = !_softly && Action != PetAction.Glide && Y - _highestY > tuning.TumbleHeight;
         }
 
         foreach (var solid in map.Solids)
@@ -579,6 +681,7 @@ public sealed class Pet(PetTuning tuning, Random random, double x, double y)
         }
         if (_vy <= 0) return false;
         _climbing = false; // the window moved away
+        _secondJump = 0;
         if (map.Solids.Any(s => s.WindowId == _target && s.Bounds.Overlaps(Body, 0.5))) _covering.Add(_target);
         return false;
     }
@@ -594,7 +697,10 @@ public sealed class Pet(PetTuning tuning, Random random, double x, double y)
         Y = y;
         _vx = _vy = 0;
         _windowSpeed = 0;
-        _climbing = false;
+        _climbing = _slipped = _softly = FromCeiling = false;
+        _secondJump = 0;
+        Hook = null;
+        _ceilingChoices.Clear();
         if (_dropping) _map = null; // look again at which windows are around the pet
         _dropping = false;
         _choices.Clear();
@@ -641,6 +747,16 @@ public sealed class Pet(PetTuning tuning, Random random, double x, double y)
     {
         double speed = Math.Sqrt(2 * tuning.Gravity * tuning.HopHeight), across = tuning.AirSpeed;
         _climbing = false;
+        _secondJump = 0;
+        if (_toCeiling)
+        {
+            _toCeiling = false;
+            if (FindCeiling(_target, map) is null) { Rest(); return; }
+            SupportWindow = 0;
+            _flipFrom = Y;
+            Begin(PetAction.Flip);
+            return;
+        }
         if (_target != 0)
         {
             Solid? found = null;
@@ -649,10 +765,17 @@ public sealed class Pet(PetTuning tuning, Random random, double x, double y)
             if (found is not { } window) { Rest(); return; }
 
             double rise = Y - window.Bounds.Top, edge = Side(window, Facing);
+            if (rise > Math.Max(tuning.ClimbReach, _abilities.ValueOf(Ability.DoubleJump) * tuning.Pixel))
+            {
+                Hook = (edge, window.Bounds.Top);
+                Begin(PetAction.Grapple);
+                return;
+            }
             _climbing = rise > tuning.JumpReach;
             double height = _climbing ? Math.Max(rise - tuning.ArmReach, 0) + tuning.HopHeight * 0.2 : rise + tuning.HopHeight * 2;
+            if (rise > tuning.ClimbReach) (_secondJump, height) = (height * 0.45 + tuning.HopHeight * 0.2, height * 0.55 + tuning.HopHeight * 0.2);
             speed = Math.Sqrt(2 * tuning.Gravity * height);
-            double time = speed / tuning.Gravity + (_climbing ? 0 : Math.Sqrt(2 * tuning.HopHeight * 2 / tuning.Gravity));
+            double time = speed / tuning.Gravity + Math.Sqrt(2 * _secondJump / tuning.Gravity) + (_climbing ? 0 : Math.Sqrt(2 * tuning.HopHeight * 2 / tuning.Gravity));
             double to = _climbing ? edge - Facing * tuning.HangShift : edge + Facing * tuning.LandingRoom;
             across = Math.Abs(to - X) / time;
         }
@@ -667,8 +790,19 @@ public sealed class Pet(PetTuning tuning, Random random, double x, double y)
     private void StartFalling()
     {
         SupportWindow = 0;
-        _climbing = false;
+        _climbing = _slipped = _softly = _toCeiling = false;
+        _secondJump = 0;
+        Hook = null;
         _vx = _vy = 0;
+        if (UpsideDown)
+        {
+            // The same place for its body, and half a turn for its pictures.
+            Y += tuning.Height;
+            Facing = -Facing;
+            _hangIn = tuning.HangEvery;
+        }
+        FromCeiling = UpsideDown;
+        UpsideDown = false;
         _highestY = Y;
         Tumbling = false;
         Begin(PetAction.Fall);
@@ -685,6 +819,7 @@ public sealed class Pet(PetTuning tuning, Random random, double x, double y)
     {
         _pivoting = onTheSpot;
         _choices.Clear();
+        _ceilingChoices.Clear();
         Begin(PetAction.Turn);
     }
 
