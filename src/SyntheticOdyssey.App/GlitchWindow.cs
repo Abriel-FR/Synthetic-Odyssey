@@ -31,7 +31,8 @@ internal sealed class GlitchWindow : SpriteWindow
         var clip = Sheet![name];
         bool bar = _glitch.Active && _glitch.Action != GlitchAction.Appear;
         Show(new Scene(clip, Math.Clamp(frame, 0, clip.Frames.Length - 1), _glitch.Facing,
-            bar ? _glitch.Health / (double)_glitch.MaxHealth : -1, _barY, _glitch.Active ? ClickRadius : 0), _glitch.X, _glitch.Y, scale);
+            bar ? _glitch.Health / (double)_glitch.MaxHealth : -1, _barY, _glitch.Active ? ClickRadius : 0,
+            _glitch.Active && _glitch.RepairedAgo < StatusMarks.RepairLength ? StatusMarks.Crosses(_glitch.RepairedAgo, scale) : null), _glitch.X, _glitch.Y, scale);
     }
 
     private static (string Clip, int Frame) PictureOf(Glitch glitch)

@@ -312,8 +312,8 @@ internal sealed class PetWindow : SpriteWindow
     {
         double scale = _screen.Scale;
         var picture = _animator.PictureOf(pet, combat, _mood.Emote);
-        var bubble = EmoteBubble.Picture(_mood.Emote, _mood.EmoteTime, pet.Facing, scale);
-        Show(new Scene(Sheet![picture.Clip], picture.Frame, picture.Facing, combat.Fighting ? combat.PetHealth / (double)combat.PetMaxHealth : -1, BarY, 0, bubble),
+        var over = combat.PinnedFor > 0 ? StatusMarks.Arcs(combat.PinnedFor, scale) : EmoteBubble.Picture(_mood.Emote, _mood.EmoteTime, pet.Facing, scale);
+        Show(new Scene(Sheet![picture.Clip], picture.Frame, picture.Facing, combat.Fighting ? combat.PetHealth / (double)combat.PetMaxHealth : -1, BarY, 0, over),
             pet.X + picture.ShiftX * scale, pet.Y, scale);
     }
 

@@ -232,6 +232,7 @@ public class AttackTests
         }
         Assert.Equal(attack.Hits.Count, hits);
         Assert.Equal(attack.Drain > 0, glitch.Health > health);
+        Assert.Equal(attack.Drain > 0, glitch.RepairedAgo < attack.Length);
         // Then a plain one, and so on.
         game.RunUntil(() => glitch.Action == GlitchAction.WindUp);
         Assert.Same(GlitchAttack.Plain, glitch.Attack);
