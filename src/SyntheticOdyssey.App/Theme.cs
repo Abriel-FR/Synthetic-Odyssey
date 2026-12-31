@@ -166,5 +166,5 @@ internal sealed class ItemPictures
         }
     }
 
-    public BitmapSource this[Item item] => _pictures[$"{item.Slot.ToString().ToLowerInvariant()}-{item.Look.Id}"];
+    public BitmapSource this[Item item] => _pictures[$"{(item.Weapon is { } weapon ? weapon.Type.ToString() : item.Slot.ToString()).ToLowerInvariant()}-{item.Look.Id}"];
 }

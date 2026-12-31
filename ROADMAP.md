@@ -2,7 +2,7 @@
 
 One sprint = one version that Abriel-FR can run and try. Their feedback shapes what comes next.
 
-**Where we are:** design done, sprints 1 to 6 finished and approved by Abriel-FR. Sprint 7 is under way: its combat rules are written, its animations are being made.
+**Where we are:** design done, sprints 1 to 7 finished and approved by Abriel-FR. Next: sprint 8, the props.
 
 ## Overview
 
@@ -15,7 +15,7 @@ One sprint = one version that Abriel-FR can run and try. Their feedback shapes w
 | 4. It grows | find it stronger every day | ✅ Done |
 | 5. Art direction | discover the real look of the game: pet, enemies, gear and menu | ✅ Done |
 | 6. Loot | equip it and see its armor change | ✅ Done |
-| 7. Variety | see several fighting styles, weapons and sets | To do |
+| 7. Variety | see several fighting styles, weapons and sets | ✅ Done |
 | 8. Props | grab an object and throw it at an enemy | To do |
 | 9. Events | help it reach a place with your windows | To do |
 | 10. Merchant and rarities | buy, sell and hunt for unique items | To do |
@@ -213,10 +213,11 @@ The `.exe` goes from 9.5 to 19.9 MB. All the gear takes 15.4 MB in it: storing t
 - [x] Rules: weapons of the 5 types as loot, in the 4 styles
 - [x] Rules: each module carries one of the 5 skills at random, which triggers again after a delay
 - [x] The page of the pet tells the special attack of a weapon and the skill of a module
-- [ ] Animations: the attack of each weapon, the dodge, the gestures and effects of the skills. Until then the pet makes the moves of the blade
-- [ ] Pictures of the weapons in the page of the pet
+- [x] Animations: the attack of each weapon, the dodge, the gestures and effects of the skills
+- [x] Pictures of the 20 weapons on the pet and in its page
+- [x] Smooth walk: the head, the torso and the legs were rounded apart, and moved one pixel from each other in 16 pictures out of 24
 - [x] Rules: each of the 6 glitches has its own attack, played with its approved animation
-- [ ] Tried by Abriel-FR
+- [x] Tried by Abriel-FR: approved on 2026-12-31
 
 **Rules chosen:**
 
@@ -251,6 +252,16 @@ Each glitch makes its own attack every other time, and a plain one in between. T
 - A stun cancels an attack that is being prepared, or the rest of it.
 - `GlitchAttack.cs` holds, repeats or rewinds pictures of the one attack animation of each glitch, as `Blow` does for the weapons.
 - One attack animation is enough for each weapon: `Blow` in `Weapon.cs` holds or repeats some of its pictures for the other attacks. The numbers are in `Weapon.cs`, `Skill.cs` and `CombatTuning.cs`.
+
+**Resource use:** measured on Abriel-FR's PC, 3 pets at the same time, outfit already put together.
+
+| Situation | RAM, sprint 6 | RAM, sprint 7 | Processor (one core), sprint 6 | Processor (one core), sprint 7 |
+| --- | --- | --- | --- | --- |
+| Rest | 14 MB | 15 MB | 0.9% | 1.1% |
+| Walk | 15 MB | 15 MB | 1.6% | 2.5% |
+| Non-stop fights | 22 MB | 25 MB | 2.5% | 3.1% |
+
+The `.exe` goes from 19.9 to 36.7 MB: 16 more weapons, and 8 more moves drawn for each piece of armor, on both sides. Putting an outfit together takes 5 to 6 seconds.
 
 ### Sprint 8: Props
 
@@ -289,7 +300,6 @@ Ideas and requests not yet placed in a sprint. Add them here, sort them between 
 
 - New gear sets after the first 4
 - Movement skills unlocked at certain levels, still to be thought through: a parry with a % chance, a grappling hook to climb on windows (its reach grows with the level), a dash (useful to chase the thief glitch), a double jump to reach higher windows, thrusters to glide when a window slips away under the pet, and magnetic boots to walk upside down under a window (Abriel-FR's favorite). Goes with the abilities of sprint 10, which already include walking under windows
-- Small fix: during the walk, the head, body and legs are slightly out of step, which sometimes gives little jerks between them
 - Larger pictures for screens set above 100%: the 150-pixel ones are enlarged there, so slightly blurry
 - 3D sources (Blender scripts) to store in the repository: they are only on Abriel-FR's PC
 - Game sounds (off by default)

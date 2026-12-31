@@ -27,6 +27,7 @@ internal sealed class PetWindow : SpriteWindow
 
     private readonly GameTuning _tuning;
     private readonly List<GlitchWindow> _glitchWindows = [];
+    private readonly SkillEffects _effects;
     private readonly SaveFile _file;
     private readonly bool _trial;
     private readonly PetMood _mood = new(Random.Shared);
@@ -67,6 +68,7 @@ internal sealed class PetWindow : SpriteWindow
         _file = file;
         _data = data;
         _trial = trial;
+        _effects = new SkillEffects(Handle);
         StartGame();
         _pausedByOwner = paused;
         _timer.Tick += (_, _) => Tick();
@@ -118,6 +120,7 @@ internal sealed class PetWindow : SpriteWindow
         _tray?.Dispose();
         Remember();
         foreach (var window in _glitchWindows) window.Dispose();
+        _effects.Dispose();
         Dispose();
         Closed?.Invoke();
     }
@@ -155,6 +158,7 @@ internal sealed class PetWindow : SpriteWindow
             Hide();
             foreach (var window in _glitchWindows) window.Dispose();
             _glitchWindows.Clear();
+            _effects.Dispose();
             _timer.Interval = TimeSpan.FromSeconds(1);
             _timer.IsEnabled = !_pausedByOwner;
             return;
@@ -244,6 +248,7 @@ internal sealed class PetWindow : SpriteWindow
         ShowProgress(pet);
         ShowPet(pet, _combat);
         ShowGlitches();
+        _effects.Update(pet, _combat, _inventory[Slot.Module], _screen.Scale);
 
         // Only as many frames as the current action needs.
         double framesPerSecond = pet.Action switch
@@ -307,8 +312,8 @@ internal sealed class PetWindow : SpriteWindow
     {
         double scale = _screen.Scale;
         var picture = _animator.PictureOf(pet, combat, _mood.Emote);
-        var bubble = EmoteBubble.Picture(_mood.Emote, _mood.EmoteTime, pet.Facing, scale);
-        Show(new Scene(Sheet![picture.Clip], picture.Frame, picture.Facing, combat.Fighting ? combat.PetHealth / (double)combat.PetMaxHealth : -1, BarY, 0, bubble),
+        var over = combat.PinnedFor > 0 ? StatusMarks.Arcs(combat.PinnedFor, scale) : EmoteBubble.Picture(_mood.Emote, _mood.EmoteTime, pet.Facing, scale);
+        Show(new Scene(Sheet![picture.Clip], picture.Frame, picture.Facing, combat.Fighting ? combat.PetHealth / (double)combat.PetMaxHealth : -1, BarY, 0, over),
             pet.X + picture.ShiftX * scale, pet.Y, scale);
     }
 

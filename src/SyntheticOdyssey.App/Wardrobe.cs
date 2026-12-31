@@ -48,7 +48,7 @@ internal sealed class Wardrobe(string folder)
 
     private SpriteSheet Open(Outfit outfit)
     {
-        string path = Path.Combine(folder, $"{outfit.Helmet}-{outfit.Torso}-{outfit.Legs}-{outfit.Weapon}.{Version}.sprites");
+        string path = Path.Combine(folder, $"{outfit.Helmet}-{outfit.Torso}-{outfit.Legs}-{outfit.WeaponType}-{outfit.Weapon}.{Version}.sprites");
         try { return SpriteSheet.Open(path); }
         catch (Exception) { } // not made yet, or damaged in any way: it is made again
 
@@ -79,6 +79,10 @@ internal sealed class Wardrobe(string folder)
                 try { File.Delete(old); }
                 catch (IOException) { } // the next change will do it
     }
+
+    /// <summary>The effects of a skill, which get better with the rarity of its module.</summary>
+    public static SpriteSheet Effects(Skill skill, Rarity rarity) =>
+        SpriteSheet.Of(OutfitPictures.Unpack(Piece($"skill.{skill.ToString().ToLowerInvariant()}.{(int)rarity}")));
 
     private static byte[] Piece(string name)
     {
