@@ -2,7 +2,7 @@
 
 One sprint = one version that Abriel-FR can run and try. Their feedback shapes what comes next.
 
-**Where we are:** design done, sprints 1 to 5 finished and approved by Abriel-FR. Before sprint 6, 9 armor pieces that belong to no set are being drawn.
+**Where we are:** design done, sprints 1 to 5 finished and approved by Abriel-FR. The 9 armor pieces that belong to no set are drawn and approved. Next: sprint 6, starting with the weapons and armor in the game.
 
 ## Overview
 
@@ -163,7 +163,8 @@ Placed before loot, because visible gear depends on the final style.
 
 ### Sprint 6: Loot
 
-- [ ] Before the weapons and armor go into the game, draw 9 armor pieces that belong to no set, mismatched on purpose: 3 heads, 3 torsos and 3 pairs of legs. They add randomness to the loot
+- [x] Draw 9 armor pieces that belong to no set, mismatched on purpose: 3 heads, 3 torsos and 3 pairs of legs. They add randomness to the loot
+- [ ] Put these 9 pieces into the game, with their pictures for fights, jumps and reactions
 - [ ] Treasure digging
 - [ ] 5 slots: weapon, helmet, torso, legs, module
 - [ ] Rarities from Common to Legendary
