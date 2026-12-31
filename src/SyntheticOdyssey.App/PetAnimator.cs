@@ -32,7 +32,7 @@ internal sealed class PetAnimator
         {
             // Its weapon is still out when it only had the time to land or to get up.
             _calm = _action == PetAction.Idle && (_calmFrom || _idleFor > 10 / Rate);
-            _calmFrom = _action is PetAction.Walk or PetAction.Celebrate or PetAction.Turn;
+            _calmFrom = _action is PetAction.Walk or PetAction.Celebrate or PetAction.Turn or PetAction.Dig;
             _before = _action;
             _action = pet.Action;
             _turnedFor = TurnLength;
@@ -96,8 +96,8 @@ internal sealed class PetAnimator
                 return pet.Tumbling ? Of("crash", Math.Min(at, 53)) : Of("jump", Math.Min(LandingFrame + at, 40));
             case PetAction.HoldOn:
                 return at < 4 ? Of("jump", 38 - 2 * at) : Of("hold", (at - 4) % 24);
-            case PetAction.Dig: // until its own animation is there
-                return Of("curious", (int)(t * BreathRate) % 24);
+            case PetAction.Dig: // kneels, scans the ground three times, then gets up
+                return Of("dig", at < 11 ? at : at < 83 ? 11 + (at - 11) % 24 : Math.Min(at - 48, 45));
             case PetAction.Carried:
                 return Of("carried", at % 32);
 
@@ -124,7 +124,7 @@ internal sealed class PetAnimator
         {
             PetAction.Walk => 12,
             PetAction.HoldOn => 19,
-            PetAction.Celebrate or PetAction.Turn => 0,
+            PetAction.Celebrate or PetAction.Turn or PetAction.Dig => 0,
             _ => 10,
         };
         if (at < back - 10) return Of("jump", 32 + at);

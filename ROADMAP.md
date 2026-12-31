@@ -2,7 +2,7 @@
 
 One sprint = one version that Jérémie can run and try. Their feedback shapes what comes next.
 
-**Where we are:** design done, sprints 1 to 5 finished and approved by Jérémie. The 9 armor pieces that belong to no set are drawn and approved. Sprint 6 is under way: the rules of the loot, the inventory and the menu are in the game, the armor on the pet itself is next.
+**Where we are:** design done, sprints 1 to 5 finished and approved by Jérémie. The 9 armor pieces that belong to no set are drawn and approved. Sprint 6 is under way: everything is in the game, and Jérémie has to try it.
 
 ## Overview
 
@@ -164,13 +164,13 @@ Placed before loot, because visible gear depends on the final style.
 ### Sprint 6: Loot
 
 - [x] Draw 9 armor pieces that belong to no set, mismatched on purpose: 3 heads, 3 torsos and 3 pairs of legs. They add randomness to the loot
-- [ ] Put these 9 pieces into the game, with their pictures for fights, jumps and reactions
+- [x] Put these 9 pieces into the game, with their pictures for fights, jumps and reactions
 - [x] Treasure digging
-- [ ] Digging animation
+- [x] Digging animation
 - [x] 5 slots: weapon, helmet, torso, legs, module
 - [x] Rarities from Common to Legendary
 - [x] Base set: the pet starts with the white armor and the sword
-- [ ] The 4 sets and the 4 swords, visible on the pet on the desktop
+- [x] The 4 sets and the 4 swords, visible on the pet on the desktop
 - [x] Full set bonus
 - [x] Module: a stat bonus, then a skill in sprint 7
 - [x] Inventory with 20 slots, automatic equipping; a piece equipped by the player gets locked
@@ -194,7 +194,19 @@ Placed before loot, because visible gear depends on the final style.
 - To balance in sprint 10: in simulation, a pet that has found about 50 items, less than one day, wins almost every fight without help.
 - The numbers are in `Item.cs` and `Loot.cs`.
 
-**Resource use:** measured on a Windows machine of GitHub, not yet on Jérémie's PC. Private RAM is 14 to 15 MB at rest, as in sprint 5. Opening the page of the pet takes it to 33 MB, and it stays there after the page is closed. The `.exe` goes from 8.6 to 9.5 MB.
+**Visible gear:** each piece is drawn apart, with its depth. The game puts the outfit together, so 7 heads, 7 torsos, 7 pairs of legs and 4 swords give 1,372 looks without storing them all. It takes 4 to 5 seconds in the background for each change of outfit, and the pet keeps its previous look meanwhile. On the very first start, the pet appears after these few seconds. The result, about 5 MB, is kept in `%LOCALAPPDATA%\SyntheticOdyssey\Outfit`, so the next starts are immediate.
+
+**Resource use:** measured on Jérémie's PC, 3 pets at the same time, outfit already put together.
+
+| Situation | RAM | Processor (one core) |
+| --- | --- | --- |
+| Rest | 14 MB | 0.9% |
+| Walk | 15 MB | 1.8% |
+| Non-stop fights | 21 MB | 3.1% |
+
+Right after a change of outfit, RAM is about 4 MB higher until the next start. The graphics card stays at 0%. Opening the page of the pet takes RAM to 33 MB (measured on a Windows machine of GitHub), and it stays there after the page is closed.
+
+The `.exe` goes from 9.5 to 19.9 MB. All the gear takes 15.4 MB in it: storing the pieces apart, in a compression format made for them, avoids about 70 MB of pictures.
 
 ### Sprint 7: Variety
 
