@@ -288,6 +288,8 @@ Each glitch makes its own attack every other time, and a plain one in between. T
 Ideas and requests not yet placed in a sprint. Add them here, sort them between two sprints.
 
 - New gear sets after the first 4
+- Movement skills unlocked at certain levels, still to be thought through: a parry with a % chance, a grappling hook to climb on windows (its reach grows with the level), and a dash (useful to chase the thief glitch). Goes with the abilities of sprint 10, such as walking under windows
+- Small fix: during the walk, the head, body and legs are slightly out of step, which sometimes gives little jerks between them
 - Larger pictures for screens set above 100%: the 150-pixel ones are enlarged there, so slightly blurry
 - 3D sources (Blender scripts) to store in the repository: they are only on Abriel-FR's PC
 - Game sounds (off by default)
