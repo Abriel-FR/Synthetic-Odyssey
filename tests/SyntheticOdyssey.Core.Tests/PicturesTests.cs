@@ -6,6 +6,29 @@ public class PicturesTests
 {
     private const uint Red = 0xFFFF0000, Blue = 0xFF0000FF, White = 0xFFFFFFFF;
 
+    /// <summary>The game looks for them by name while it runs: a missing one would stop it.</summary>
+    [Fact]
+    public void Every_piece_and_every_skill_has_its_pictures()
+    {
+        var names = new List<string> { "Pet/body" };
+        foreach (var look in Looks.All)
+        {
+            foreach (var slot in (Slot[])[Slot.Helmet, Slot.Torso, Slot.Legs])
+                if (Looks.Find(look.Id, slot) is not null) names.Add($"Pet/{slot}.{look.Id}");
+            if (!look.Set) continue;
+            names.AddRange([$"Pet/back.{look.Id}", $"Pet/front.{look.Id}"]);
+            names.AddRange(Enum.GetNames<WeaponType>().Select(type => $"Pet/{type}.{look.Id}"));
+        }
+        foreach (var skill in Enum.GetValues<Skill>())
+            names.AddRange(Enum.GetValues<Rarity>().Select(rarity => $"Skills/skill.{skill}.{(int)rarity}"));
+
+        string root = AppContext.BaseDirectory;
+        while (!Directory.Exists(Path.Combine(root, "src"))) root = Path.GetDirectoryName(root)!;
+        string sprites = Path.Combine(root, "src", "SyntheticOdyssey.App", "Sprites");
+
+        Assert.All(names, name => Assert.True(File.Exists(Path.Combine(sprites, name.ToLowerInvariant().Replace("pet/", "Pet/").Replace("skills/", "Skills/") + ".layers")), name));
+    }
+
     [Fact]
     public void A_layer_gives_back_what_was_written()
     {

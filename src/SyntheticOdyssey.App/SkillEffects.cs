@@ -39,6 +39,7 @@ internal sealed class SkillEffects(nint pet) : IDisposable
             _sheet = _work.GetAwaiter().GetResult();
             _ready = _wanted;
             _work = null;
+            GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, true, true); // unpacking leaves several MB behind
         }
         if (_work is not null || module.Skill is not { } skill || _wanted == (skill, module.Rarity)) return;
         _wanted = (skill, module.Rarity);
