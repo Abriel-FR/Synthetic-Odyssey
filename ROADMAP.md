@@ -228,4 +228,4 @@ Idées et demandes pas encore placées dans un sprint. On ajoute ici, on trie en
 - **Nouvelle idée :** une ligne dans le backlog.
 - **Pendant un sprint :** cocher ce qui est livré.
 - **Fin de sprint :** Jérémie essaie, on note ses retours, on met à jour « Où on en est » et on détaille le sprint suivant.
-- **Livraison :** chaque sprint validé donne une release GitHub avec le `.exe`, version `0.<sprint>.0`. Dans la pull request de fin de sprint, changer `<Version>` et `RELEASE_NOTES.md` : le reste est automatique (voir « Release » dans le `README.md`). Une version à essayer avant validation se termine par `-beta.1`.
+- **Livraison :** chaque sprint donne une seule release GitHub, après la validation de Jérémie, avec le `.exe`, version `0.<sprint>.0`. Dans la pull request de fin de sprint, changer `<Version>` et `RELEASE_NOTES.md` : le reste est automatique (voir « Release » dans le `README.md`).
