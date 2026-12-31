@@ -1,16 +1,14 @@
-Sprint 6 is complete: the pet finds loot, wears it, and you can see it.
+Sprint 7 is complete: every weapon has its own way of fighting, and so does every glitch.
 
 ## What's new
 
-- **Treasure:** after every 2 or 3 fights won, the pet scans the remains of its enemy. It finds scrap, items and, more rarely, cores.
-- **Equipment:** 5 slots (weapon, helmet, torso, legs and module) and 4 rarities, from Common to Legendary.
-- **Visible gear:** 4 armor sets, 4 swords and 9 mismatched pieces, all shown on the pet. Wearing a full set gives a 5% bonus.
-- **Inventory:** 20 slots. The pet equips the best pieces by itself, and a piece you equip yourself stays locked.
-- **Recycling and upgrades:** spare items become scrap or cores, which upgrade your gear up to +5.
-- **Page of the pet:** stats, equipment, bag and settings in one place, with a button to start over.
-- **Balance:** glitches get a little stronger against a well equipped pet.
+- **Weapons:** 5 types (blade, cannon, fists, axe and daggers) in 4 styles, so 20 weapons to find, all shown on the pet.
+- **Attacks:** charged blows, dodges followed by a counter, and a special attack for each type of weapon: Cyclone, Barrage, Knockout, Quake and Flurry.
+- **Skills:** each module now carries one of 5 skills: Barrier, Nano Repair, Shockwave, Rail Beam or Missile Swarm. A rarer module makes its skill stronger and ready sooner.
+- **Glitches:** each of the 6 has its own attack. The spider pins the pet, the jellyfish drains it, the stalker feints.
+- **Smoother walk:** the head, torso and legs no longer shift by a pixel from each other.
 
-The first start takes a few seconds, while the game prepares the look of the pet.
+The first start, and each change of outfit, takes a few seconds while the game prepares the look of the pet.
 
 ## Install
 
