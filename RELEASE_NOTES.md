@@ -6,6 +6,7 @@ Version d'essai du sprint 5 : le nouveau style est dans le jeu.
 - Il réagit quand il est touché, s'éteint quand il perd et se relève.
 - Il saute et grimpe sur les fenêtres.
 - Six ennemis différents.
+- L'icône du programme est la tête du pet.
 
 ## Installer
 
