@@ -163,7 +163,7 @@ public class CombatTests
     [Fact]
     public void The_fight_goes_on_after_a_fall()
     {
-        var window = new DesktopMap(Area, [new DesktopWindow(1, new Box(600, 500, 1300, 700))], 88);
+        var window = new DesktopMap(Area, [new DesktopWindow(1, new Box(600, 500, 1300, 700))], new PetTuning().Height);
         var game = new Game(Quick with { PairChance = 0, TimeLimit = 60 }, y: 400, health: 1000) { Map = window };
         game.RunUntil(() => game.Combat.Glitches is [{ Action: GlitchAction.WindUp }]);
         Assert.Equal(500, game.Pet.Y);

@@ -1,7 +1,6 @@
 <#
 Measures the RAM, CPU and GPU use of the pet: resting, walking, fighting without a stop and paused.
 The pets run at the same time, each on its own, so it takes about half a minute.
-Add '--hardware --idle' to the options to compare with drawing by the graphics card.
 It starts its own pets with temporary saves, so yours can stay open and is not changed.
 #>
 param(

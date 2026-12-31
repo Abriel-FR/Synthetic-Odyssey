@@ -1,9 +1,7 @@
 using System.Diagnostics;
 using System.IO;
 using System.Windows;
-using System.Windows.Input;
 using System.Windows.Interop;
-using System.Windows.Media;
 using System.Windows.Threading;
 using SyntheticOdyssey.Core;
 using static SyntheticOdyssey.App.NativeMethods;
@@ -11,12 +9,13 @@ using static SyntheticOdyssey.App.NativeMethods;
 namespace SyntheticOdyssey.App;
 
 /// <summary>
-/// A small transparent window that follows the pet. Only the pet itself can be clicked.
+/// The window that follows the pet. Only the pet itself can be clicked.
 /// It also runs the fights and the levels, and holds the icon next to the clock, the pause and the save, which all live as long as the pet.
 /// </summary>
-internal sealed class PetWindow : OverlayWindow
+internal sealed class PetWindow : SpriteWindow
 {
-    private const double SkinHeight = 300, CanvasUnits = 376, FeetFromTop = 326;
+    private const uint Cyan = 0xFF39D5FF;
+    private const int BarY = -166;
     internal const double DragThreshold = 4;
 
     /// <summary>A shorter absence still earns something, but is not worth a card on the screen.</summary>
@@ -25,13 +24,12 @@ internal sealed class PetWindow : OverlayWindow
     private readonly PetTuning _baseTuning;
     private readonly CombatTuning _baseCombatTuning;
     private readonly List<GlitchWindow> _glitchWindows = [];
-    private readonly double _unit;
     private readonly SaveFile _file;
     private readonly bool _trial;
     private readonly Progress _progress;
     private readonly PetMood _mood = new(Random.Shared);
-    private readonly IPetSkin _skin = new SimpleSkin();
-    private readonly PetView _view;
+    private readonly SpriteSheet _sheet;
+    private readonly PetAnimator _animator = new();
     private readonly DispatcherTimer _timer = new(DispatcherPriority.Render);
     private readonly Stopwatch _clock = new();
 
@@ -40,7 +38,7 @@ internal sealed class PetWindow : OverlayWindow
     private SettingsWindow? _settings;
     private Screen _screen;
     private bool _pausedByOwner, _pausedByFullScreen;
-    private double _pixelsPerUnit, _pressY;
+    private double _pressY;
     private Pet? _pet;
     private Combat? _combat;
     private DesktopScanner? _scanner;
@@ -52,10 +50,17 @@ internal sealed class PetWindow : OverlayWindow
     private SavedProgress _written;
     private int _celebratedLevel;
 
+    /// <summary>The owner chose to quit.</summary>
+    public event Action? Closed;
+
     /// <param name="trial">For looking at fights: only the settings are saved.</param>
     public PetWindow(PetTuning tuning, CombatTuning combatTuning, ProgressTuning progressTuning, SaveFile file, SaveData data, bool paused, bool trial)
-        : base(CanvasUnits * tuning.Height / SkinHeight)
+        : this(SpriteSheet.Load("Pet"), tuning, combatTuning, progressTuning, file, data, paused, trial) { }
+
+    private PetWindow(SpriteSheet sheet, PetTuning tuning, CombatTuning combatTuning, ProgressTuning progressTuning, SaveFile file, SaveData data, bool paused, bool trial)
+        : base(sheet, Cyan, 0)
     {
+        _sheet = sheet;
         _baseTuning = tuning;
         _baseCombatTuning = combatTuning;
         _file = file;
@@ -66,29 +71,24 @@ internal sealed class PetWindow : OverlayWindow
         _celebratedLevel = _progress.Level;
         _lastSeen = data.LastSeen;
         _pausedByOwner = paused;
-        _unit = tuning.Height / SkinHeight;
-        Content = _view = new PetView(this, _unit);
         _timer.Tick += (_, _) => Tick();
-    }
-
-    protected override void OnSourceInitialized(EventArgs e)
-    {
-        base.OnSourceInitialized(e);
-        HwndSource.FromHwnd(Handle).AddHook(OnMessage);
         _tray = new TrayIcon(Handle, TrayText);
         Application.Current.SessionEnding += (_, _) => Remember();
 
         GoToScreen();
-        // Later, because the window is still being shown at this point.
-        Dispatcher.BeginInvoke(ApplyPause);
+        ApplyPause();
     }
 
-    protected override void OnClosed(EventArgs e)
+    private void Close()
     {
         _timer.Stop();
+        _panel?.Close();
+        _settings?.Close();
         _tray?.Dispose();
         Remember();
-        base.OnClosed(e);
+        foreach (var window in _glitchWindows) window.Dispose();
+        Dispose();
+        Closed?.Invoke();
     }
 
     private bool Paused => _pausedByOwner || _pausedByFullScreen;
@@ -107,7 +107,6 @@ internal sealed class PetWindow : OverlayWindow
         if (sameScreen) return;
 
         _panel?.Close();
-        _pixelsPerUnit = tuning.Height / SkinHeight;
         _pet = new Pet(tuning, Random.Shared, screen.Area.Left + screen.Area.Width * _data.PetPosition, screen.Area.Top + tuning.Height);
         _combat = new Combat(_baseCombatTuning.ScaledBy(screen.Scale), _progress, Random.Shared);
     }
@@ -118,11 +117,12 @@ internal sealed class PetWindow : OverlayWindow
         _tray!.SetText(TrayText);
         if (Paused)
         {
-            ReleaseMouseCapture();
+            ReleaseCapture();
             _panel?.Close();
             Remember();
             Hide();
-            foreach (var window in _glitchWindows) window.Free();
+            foreach (var window in _glitchWindows) window.Dispose();
+            _glitchWindows.Clear();
             _timer.Interval = TimeSpan.FromSeconds(1);
             _timer.IsEnabled = !_pausedByOwner;
             return;
@@ -130,7 +130,6 @@ internal sealed class PetWindow : OverlayWindow
         _clock.Restart();
         Tick();
         if (Paused) return; // something is still full screen
-        Show();
         _timer.Start();
     }
 
@@ -168,19 +167,24 @@ internal sealed class PetWindow : OverlayWindow
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } // the next save tries again
     }
 
-    private nint OnMessage(nint hwnd, int message, nint wParam, nint lParam, ref bool handled)
+    protected override bool OnMessage(uint message, nint wParam, nint lParam)
     {
-        const int displayChange = 0x7E, leftButtonUp = 0x202, rightButtonUp = 0x205;
-        if (message == TrayIcon.Message && (int)lParam is leftButtonUp or rightButtonUp) Dispatcher.BeginInvoke(OpenMenu);
-        else if (message == TrayIcon.TaskbarCreated) _tray?.Add();
-        else if (message == displayChange) Dispatcher.BeginInvoke(GoToScreen);
-        return 0;
-    }
-
-    protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)
-    {
-        base.OnDpiChanged(oldDpi, newDpi);
-        GoToScreen();
+        const uint displayChange = 0x7E, dpiChanged = 0x2E0, mouseMove = 0x200, leftButtonDown = 0x201, leftButtonUp = 0x202, rightButtonUp = 0x205, captureLost = 0x215;
+        var later = Dispatcher.CurrentDispatcher;
+        switch (message)
+        {
+            case TrayIcon.Message when (uint)lParam is leftButtonUp or rightButtonUp: later.BeginInvoke(OpenMenu); break;
+            case displayChange or dpiChanged: later.BeginInvoke(GoToScreen); break;
+            case leftButtonDown: Press(); break;
+            case mouseMove when _pressedAt is not null && _pet!.Action != PetAction.Carried: Tick(); break;
+            case leftButtonUp when _pressedAt is not null: LetGo(); break;
+            case rightButtonUp: later.BeginInvoke(OpenMenu); break;
+            case captureLost: Release(); break;
+            default:
+                if (message == TrayIcon.TaskbarCreated) _tray?.Add();
+                return false;
+        }
+        return true;
     }
 
     private void Tick()
@@ -202,18 +206,17 @@ internal sealed class PetWindow : OverlayWindow
         pet.Step(seconds, map);
         _combat!.Step(seconds, pet, _screen.Area);
         _mood.Step(seconds, pet);
+        _animator.Step(seconds, pet);
         ShowProgress(pet);
-
-        MoveTo(pet.X - CanvasUnits / 2 * _pixelsPerUnit, pet.Y - FeetFromTop * _pixelsPerUnit);
-        _view.InvalidateVisual();
+        ShowPet(pet, _combat);
         ShowGlitches();
 
         // Only as many frames as the current action needs.
         double framesPerSecond = pet.Action switch
         {
             PetAction.Off when pet.Riding => 60,
-            PetAction.Idle or PetAction.Off when _combat.Glitches.Count == 0 => 12,
-            PetAction.Jump or PetAction.Fall or PetAction.HoldOn or PetAction.Carried or PetAction.Strike => 60,
+            PetAction.Idle or PetAction.Off when _combat.Glitches.Count == 0 && pet.ActionTime > 1.5 => 12,
+            PetAction.Jump or PetAction.Fall or PetAction.HoldOn or PetAction.Carried => 60,
             _ => 30,
         };
         var interval = TimeSpan.FromSeconds(1 / framesPerSecond);
@@ -257,6 +260,15 @@ internal sealed class PetWindow : OverlayWindow
         }
     }
 
+    private void ShowPet(Pet pet, Combat combat)
+    {
+        double scale = _screen.Scale;
+        var picture = _animator.PictureOf(pet, combat, _mood.Emote);
+        var bubble = EmoteBubble.Picture(_mood.Emote, _mood.EmoteTime, pet.Facing, scale);
+        Show(new Scene(_sheet[picture.Clip], picture.Frame, picture.Facing, combat.Fighting ? combat.PetHealth / (double)combat.PetMaxHealth : -1, BarY, 0, bubble),
+            pet.X + picture.ShiftX * scale, pet.Y, scale);
+    }
+
     private void OpenStats()
     {
         var panel = PetPanel.ForStats(_data.Settings.PetName, _progress);
@@ -273,7 +285,7 @@ internal sealed class PetWindow : OverlayWindow
         _panel?.Close();
         _reportUntil = DateTimeOffset.MaxValue;
         _panel = panel;
-        panel.Owner = this;
+        new WindowInteropHelper(panel).Owner = Handle;
         panel.Closed += (_, _) => { if (_panel == panel) _panel = null; };
         panel.ShowNear(_pet!, _baseTuning.Height * 1.1 * _screen.Scale, _screen, place);
     }
@@ -281,18 +293,17 @@ internal sealed class PetWindow : OverlayWindow
     private void ShowGlitches()
     {
         var glitches = _combat!.Glitches;
-        foreach (var window in _glitchWindows)
-            if (window.Glitch is not null && !glitches.Contains(window.Glitch)) window.Free();
-
+        for (int i = _glitchWindows.Count - 1; i >= 0; i--)
+        {
+            if (glitches.Contains(_glitchWindows[i].Glitch)) continue;
+            _glitchWindows[i].Dispose();
+            _glitchWindows.RemoveAt(i);
+        }
         foreach (var glitch in glitches)
         {
-            var window = _glitchWindows.Find(w => w.Glitch == glitch) ?? _glitchWindows.Find(w => w.Glitch is null);
-            if (window is null)
-            {
-                window = new GlitchWindow(_unit, clicked => _combat!.Click(clicked, _pet!)) { Owner = this };
-                _glitchWindows.Add(window);
-            }
-            window.Update(glitch, _pixelsPerUnit);
+            var window = _glitchWindows.Find(w => w.Glitch == glitch);
+            if (window is null) _glitchWindows.Add(window = new GlitchWindow(glitch, Handle, clicked => _combat!.Click(clicked, _pet!)));
+            window.Update(_screen.Scale);
         }
     }
 
@@ -308,23 +319,25 @@ internal sealed class PetWindow : OverlayWindow
         pet.CarryTo(now.X, now.Y + _pressY);
     }
 
-    protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
+    private void Press()
     {
-        if (!CaptureMouse()) return;
+        SetCapture(Handle);
         GetCursorPos(out var point);
         _pressedAt = point;
     }
 
-    protected override void OnMouseMove(MouseEventArgs e)
+    private void LetGo()
     {
-        if (_pressedAt is not null && _pet!.Action != PetAction.Carried) Tick();
+        bool clicked = _pet!.Action != PetAction.Carried;
+        ReleaseCapture();
+        if (clicked) Click(_pet);
     }
 
-    protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
+    /// <summary>The mouse button is up, or something else took the mouse.</summary>
+    private void Release()
     {
-        bool clicked = _pressedAt is not null && _pet!.Action != PetAction.Carried;
-        ReleaseMouseCapture();
-        if (clicked) Click(_pet!);
+        _pressedAt = null;
+        _pet?.Release();
     }
 
     /// <summary>Helps a pet that is switched off. Otherwise it is pleased, and shows or hides its stats.</summary>
@@ -338,14 +351,6 @@ internal sealed class PetWindow : OverlayWindow
             OpenStats();
         }
     }
-
-    protected override void OnLostMouseCapture(MouseEventArgs e)
-    {
-        _pressedAt = null;
-        _pet?.Release();
-    }
-
-    protected override void OnMouseRightButtonUp(MouseButtonEventArgs e) => OpenMenu();
 
     /// <summary>Same menu on the pet and on the icon next to the clock.</summary>
     private void OpenMenu()
@@ -366,20 +371,5 @@ internal sealed class PetWindow : OverlayWindow
         else if (choice == stats) OpenStats();
         else if (choice == settings) OpenSettings();
         else if (choice == quit) Close();
-    }
-
-    private sealed class PetView(PetWindow owner, double unit) : FrameworkElement
-    {
-        protected override void OnRender(DrawingContext dc)
-        {
-            if (owner._pet is not { } pet || owner._combat is not { } combat) return;
-            var pose = PetAnimator.PoseOf(pet, combat, owner._mood.Emote);
-            dc.PushTransform(new MatrixTransform(unit * pet.Facing, 0, 0, unit, CanvasUnits / 2 * unit, FeetFromTop * unit));
-            owner._skin.Draw(dc, pose);
-            if (combat.PetHitAgo < 0.22) GlitchSkin.DrawImpact(dc, new System.Windows.Point(34, -150), 1 - combat.PetHitAgo / 0.22, combat.PetHealth);
-            if (combat.Fighting) GlitchSkin.DrawHealth(dc, -322, combat.PetHealth / (double)combat.PetMaxHealth, SimpleSkin.Glow);
-            EmoteBubble.Draw(dc, owner._mood.Emote, owner._mood.EmoteTime, pet.Facing);
-            dc.Pop();
-        }
     }
 }
