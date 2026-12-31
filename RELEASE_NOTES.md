@@ -1,12 +1,16 @@
-Sprint 5 is complete: the new art style is in the game.
+Sprint 6 is complete: the pet finds loot, wears it, and you can see it.
 
 ## What's new
 
-- The pet has its real look: white armor, black visor with glowing eyes, and a sword.
-- It reacts when it is hit, shuts down when it loses, then gets back up.
-- It jumps and climbs onto windows.
-- Six different enemies.
-- The program icon is the pet's head.
+- **Treasure:** after every 2 or 3 fights won, the pet scans the remains of its enemy. It finds scrap, items and, more rarely, cores.
+- **Equipment:** 5 slots (weapon, helmet, torso, legs and module) and 4 rarities, from Common to Legendary.
+- **Visible gear:** 4 armor sets, 4 swords and 9 mismatched pieces, all shown on the pet. Wearing a full set gives a 5% bonus.
+- **Inventory:** 20 slots. The pet equips the best pieces by itself, and a piece you equip yourself stays locked.
+- **Recycling and upgrades:** spare items become scrap or cores, which upgrade your gear up to +5.
+- **Page of the pet:** stats, equipment, bag and settings in one place, with a button to start over.
+- **Balance:** glitches get a little stronger against a well equipped pet.
+
+The first start takes a few seconds, while the game prepares the look of the pet.
 
 ## Install
 
