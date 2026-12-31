@@ -2,7 +2,7 @@
 
 One sprint = one version that Abriel-FR can run and try. Their feedback shapes what comes next.
 
-**Where we are:** design done, sprints 1 to 7 finished and approved by Abriel-FR. Sprint 8 is in the game, and Abriel-FR has to try it.
+**Where we are:** design done, sprints 1 to 8 finished and approved by Abriel-FR. Next: sprint 9, the events.
 
 ## Overview
 
@@ -16,7 +16,7 @@ One sprint = one version that Abriel-FR can run and try. Their feedback shapes w
 | 5. Art direction | discover the real look of the game: pet, enemies, gear and menu | ✅ Done |
 | 6. Loot | equip it and see its armor change | ✅ Done |
 | 7. Variety | see several fighting styles, weapons and sets | ✅ Done |
-| 8. Props | grab an object and throw it at an enemy | To try |
+| 8. Props | grab an object and throw it at an enemy | ✅ Done |
 | 9. Events | help it reach a place with your windows | To do |
 | 10. Merchant and rarities | buy, sell and hunt for unique items | To do |
 | 11. Assistant | get your Windows notifications from the pet | To do |
@@ -270,7 +270,7 @@ The `.exe` goes from 19.9 to 36.7 MB: 16 more weapons, and 8 more moves drawn fo
 - [x] Rules: props that change with time and with level tiers, using the 3 places of sprint 5
 - [x] Pictures of the 21 props in the game, with the grab and the throw. They add 1.4 MB to the `.exe`
 - [x] RAM and CPU measured with the props on the screen
-- [ ] Tried by Abriel-FR
+- [x] Tried by Abriel-FR: approved on 2026-12-31
 
 **Rules chosen:**
 
