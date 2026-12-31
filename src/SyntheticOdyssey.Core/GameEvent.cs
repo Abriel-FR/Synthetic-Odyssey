@@ -15,6 +15,8 @@ public enum EventKind
     Boss,
     /// <summary>A rival pet waits for a duel. The owner parries its blows with a click at the right time.</summary>
     Duel,
+    /// <summary>A small robot that buys and sells. A click opens its shop.</summary>
+    Merchant,
 }
 
 /// <summary>Waiting is until the owner begins. Won and Leave are the two ends, and only the first one gives the reward.</summary>
@@ -27,7 +29,7 @@ public abstract class GameEvent
     public const double AppearLength = 14 / 24.0, WonLength = 48 / 24.0, LeaveLength = 14 / 24.0;
 
     /// <summary>Size of each one at 100 % display scale, in the order of the kinds.</summary>
-    private static readonly (double Width, double Height)[] Sizes = [(70, 70), (110, 150), (90, 75), (90, 105), (130, 170), (90, 150)];
+    private static readonly (double Width, double Height)[] Sizes = [(70, 70), (110, 150), (90, 75), (90, 105), (130, 170), (90, 150), (110, 140)];
 
     private protected GameEvent(EventKind kind, double x, double y, double stay) => (Kind, X, Y, StayFor) = (kind, x, y, stay);
 

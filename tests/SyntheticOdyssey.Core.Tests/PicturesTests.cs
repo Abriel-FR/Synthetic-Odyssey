@@ -20,7 +20,7 @@ public class PicturesTests
             names.AddRange(Enum.GetNames<WeaponType>().Select(type => $"Pet/{type}.{look.Id}"));
         }
         foreach (var skill in Enum.GetValues<Skill>())
-            names.AddRange(Enum.GetValues<Rarity>().Select(rarity => $"Skills/skill.{skill}.{(int)rarity}"));
+            names.AddRange(Enum.GetValues<Rarity>().Where(rarity => rarity != Rarity.Unique).Select(rarity => $"Skills/skill.{skill}.{(int)rarity}"));
 
         string root = AppContext.BaseDirectory;
         while (!Directory.Exists(Path.Combine(root, "src"))) root = Path.GetDirectoryName(root)!;

@@ -339,12 +339,40 @@ The `.exe` goes from 19.9 to 36.7 MB: 16 more weapons, and 8 more moves drawn fo
 
 ### Sprint 10: Merchant and rarities
 
-- [ ] Credits and traveling merchant
-- [ ] 5 unique items, one per weapon type, still to be drawn
-- [ ] Pacing: first full set in 2 to 3 days, all the content in 3 to 4 weeks
-- [ ] Combat balance: check with Abriel-FR whether the pet still loses often. Sprint 6 fixed one cause, its choice of equipment
-- [ ] Weaker enemies after a defeat, while the pet grows
-- [ ] Click balance: Abriel-FR finds it a bit too strong (today, one click is worth one blow of the pet)
+- [x] Rules: credits, selling and the traveling merchant
+- [x] Rules: 5 unique weapons, one per type, each with its own effect
+- [x] Pacing: first full set in 2 to 3 days, all the content in 3 to 4 weeks, checked in simulation
+- [x] Weaker enemies after a defeat, while the pet grows
+- [x] Click balance: one click is worth 0.6 blow of the pet instead of 1 (Abriel-FR found it a bit too strong)
+- [ ] Pictures of the merchant, its bubble, its shop, the credits and the boosts
+- [ ] Pictures of the 5 unique weapons and of their effects
+- [ ] Merchant, shop and unique weapons in the game
+- [ ] RAM and CPU measured with the merchant on the screen
+- [ ] Combat balance: check with Abriel-FR whether the pet still loses often
+- [ ] Tried by Abriel-FR
+
+**Rules chosen:**
+
+- **Credits:** a glitch alone drops 1 to 3, each one of a pair 1. A won event gives 15 to 30, a perfect chest 30 to 50, a boss 40 to 60. PC off or pet paused: 20 an hour, with 8 hours counted at most.
+- **Merchant:** a small robot that waits on the taskbar for 10 minutes, and 2 more when its shop is open. It comes after 2 or 3 other events, so 4 or 5 times in 8 hours. The other events are now 11 or 12 in 8 hours instead of 16.
+- It sells 3 or 4 things, taken from two items, 1 to 3 cores (100 credits each) and a boost (80 credits). Its items are never Common: 60 credits for Rare, 220 for Very rare, 700 for Legendary, 2,500 for a unique one.
+- It buys the unlocked pieces of the bag: 4, 10, 35, 110 or 400 credits by rarity, and 10% more for each upgrade.
+- **Boosts** last one hour of play, and buying the same one again adds an hour: Overclock (+15% attack), Plating (+20% health), Lucky Signal (+50 luck), Data Stream (+50% experience). The glitches do not get stronger with them.
+- **Unique weapons** have fixed stats, close to those of a Legendary Prototype weapon. They are never recycled automatically, and recycling one by hand gives 8 cores.
+
+| Weapon | Type | Effect | Fights won, against a Legendary one |
+| --- | --- | --- | --- |
+| Afterimage | Blade | 1 attack in 5 strikes again 0.2 seconds later | 97%, 94% |
+| Supernova | Cannon | each hit in a row on the same enemy adds 5%, up to 50% | 98%, 95% |
+| Thunderclap | Fists | 1 punch in 6 stuns the enemies around for 0.6 seconds | 98%, 97% |
+| Last Word | Axe | finishes off an enemy under 18% of its health, 8% for a boss or a rival | 99%, 95% |
+| Twin Leeches | Daggers | each cut repairs 0.8% of the health of the pet | 99%, 96% |
+
+- They come mostly from events: a chance of 1.5% each, 3% for a perfect chest, 4% for a boss. A search or the merchant gives one much more rarely. The pet first gets the ones it does not have.
+- **Pace:** in simulation, an owner who wins 2 events out of 3 gets the first unique weapon after 5 or 6 days and the fifth after about 24 days. They earn about 1,400 credits a day when they sell nearly everything, and 10 cores. Sprint 11 will need these cores.
+- **After a defeat,** the next glitches have 12% less health and damage, up to 36% after three defeats in a row. Each win brings 3% back. In simulation, a pet with its first equipment wins 90% of its fights alone instead of 87%, and never loses three in a row. Waves, bosses and duels do not change.
+- The glitches of a wave are 3% weaker, because of the weaker click. One click a second wins about 80% of the waves, instead of more than 85%.
+- The numbers are in `Merchant.cs`, `EventTuning.cs`, `CombatTuning.cs`, `Item.cs` and `Loot.cs`.
 
 ### Sprint 11: Movement abilities
 

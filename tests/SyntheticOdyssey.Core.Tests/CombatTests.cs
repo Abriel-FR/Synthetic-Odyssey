@@ -181,9 +181,9 @@ public class CombatTests
     }
 
     [Fact]
-    public void A_click_is_worth_one_blow()
+    public void A_click_hits_at_once()
     {
-        var game = new Game(Plain with { PairChance = 0, MinHealth = 30, MaxHealth = 30 });
+        var game = new Game(Plain with { ClickPower = 1, PairChance = 0, MinHealth = 30, MaxHealth = 30 });
         game.RunUntil(() => game.Combat.Fighting);
         var glitch = Assert.Single(game.Combat.Glitches);
 
@@ -281,15 +281,15 @@ public class CombatTests
     }
 
     [Fact]
-    public void A_weaker_click_only_changes_the_click()
+    public void A_click_is_worth_a_bit_more_than_half_a_blow()
     {
-        var game = new Game(Plain with { PairChance = 0, MinHealth = 30, MaxHealth = 30, ClickPower = 0.5 });
+        var game = new Game(Plain with { PairChance = 0, MinHealth = 30, MaxHealth = 30 });
         game.RunUntil(() => game.Combat.Fighting);
         var glitch = Assert.Single(game.Combat.Glitches);
         game.Combat.Click(glitch, game.Pet);
-        Assert.Equal(25, glitch.Health);
-        game.RunUntil(() => glitch.Health < 25);
-        Assert.Equal(15, glitch.Health);
+        Assert.Equal(24, glitch.Health);
+        game.RunUntil(() => glitch.Health < 24);
+        Assert.Equal(14, glitch.Health);
     }
 
     [Theory]
@@ -300,6 +300,37 @@ public class CombatTests
         game.RunUntil(() => game.Combat.Fighting);
         game.RunUntil(() => !game.Combat.Fighting);
         Assert.Equal((1, xp), (game.Progress.Level, game.Progress.Xp));
+    }
+
+    [Fact]
+    public void Glitches_are_weaker_after_a_defeat_and_recover_with_the_wins()
+    {
+        // Every glitch has the same health and the level does not change, so that only the relief counts.
+        var game = new Game(Plain with { PairChance = 0, MaxPairChance = 0, MinHealth = 1000, MaxHealth = 1000, TimeLimit = 1e6 }, level: 60);
+        int Next()
+        {
+            game.RunUntil(() => game.Combat.Fighting, 1e6);
+            return game.Combat.Glitches[0].MaxHealth;
+        }
+        void Lose() => game.RunUntil(() => !game.Pet.Powered, 1e6);
+        void Win()
+        {
+            for (int i = 0; game.Combat.Fighting; i++) game.Combat.Throw(game.Combat.Glitches[0], game.Pet, 1000, 0);
+        }
+
+        double full = Next();
+        foreach (int health in (int[])[88, 76, 64, 64])
+        {
+            Lose();
+            Assert.Equal(health / 100.0, Next() / full, 0.001);
+        }
+        for (int health = 67; health <= 100; health += 3)
+        {
+            Win();
+            Assert.Equal(health / 100.0, Next() / full, 0.001);
+        }
+        Win();
+        Assert.Equal(full, Next());
     }
 
     [Fact]

@@ -35,8 +35,8 @@ public class WaveTests
     [InlineData(1, Rarity.Common)] [InlineData(10, Rarity.Common)] [InlineData(30, Rarity.VeryRare)]
     public void The_pet_often_loses_a_wave_alone_and_wins_it_with_one_click_a_second(int level, Rarity rarity)
     {
-        Assert.InRange(PartWon(level, rarity, 0), 0.2, 0.65);
-        Assert.InRange(PartWon(level, rarity, 1), 0.85, 0.98);
+        Assert.InRange(PartWon(level, rarity, 0), 0.2, 0.66);
+        Assert.InRange(PartWon(level, rarity, 1), 0.78, 0.98);
     }
 
     [Fact]
