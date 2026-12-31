@@ -190,6 +190,8 @@ Placed before loot, because visible gear depends on the final style.
 - Glitches are measured against a pet that wears the starting equipment. With it, the pet wins between 80 and 93% of its fights without help, as before. Better equipment wins more: at least 94% in the two cases tested, a rare salvage set at level 5 and a very rare prototype set at level 30.
 - A save from before the loot keeps its level, and starts with the base set.
 - When a bag is full of locked or legendary pieces, a new legendary still goes in: it is never lost.
+- To choose what it wears, the pet counts attack more than defense, speed and luck. Otherwise some pets traded their attack for luck and lost more fights.
+- To balance in sprint 10: in simulation, a pet that has found about 50 items, less than one day, wins almost every fight without help.
 - The numbers are in `Item.cs` and `Loot.cs`.
 
 **Resource use:** measured on a Windows machine of GitHub, not yet on Jérémie's PC. Private RAM is 14 to 15 MB at rest, as in sprint 5. Opening the page of the pet takes it to 33 MB, and it stays there after the page is closed. The `.exe` goes from 8.6 to 9.5 MB.
