@@ -12,10 +12,11 @@ public class CombatTests
         public Pet Pet { get; }
         public Combat Combat { get; }
         public Progress Progress { get; }
+        public Inventory Inventory { get; }
         public DesktopMap Map { get; set; } = Taskbar;
         public double Time { get; private set; }
 
-        public Game(CombatTuning? tuning = null, int seed = 1, double x = 900, double y = 1032, int level = 1, int? health = null)
+        public Game(CombatTuning? tuning = null, int seed = 1, double x = 900, double y = 1032, int level = 1, int? health = null, Inventory? gear = null)
         {
             var random = new Random(seed);
             Pet = new Pet(new PetTuning(), random, x, y);
@@ -23,7 +24,8 @@ public class CombatTests
             if (health is { } fixedHealth)
                 levels = levels with { FirstLevel = levels.FirstLevel with { Health = fixedHealth }, PerLevel = levels.PerLevel with { Health = 0 } };
             Progress = new Progress(levels, new SavedProgress { Level = level });
-            Combat = new Combat(tuning ?? Quick, Progress, random);
+            Inventory = gear ?? new Inventory(ItemTuning.Nothing);
+            Combat = new Combat(tuning ?? Quick, Progress, Inventory, random);
         }
 
         public void Step()
@@ -68,22 +70,33 @@ public class CombatTests
     [InlineData(1)] [InlineData(10)] [InlineData(30)] [InlineData(60)]
     public void Fights_are_short_and_mostly_won_without_help(int level)
     {
+        foreach (var tuning in new[] { ItemTuning.Nothing, new ItemTuning() })
+            Assert.InRange(PartWon(level, () => new Inventory(tuning)), 0.8, 0.93);
+    }
+
+    [Theory]
+    [InlineData(5, Looks.Salvage, Rarity.Rare)] [InlineData(30, Looks.Prototype, Rarity.VeryRare)]
+    public void Better_equipment_wins_more_fights(int level, string set, Rarity rarity) =>
+        Assert.InRange(PartWon(level, () => InventoryTests.Wearing(set, rarity), shortest: 2.5), 0.94, 1);
+
+    private static double PartWon(int level, Func<Inventory> gear, double shortest = 4.9)
+    {
         int won = 0;
         const int fights = 1000;
         for (int seed = 0; seed < fights; seed++)
         {
-            var game = new Game(seed: seed, level: level);
+            var game = new Game(seed: seed, level: level, gear: gear());
             game.RunUntil(() => game.Combat.Fighting);
             Assert.InRange(game.Combat.Glitches.Count, 1, 2);
             double length = game.RunUntil(() => !game.Combat.Fighting);
-            Assert.InRange(length, 3, 15.1);
+            Assert.InRange(length, 2.5, 15.1);
             if (game.Pet.Action == PetAction.Celebrate)
             {
                 won++;
-                Assert.True(length >= 4.9, $"Won in {length:0.0} s");
+                Assert.True(length >= shortest, $"Won in {length:0.0} s");
             }
         }
-        Assert.InRange(won, fights * 0.8, fights * 0.93);
+        return won / (double)fights;
     }
 
     [Fact]

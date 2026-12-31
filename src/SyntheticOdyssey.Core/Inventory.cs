@@ -1,0 +1,180 @@
+namespace SyntheticOdyssey.Core;
+
+/// <summary>Something the pet found.</summary>
+/// <param name="Equipped">The pet put it on at once.</param>
+/// <param name="Recycled">What it recycled because the bag was full. It can be the item itself.</param>
+public sealed record Find(int Scrap, int Cores, Item? Item = null, bool Equipped = false, Item? Recycled = null);
+
+/// <summary>What the pet wears and carries. It starts with the white armor and the sword, and never has an empty slot.</summary>
+public sealed class Inventory
+{
+    public const int Capacity = 20;
+
+    private static readonly Slot[] Slots = Enum.GetValues<Slot>();
+    private readonly Item[] _worn;
+    private readonly List<Item> _bag = [];
+
+    /// <param name="saved">Null for a new pet. What this version does not know is left out: the rest is kept.</param>
+    public Inventory(ItemTuning tuning, SavedGear? saved = null)
+    {
+        Tuning = tuning;
+        var worn = new Item?[Slots.Length];
+        foreach (var item in Read(saved?.Worn))
+        {
+            if (worn[(int)item.Slot] is null) worn[(int)item.Slot] = item;
+            else _bag.Add(item);
+        }
+        _bag.AddRange(Read(saved?.Bag));
+        _worn = [.. Slots.Select(slot => worn[(int)slot] ?? new Item(tuning, slot, Looks.All[0], Rarity.Common))];
+        Scrap = Math.Max(0, saved?.Scrap ?? 0);
+        Cores = Math.Max(0, saved?.Cores ?? 0);
+        Outfit = CurrentOutfit;
+    }
+
+    public ItemTuning Tuning { get; }
+    public Item this[Slot slot] => _worn[(int)slot];
+    public IReadOnlyList<Item> Worn => _worn;
+
+    /// <summary>The newest first. It holds more than <see cref="Capacity"/> only when everything in it is locked or legendary.</summary>
+    public IReadOnlyList<Item> Bag => _bag;
+
+    /// <summary>Upgrades the equipment.</summary>
+    public int Scrap { get; private set; }
+
+    /// <summary>For the abilities to unlock, later.</summary>
+    public int Cores { get; private set; }
+
+    /// <summary>What shows on the pet. A new object each time that changes, and only then.</summary>
+    public Outfit Outfit { get; private set; }
+
+    /// <summary>Goes up each time there is something to save or to display again.</summary>
+    public int Version { get; private set; }
+
+    /// <summary>The set of which it wears the most pieces, and how many.</summary>
+    public (Look Set, int Pieces) MainSet =>
+        Looks.All.Where(look => look.Set).Select(look => (look, _worn.Count(item => item.Look == look))).MaxBy(set => set.Item2);
+
+    /// <summary>What the pet is worth with everything it wears.</summary>
+    /// <param name="own">Its stats without equipment.</param>
+    public PetStats Total(PetStats own)
+    {
+        foreach (var item in _worn) own += item.Stats;
+        return FullSet is { } set ? own + SetBonus(set, own) : own;
+    }
+
+    /// <summary>The name of the stat that the full set raises.</summary>
+    public static string BonusStat(Look set) => set.Id switch
+    {
+        Looks.Salvage => "Luck", Looks.Military => "Attack", Looks.Prototype => "Speed", _ => "Health",
+    };
+
+    private Look? FullSet => _worn[0].Look is { Set: true } look && Array.TrueForAll(_worn, item => item.Look == look) ? look : null;
+
+    private PetStats SetBonus(Look set, PetStats stats) => (BonusStat(set) switch
+    {
+        "Luck" => new PetStats(0, 0, 0, 0, stats.Luck),
+        "Attack" => new PetStats(0, stats.Attack, 0, 0, 0),
+        "Speed" => new PetStats(0, 0, 0, stats.Speed, 0),
+        _ => new PetStats(stats.Health, 0, 0, 0, 0),
+    }).Times(Tuning.SetBonus);
+
+    /// <summary>Adds what the pet found. It puts on a stronger piece by itself, unless the one it wears is locked.</summary>
+    public Find Receive(int scrap, int cores, Item? item = null)
+    {
+        Scrap += scrap;
+        Cores += cores;
+        Version++;
+        if (item is null) return new Find(scrap, cores);
+
+        item.IsNew = true;
+        var worn = this[item.Slot];
+        bool equipped = !worn.Locked && item.Power > worn.Power;
+        if (equipped) PutOn(item);
+        else _bag.Insert(0, item);
+        return new Find(scrap, cores, item, equipped, MakeRoom());
+    }
+
+    /// <summary>The owner's choice: the pet keeps it on until it is unlocked.</summary>
+    public void Equip(Item item)
+    {
+        if (!_bag.Contains(item)) return;
+        PutOn(item);
+        item.Locked = true;
+        item.IsNew = false;
+        Version++;
+    }
+
+    public void ToggleLock(Item item)
+    {
+        item.Locked = !item.Locked;
+        Version++;
+    }
+
+    public void MarkSeen(Item item)
+    {
+        if (!item.IsNew) return;
+        item.IsNew = false;
+        Version++;
+    }
+
+    public bool CanUpgrade(Item item) => !item.FullyUpgraded && Scrap >= item.UpgradeCost;
+
+    public void Upgrade(Item item)
+    {
+        if (!CanUpgrade(item)) return;
+        Scrap -= item.UpgradeCost;
+        item.RaiseUpgrade();
+        Version++;
+    }
+
+    /// <summary>Turns a piece of the bag into scrap or cores. Nothing happens when it is locked or worn.</summary>
+    public void Recycle(Item item)
+    {
+        if (item.Locked || !_bag.Remove(item)) return;
+        Scrap += item.RecycledScrap;
+        Cores += item.RecycledCores;
+        Version++;
+    }
+
+    public SavedGear Saved => new() { Scrap = Scrap, Cores = Cores, Worn = [.. _worn.Select(Save)], Bag = [.. _bag.Select(Save)] };
+
+    /// <summary>The piece it wore takes the place of this one in the bag.</summary>
+    private void PutOn(Item item)
+    {
+        var before = this[item.Slot];
+        int place = _bag.IndexOf(item);
+        if (place >= 0) _bag[place] = before;
+        else _bag.Insert(0, before);
+        _worn[(int)item.Slot] = item;
+        if (CurrentOutfit is var outfit && outfit != Outfit) Outfit = outfit;
+    }
+
+    /// <summary>Recycles the weakest piece of a bag that is too full, never a locked or a legendary one.</summary>
+    private Item? MakeRoom()
+    {
+        if (_bag.Count <= Capacity) return null;
+        var weakest = _bag.Where(item => !item.Locked && item.Rarity < Rarity.Legendary).MinBy(item => item.Power);
+        if (weakest is not null) Recycle(weakest);
+        return weakest;
+    }
+
+    private Outfit CurrentOutfit => new(this[Slot.Helmet].Look.Id, this[Slot.Torso].Look.Id, this[Slot.Legs].Look.Id, this[Slot.Weapon].Look.Id);
+
+    private static SavedItem Save(Item item) => new()
+    {
+        Slot = (int)item.Slot, Look = item.Look.Id, Rarity = (int)item.Rarity, Upgrade = item.Upgrade, Locked = item.Locked, New = item.IsNew,
+    };
+
+    private IEnumerable<Item> Read(IEnumerable<SavedItem?>? items)
+    {
+        foreach (var saved in items ?? [])
+        {
+            if (saved is null || !Enum.IsDefined((Slot)saved.Slot) || !Enum.IsDefined((Rarity)saved.Rarity)) continue;
+            if (Looks.Find(saved.Look, (Slot)saved.Slot) is not { } look) continue;
+            yield return new Item(Tuning, (Slot)saved.Slot, look, (Rarity)saved.Rarity, Math.Clamp(saved.Upgrade, 0, ItemTuning.MaxUpgrade))
+            {
+                Locked = saved.Locked, IsNew = saved.New,
+            };
+        }
+    }
+}

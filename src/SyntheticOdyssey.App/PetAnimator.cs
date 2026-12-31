@@ -96,6 +96,8 @@ internal sealed class PetAnimator
                 return pet.Tumbling ? Of("crash", Math.Min(at, 53)) : Of("jump", Math.Min(LandingFrame + at, 40));
             case PetAction.HoldOn:
                 return at < 4 ? Of("jump", 38 - 2 * at) : Of("hold", (at - 4) % 24);
+            case PetAction.Dig: // until its own animation is there
+                return Of("curious", (int)(t * BreathRate) % 24);
             case PetAction.Carried:
                 return Of("carried", at % 32);
 

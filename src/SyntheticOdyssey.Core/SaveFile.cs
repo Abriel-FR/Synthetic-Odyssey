@@ -25,6 +25,25 @@ public sealed record SavedProgress
     public int Xp { get; set; }
 }
 
+/// <summary>What the pet wears and carries. <see cref="Inventory"/> checks it, so that one unknown piece does not lose the whole save.</summary>
+public sealed record SavedGear
+{
+    public int Scrap { get; set; }
+    public int Cores { get; set; }
+    public List<SavedItem?>? Worn { get; set; }
+    public List<SavedItem?>? Bag { get; set; }
+}
+
+public sealed record SavedItem
+{
+    public int Slot { get; set; }
+    public string? Look { get; set; }
+    public int Rarity { get; set; }
+    public int Upgrade { get; set; }
+    public bool Locked { get; set; }
+    public bool New { get; set; }
+}
+
 /// <summary>A place on the screen, in pixels.</summary>
 public sealed record SavedPlace
 {
@@ -43,11 +62,17 @@ public sealed record SaveData
 
     public SavedProgress Progress { get; set; } = new();
 
+    /// <summary>Null in a save from before the loot: the pet then starts with its first equipment.</summary>
+    public SavedGear? Gear { get; set; }
+
     /// <summary>When the pet was last running, or null in a save from before the levels.</summary>
     public DateTimeOffset? LastSeen { get; set; }
 
     /// <summary>Where the owner dragged the stats, or null to open them above the pet.</summary>
     public SavedPlace? StatsPlace { get; set; }
+
+    /// <summary>The same settings with a new pet: level 1, first equipment, nothing in the bag.</summary>
+    public SaveData StartOver() => this with { Progress = new SavedProgress(), Gear = null, LastSeen = null };
 
     internal bool IsValid =>
         Settings is { PetName: not null, Screen: not null }
@@ -96,6 +121,13 @@ public sealed class SaveFile(string folder)
         string draft = WriteDraft(data);
         if (File.Exists(FilePath)) File.Copy(FilePath, BackupPath, overwrite: true);
         File.Move(draft, FilePath, overwrite: true);
+    }
+
+    /// <summary>Writes the save of a pet that starts over, and keeps the one before as save.before-reset.json.</summary>
+    public void Reset(SaveData data)
+    {
+        if (File.Exists(FilePath)) File.Copy(FilePath, Path.Combine(folder, "save.before-reset.json"), overwrite: true);
+        Write(data);
     }
 
     private string WriteDraft(SaveData data)
