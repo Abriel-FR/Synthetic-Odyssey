@@ -24,18 +24,31 @@ public static class EmoteBubble
         Crate = Shape("M0,-22 L20,-12 L20,12 L0,22 L-20,12 L-20,-12 Z"), CrateEdges = Shape("M-20,-12 L0,-2 L20,-12 M0,-2 L0,22"),
         Zs = Shape("M-20,-4 L-3,-4 L-20,18 L-3,18 M5,-22 L18,-22 L5,-6 L18,-6");
 
+    // The five events, in the order of their kinds.
+    private static readonly Geometry Steps = Shape("M-26,22 L-10,22 L-10,8 L6,8 L6,-6 L22,-6"), Cache = Shape("M6,-28 L24,-28 L24,-16 L6,-16 Z"),
+        Rift = Shape("M4,-30 L15,-10 L7,-4 L17,12 L0,30 L-13,10 L-5,3 L-16,-12 Z"), RiftHeart = Shape("M3,-17 L7,-9 L0,-3 L8,11 L0,19 L-5,9 L2,3 L-7,-10 Z"),
+        Chest = Shape("M-25,-4 L-19,-21 L19,-21 L25,-4 Z M-25,0 L25,0 L25,21 L-25,21 Z"), Bars = Shape("M-14,16 L-14,9 M-5,16 L-5,4 M5,16 L5,11 M14,16 L14,6"),
+        Thief = Shape("M-24,-32 L-9,-13 L9,-13 L24,-32 L21,4 L8,24 L-8,24 L-21,4 Z"), Eyes = Shape("M-16,-4 L-3,4 L-13,7 Z M16,-4 L3,4 L13,7 Z");
+
+    private static readonly Brush Violet = Frozen("#8B82AC"), Magenta = Frozen("#FF2BD6");
+    private static readonly Geometry Horns = Shape("M-29,-26 L-16,-10 L16,-10 L29,-26 L25,6 L14,16 L12,26 L-12,26 L-14,16 L-25,6 Z"), BossEyes = Shape("M-17,-1 L-4,5 L-14,9 Z M17,-1 L4,5 L14,9 Z"), Teeth = Shape("M-5,18 L-5,26 M5,18 L5,26"),
+        Blades = Shape("M-22,-24 L14,14 M22,-24 L-14,14"), Guards = Shape("M4,20 L20,4 M-4,20 L-20,4 M15,15 L23,23 M-15,15 L-23,23");
+    private static readonly Pen BarPen = Stroke(Paper, 5), DuelPen = Stroke(Magenta, 6);
+
     private static readonly Pen BluePen = Stroke(Blue, 8), AmberPen = Stroke(Amber, 10), InkPen = Stroke(Ink, 7), EdgePen = Stroke(Paper, 4);
 
-    private static (Emote Emote, int Size, int Facing, double Scale) _drawn;
+    private static (Emote Emote, EventKind? News, int Size, int Facing, double Scale) _drawn;
     private static SpriteOverlay? _picture;
 
     /// <summary>The bubble, or null when there is nothing to show. The same picture is returned as long as it does not change.</summary>
     /// <param name="time">Seconds since the bubble appeared.</param>
-    internal static SpriteOverlay? Picture(Emote emote, double time, int facing, double scale)
+    /// <param name="news">The event to announce, when the pet has nothing else to say.</param>
+    internal static SpriteOverlay? Picture(Emote emote, EventKind? news, double time, int facing, double scale)
     {
-        if (emote == Emote.None) return _picture = null;
+        if (emote != Emote.None) news = null;
+        if (emote == Emote.None && news is null) return _picture = null;
 
-        var wanted = (emote, Math.Min(10, (int)(time * 30)), facing, scale);
+        var wanted = (emote, news, Math.Min(10, (int)(time * 30)), facing, scale);
         if (_picture is not null && wanted == _drawn) return _picture;
         _drawn = wanted;
 
@@ -44,7 +57,7 @@ public static class EmoteBubble
         using (var dc = visual.RenderOpen())
         {
             dc.PushTransform(new MatrixTransform(Unit * scale * facing, 0, 0, Unit * scale, side / 2.0, side / 2.0));
-            Draw(dc, emote, time, facing);
+            Draw(dc, emote, news, time, facing);
         }
         var bitmap = new RenderTargetBitmap(side, side, 96, 96, PixelFormats.Pbgra32);
         bitmap.Render(visual);
@@ -54,7 +67,7 @@ public static class EmoteBubble
     }
 
     /// <param name="facing">-1 when everything is drawn mirrored: the picture is turned back.</param>
-    private static void Draw(DrawingContext dc, Emote emote, double time, int facing)
+    private static void Draw(DrawingContext dc, Emote emote, EventKind? news, double time, int facing)
     {
         // Grows slightly too big, then settles.
         double size = time >= 0.3 ? 1 : Math.Max(0.2, Math.Sin(time / 0.3 * 2) * 1.1);
@@ -64,6 +77,34 @@ public static class EmoteBubble
         dc.DrawGeometry(Paper, null, Tail);
 
         dc.PushTransform(new ScaleTransform(facing, 1));
+        switch (news)
+        {
+            case EventKind.Stairs:
+                dc.DrawGeometry(null, BluePen, Steps);
+                dc.DrawGeometry(Amber, null, Cache);
+                break;
+            case EventKind.Wave:
+                dc.DrawGeometry(Magenta, null, Rift);
+                dc.DrawGeometry(Paper, null, RiftHeart);
+                break;
+            case EventKind.Chest:
+                dc.DrawGeometry(Amber, null, Chest);
+                dc.DrawGeometry(null, BarPen, Bars);
+                break;
+            case EventKind.Boss:
+                dc.DrawGeometry(Magenta, null, Horns);
+                dc.DrawGeometry(Paper, BarPen, BossEyes);
+                dc.DrawGeometry(null, BarPen, Teeth);
+                break;
+            case EventKind.Duel:
+                dc.DrawGeometry(null, InkPen, Blades);
+                dc.DrawGeometry(null, DuelPen, Guards);
+                break;
+            case EventKind.Thief:
+                dc.DrawGeometry(Violet, null, Thief);
+                dc.DrawGeometry(Magenta, null, Eyes);
+                break;
+        }
         switch (emote)
         {
             case Emote.Heart: dc.DrawGeometry(Red, null, Heart); break;

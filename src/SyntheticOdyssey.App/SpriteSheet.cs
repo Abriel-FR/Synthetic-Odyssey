@@ -68,6 +68,12 @@ internal sealed unsafe class SpriteSheet : IDisposable
 
     public void Dispose() => _file?.Dispose();
 
+    public void Recolor(Func<uint, uint> change)
+    {
+        foreach (var clip in _clips.Values)
+            for (int i = 0; i < clip.Palette.Length; i++) clip.Palette[i] = change(clip.Palette[i]);
+    }
+
     public Clip this[string clip] => _clips[clip];
 
     public Clip? Find(string clip) => _clips.GetValueOrDefault(clip);

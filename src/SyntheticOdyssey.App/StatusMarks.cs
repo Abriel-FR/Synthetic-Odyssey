@@ -1,6 +1,5 @@
 using System.Windows;
 using System.Windows.Media;
-using System.Windows.Media.Imaging;
 
 namespace SyntheticOdyssey.App;
 
@@ -9,8 +8,7 @@ internal static class StatusMarks
 {
     public const double RepairLength = 0.6;
 
-    /// <summary>Half the width of the pictures, and how far they go above and under the ground point, at 100 %.</summary>
-    private const int Half = 48, Above = 110, Under = 8;
+    private static readonly OverlayCanvas ArcCanvas = new(48, 70, 8), CrossCanvas = new(48, 110, 8);
     private const double ArcRate = 12, CrossRate = 24;
 
     private static readonly Color Magenta = Color.FromRgb(0xFF, 0x2B, 0xD6), Pale = Color.FromRgb(0xFF, 0xC4, 0xF3), Acid = Color.FromRgb(0xB4, 0xFF, 0x1A), Dark = Color.FromRgb(0x14, 0x10, 0x1E);
@@ -25,7 +23,7 @@ internal static class StatusMarks
         var wanted = ((int)(left * ArcRate), scale);
         if (_arcs is not null && wanted == _arcsDrawn) return _arcs;
         _arcsDrawn = wanted;
-        return _arcs = Draw(scale, dc =>
+        return _arcs = ArcCanvas.Draw(scale, dc =>
         {
             var random = new Random(wanted.Item1);
             double grown = Math.Min(1, left / 0.2);
@@ -41,7 +39,7 @@ internal static class StatusMarks
         var wanted = ((int)(ago * CrossRate), scale);
         if (_crosses is not null && wanted == _crossesDrawn) return _crosses;
         _crossesDrawn = wanted;
-        return _crosses = Draw(scale, dc =>
+        return _crosses = CrossCanvas.Draw(scale, dc =>
         {
             foreach (var (x, y, size, late) in ((double, double, double, double)[])[(-22, -40, 7, 0), (20, -54, 9, 0.08), (0, -28, 6, 0.16)])
             {
@@ -88,20 +86,4 @@ internal static class StatusMarks
     }
 
     private static Pen Line(Color color, double width) => new(new SolidColorBrush(color), width) { LineJoin = PenLineJoin.Bevel };
-
-    private static SpriteOverlay Draw(double scale, Action<DrawingContext> draw)
-    {
-        int middle = (int)Math.Ceiling(Half * scale), above = (int)Math.Ceiling(Above * scale), width = middle * 2, height = above + (int)Math.Ceiling(Under * scale);
-        var visual = new DrawingVisual();
-        using (var dc = visual.RenderOpen())
-        {
-            dc.PushTransform(new MatrixTransform(scale, 0, 0, scale, middle, above));
-            draw(dc);
-        }
-        var bitmap = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
-        bitmap.Render(visual);
-        var pixels = new uint[width * height];
-        bitmap.CopyPixels(pixels, width * 4, 0);
-        return new SpriteOverlay(pixels, width, height, -middle, -above);
-    }
 }

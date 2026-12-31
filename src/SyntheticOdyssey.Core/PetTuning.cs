@@ -52,6 +52,10 @@ public sealed record PetTuning
     public double MaxWalk { get; init; } = 12;
     public double EdgeHopChance { get; init; } = 0.4;
 
+    /// <summary>On the way to a goal, how long it rests, and how often it looks for a better way.</summary>
+    public double RouteRest { get; init; } = 0.6;
+    public double RouteRefresh { get; init; } = 0.25;
+
     public PetTuning ScaledBy(double scale) => this with
     {
         Height = Height * scale,

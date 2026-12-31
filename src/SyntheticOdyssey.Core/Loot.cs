@@ -32,6 +32,10 @@ public sealed record LootTuning
     public double AwayItemsPerHour { get; init; } = 1;
 }
 
+/// <summary>What an event gives when it goes well.</summary>
+/// <param name="ExtraLuck">Added to the luck of the pet for the rarity of the item.</param>
+public sealed record Reward(int MinScrap, int MaxScrap, double ItemChance, double CoreChance, int ExtraLuck);
+
 /// <summary>Finds treasures: the pet searches the remains of the glitches it beats.</summary>
 public sealed class Loot
 {
@@ -70,6 +74,17 @@ public sealed class Loot
 
     public void FightWon() => _winsLeft--;
 
+    /// <summary>The reward of an event.</summary>
+    /// <param name="share">Part of it that was earned, from 0 to 1. The odds of the high rarities follow it. There is always some scrap.</param>
+    public Find Give(Reward reward, double share = 1)
+    {
+        int scrap = Math.Max(1, (int)Math.Round(_random.Next(reward.MinScrap, reward.MaxScrap + 1) * share));
+        var item = _random.NextDouble() < reward.ItemChance * share ? Roll((int)(reward.ExtraLuck * share)) : null;
+        var find = _inventory.Receive(scrap, _random.NextDouble() < reward.CoreChance * share ? 1 : 0, item);
+        Found?.Invoke(find);
+        return find;
+    }
+
     /// <summary>What it found without the owner.</summary>
     /// <param name="counted">The time that earns something.</param>
     public IReadOnlyList<Find> ComeBack(TimeSpan counted)
@@ -87,10 +102,10 @@ public sealed class Loot
 
     private bool Lucky(double chance) => _random.NextDouble() < chance * (1 + Luck * _tuning.ItemsPerLuck);
 
-    private Item Roll()
+    private Item Roll(int extraLuck = 0)
     {
         var slot = (Slot)_random.Next(5);
-        int luck = Luck;
+        int luck = Luck + extraLuck;
         var rarity = (Rarity)Pick([.. _tuning.RarityWeights.Select((weight, i) => weight * (1 + luck * _tuning.RarityPerLuck[i]))]);
         int look = Pick([.. Looks.All.Select(l => WeightOf(l, slot))]);
         return new Item(_inventory.Tuning, slot, Looks.All[look], rarity, 0, (WeaponType)_random.Next(Weapon.All.Count), (Skill)_random.Next(Enum.GetValues<Skill>().Length));
