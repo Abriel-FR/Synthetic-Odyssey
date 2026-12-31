@@ -14,15 +14,18 @@ internal sealed class PetAnimator
     private const int LandingFrame = 25, FallLoop = 6, FallPeriod = 16;
 
     private PetAction _action = PetAction.Fall, _before = PetAction.Fall;
+    private static readonly PetTuning Tuning = new();
+
     private bool _calm, _calmFrom;
-    private int _facing = 1, _strikeFrame;
-    private double _turnedFor = TurnLength, _idleFor;
+    private int _facing = 1, _strikeFrame, _stopFrom;
+    private double _turnedFor = TurnLength, _idleFor, _x, _missed;
 
     /// <param name="ShiftX">How far from the pet to draw it, at 100 %.</param>
     public readonly record struct Picture(string Clip, int Frame, int Facing, double ShiftX = 0);
 
     /// <summary>Follows the pet. To call once for each step of the game.</summary>
-    public void Step(double seconds, Pet pet)
+    /// <param name="scale">Display scale of the screen.</param>
+    public void Step(double seconds, Pet pet, double scale)
     {
         _turnedFor += seconds;
         if (pet.Action != _action)
@@ -33,12 +36,30 @@ internal sealed class PetAnimator
             _before = _action;
             _action = pet.Action;
             _turnedFor = TurnLength;
+            if (_action == PetAction.Idle && _before == PetAction.Walk) StopWalking(pet, scale);
+            else if (pet.StartsWalking) _missed = Missed(Tuning.StartShift, pet, scale);
         }
         else if (pet.Facing != _facing && _action == PetAction.Guard) _turnedFor = 0;
         _facing = pet.Facing;
+        _x = pet.X;
         _idleFor = pet.ActionTime;
         if (_action == PetAction.Strike) _strikeFrame = (int)(pet.StrikeTime * StrikeRate);
     }
+
+    /// <summary>
+    /// With no room to finish its step, it stops with its feet anywhere. It then skips to the picture where they are as far apart.
+    /// </summary>
+    private void StopWalking(Pet pet, double scale)
+    {
+        _missed = Missed(Tuning.StopShift, pet, scale);
+        _stopFrom = (int)Math.Round(8 * (1 - Math.Abs(Math.Cos(2 * Math.PI * pet.Stride))));
+    }
+
+    /// <summary>The part of the shift of a first or last step that the pet had no room for, at 100 %.</summary>
+    private double Missed(double shift, Pet pet, double scale) => Math.Clamp(shift - (pet.X - _x) * pet.Facing / scale, 0, shift);
+
+    /// <summary>These pictures carry the body forward. This holds it back by what it had no room for.</summary>
+    private double Held(int frame, Pet pet) => frame / 12.0 is var part ? pet.Facing * _missed * (1 - part * part * (3 - 2 * part)) : 0;
 
     public Picture PictureOf(Pet pet, Combat combat, Emote emote)
     {
@@ -54,7 +75,7 @@ internal sealed class PetAnimator
         switch (pet.Action)
         {
             case PetAction.Walk when pet.StartsWalking:
-                return Of("start", Math.Min(at, 11));
+                return Of("start", Math.Min(at, 11)) with { ShiftX = Held(Math.Min(at, 11), pet) };
             case PetAction.Walk:
                 // Moves with the pictures and not between them, so that the feet do not slide.
                 double step = pet.Stride * Rate;
@@ -96,7 +117,7 @@ internal sealed class PetAnimator
         }
 
         // At rest, after it came back from what it did before.
-        if (_before == PetAction.Walk && at < 12) return Of("stop", at);
+        if (_before == PetAction.Walk && at < 12) return Of("stop", Math.Min(at + _stopFrom, 11)) with { ShiftX = Held(Math.Min(at + _stopFrom, 11), pet) };
         int back = _before switch
         {
             PetAction.Walk => 12,
