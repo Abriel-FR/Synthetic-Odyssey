@@ -2,7 +2,7 @@
 
 One sprint = one version that Abriel-FR can run and try. Their feedback shapes what comes next.
 
-**Where we are:** design done, sprints 1 to 6 finished and approved by Abriel-FR. Sprint 7 is under way: everything is in the game, and Abriel-FR has to try it.
+**Where we are:** design done, sprints 1 to 7 finished and approved by Abriel-FR. Next: sprint 8, the props.
 
 ## Overview
 
@@ -15,7 +15,7 @@ One sprint = one version that Abriel-FR can run and try. Their feedback shapes w
 | 4. It grows | find it stronger every day | ✅ Done |
 | 5. Art direction | discover the real look of the game: pet, enemies, gear and menu | ✅ Done |
 | 6. Loot | equip it and see its armor change | ✅ Done |
-| 7. Variety | see several fighting styles, weapons and sets | To try |
+| 7. Variety | see several fighting styles, weapons and sets | ✅ Done |
 | 8. Props | grab an object and throw it at an enemy | To do |
 | 9. Events | help it reach a place with your windows | To do |
 | 10. Merchant and rarities | buy, sell and hunt for unique items | To do |
@@ -217,7 +217,7 @@ The `.exe` goes from 9.5 to 19.9 MB. All the gear takes 15.4 MB in it: storing t
 - [x] Pictures of the 20 weapons on the pet and in its page
 - [x] Smooth walk: the head, the torso and the legs were rounded apart, and moved one pixel from each other in 16 pictures out of 24
 - [x] Rules: each of the 6 glitches has its own attack, played with its approved animation
-- [ ] Tried by Abriel-FR
+- [x] Tried by Abriel-FR: approved on 2026-12-31
 
 **Rules chosen:**
 
