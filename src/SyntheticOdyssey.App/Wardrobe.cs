@@ -25,13 +25,9 @@ internal sealed class Wardrobe(string folder)
         // One outfit at a time: a change during the work waits for its end.
         if (_work is { IsCompleted: true })
         {
-            // Without room on the disk, the pet keeps its previous look.
-            if (_work.IsCompletedSuccessfully || _worn is null)
-            {
-                var ready = _work.GetAwaiter().GetResult();
-                _worn?.Dispose();
-                _worn = ready;
-            }
+            var ready = _work.GetAwaiter().GetResult();
+            _worn?.Dispose();
+            _worn = ready;
             _work = null;
             GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, true, true);
         }
@@ -46,10 +42,7 @@ internal sealed class Wardrobe(string folder)
     /// <summary>The pet in its first outfit, for the settings.</summary>
     public static BitmapSource Portrait()
     {
-        string file = Path.GetTempFileName();
-        File.WriteAllBytes(file, OutfitPictures.Compose(Outfit.Base, Piece, last: "happyR"));
-        using var sheet = SpriteSheet.Open(file);
-        File.Delete(file);
+        using var sheet = SpriteSheet.Of(OutfitPictures.Compose(Outfit.Base, Piece, last: "happyR"));
         return sheet.Picture("happyR", 0);
     }
 
@@ -59,11 +52,25 @@ internal sealed class Wardrobe(string folder)
         try { return SpriteSheet.Open(path); }
         catch (Exception) { } // not made yet, or damaged in any way: it is made again
 
+        byte[] pictures = OutfitPictures.Compose(outfit, Piece);
+        try
+        {
+            Save(pictures, path);
+            return SpriteSheet.Open(path);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return SpriteSheet.Of(pictures); // no room on the disk, or no right to write there: about 5 MB of memory instead
+        }
+    }
+
+    private void Save(byte[] pictures, string path)
+    {
         Directory.CreateDirectory(folder);
         string draft = path + ".tmp";
         using (var file = File.Create(draft))
         {
-            file.Write(OutfitPictures.Compose(outfit, Piece));
+            file.Write(pictures);
             file.Flush(flushToDisk: true); // otherwise a power cut could leave an empty file under the final name
         }
         File.Move(draft, path, overwrite: true);
@@ -71,7 +78,6 @@ internal sealed class Wardrobe(string folder)
             if (old != path)
                 try { File.Delete(old); }
                 catch (IOException) { } // the next change will do it
-        return SpriteSheet.Open(path);
     }
 
     private static byte[] Piece(string name)
