@@ -70,6 +70,8 @@ internal sealed unsafe class SpriteSheet : IDisposable
 
     public Clip this[string clip] => _clips[clip];
 
+    public Clip? Find(string clip) => _clips.GetValueOrDefault(clip);
+
     /// <summary>For the other windows of the game.</summary>
     public BitmapSource Picture(string clip, int index)
     {

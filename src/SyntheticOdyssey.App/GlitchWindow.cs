@@ -46,6 +46,7 @@ internal sealed class GlitchWindow : SpriteWindow
             GlitchAction.Die => ("die", at),
             GlitchAction.Leave => ("appear", 13 - at),
             _ when glitch.HitAgo < 9 / Rate => ("hit", (int)(glitch.HitAgo * Rate)),
+            _ when glitch.StunnedFor > 0 => ("hit", 2 + (int)(glitch.StunnedFor * 12) % 3),
             _ => (glitch.Moving ? "walk" : "rest", at % 24),
         };
     }
