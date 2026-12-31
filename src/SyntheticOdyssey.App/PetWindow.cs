@@ -219,7 +219,11 @@ internal sealed class PetWindow : SpriteWindow
         _clock.Restart();
 
         Sheet = _wardrobe.Pictures(_inventory.Outfit);
-        if (Sheet is null) return; // only the first time, while the pet gets dressed
+        if (Sheet is null) // only the first time, while the pet gets dressed
+        {
+            _timer.Interval = TimeSpan.FromSeconds(0.1);
+            return;
+        }
 
         var pet = _pet!;
         if (_pressedAt is { } start) FollowMouse(pet, start);
