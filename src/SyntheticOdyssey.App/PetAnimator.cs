@@ -70,7 +70,7 @@ internal sealed class PetAnimator
         int at = (int)(t * Rate);
         if (!pet.Powered)
         {
-            if (_before is PetAction.Guard or PetAction.Strike or PetAction.Dodge or PetAction.Skill && pet.Action == PetAction.Off && at < 35) return Of("defeat", at);
+            if (_before is PetAction.Guard or PetAction.Strike or PetAction.Dodge or PetAction.Block or PetAction.Skill && pet.Action == PetAction.Off && at < 35) return Of("defeat", at);
             int level = Math.Min(4, (int)(combat.RebootProgress * 5));
             return Of("off", level * 4 + (int)(t * 6) % 4) with { ShiftX = combat.HelpedAgo < 0.25 ? Math.Round(Math.Sin(combat.HelpedAgo * 50) * 2) : 0 };
         }

@@ -43,6 +43,7 @@ internal sealed class MoveEffects(nint pet) : IDisposable
     private readonly List<(Window Window, Clip Clip, int Frame, int Facing, double X, double Y, double Start)> _ghosts = [];
     private readonly Dictionary<Clip, Clip> _tinted = [];
     private Layer? _held;
+    private SpriteSheet? _sheet;
     private PetAction _action;
     private double _time, _blocked = double.PositiveInfinity, _jumped = double.PositiveInfinity, _tackled = double.PositiveInfinity, _hookOut, _flipFrom, _ghostAt, _dashX, _holdsSince;
     private bool _fromCeiling, _braked;
@@ -140,6 +141,14 @@ internal sealed class MoveEffects(nint pet) : IDisposable
     /// <summary>The pet leaves a few pictures of itself along its dash, in one color.</summary>
     private void ShowGhosts(Pet owner, SpriteSheet sheet, PetAnimator.Picture shown, Color[] colors, double scale)
     {
+        if (_sheet != sheet)
+        {
+            // The pictures of the previous outfit are closed: nothing can draw them any more.
+            foreach (var ghost in _ghosts) ghost.Window.Dispose();
+            _ghosts.Clear();
+            _tinted.Clear();
+            _sheet = sheet;
+        }
         if (owner.Action == PetAction.Dash && owner.ActionTime is >= Pet.DashStart and < Pet.DashEnd + 0.04 && Math.Abs(owner.X - _ghostAt) >= GhostEvery * scale)
         {
             _ghostAt = owner.X;
