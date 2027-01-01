@@ -1,10 +1,82 @@
-# Synthetic-Odyssey
-A living universe on your desktop.  Synthetic Odyssey is a sci-fi idle desktop experience where small autonomous lifeforms inhabit your computer screen. They explore, interact, evolve and live their own lives while you work, play or simply go about your day. Your desktop is their universe. Their journey never stops.
+# Synthetic Odyssey
 
+**A little robot lives on your Windows desktop. It walks on your taskbar, climbs your windows, fights glitches and gets stronger while you work.**
+
+![The pet walks on the taskbar, climbs onto a window, walks along it, jumps off and lands badly](docs/images/windows.webp)
+
+It plays on its own, and it is never in the way: clicks go through everything except the pet and its world, and it hides by itself when a game, a video or a presentation is full screen. Look at it when you feel like it, give it a hand when it needs one.
+
+**[Download the latest version](https://github.com/Abriel-FR/Synthetic-Odyssey/releases/latest)** · [Install](#install) · [Good to know](#good-to-know) · [Run it from the code](#run-it-from-the-code)
+
+## It fights on its own
+
+Every minute or so, glitches break into your desktop. Your pet draws its weapon, dodges, counters and strikes back. Fights are short, and each win makes it stronger. So do the glitches.
+
+![The pet fights two glitches at once, one on each side](docs/images/fight.webp)
+
+With the right module, it has more than a blade to answer with.
+
+![The pet fires a swarm of missiles at a spider glitch](docs/images/skill.webp)
+
+## You can lend a hand
+
+Click a glitch to hit it too. Or grab something lying on the taskbar and throw it: it hurts, and it stuns.
+
+![The mouse picks up an old robot head, then a crate, and throws them at a flying glitch](docs/images/throw.webp)
+
+## Things happen
+
+Every 20 to 40 minutes, a silent bubble announces an event. A thief runs away with a bag that is not its own. A chest opens only to a good sense of rhythm. A cache floats out of reach, unless you place your windows like stairs. And now and then, someone comes by with things to sell.
+
+![A glitch thief runs along the taskbar with a bag, until the mouse catches it](docs/images/thief.webp)
+
+Some rifts are better left closed. You lose nothing by ignoring them.
+
+![A rift opens and a giant jellyfish glitch comes out of it. The pet answers with a beam](docs/images/boss.webp)
+
+## What will yours become?
+
+It starts in white armor with a simple blade. The rest is for you to find: other armor sets, five types of weapons, modules with their own skills, and a few unique weapons that do something no other can. Every piece you equip shows on the pet.
+
+It also learns new ways to move. Today it jumps on your windows. Later, hardly any window will be too high, and the top will not be the only side it can walk on.
+
+![The pet in its first armor, next to three dark outlines of other armor and weapons](docs/images/sets.webp)
+
+## Light on your PC
+
+It is made to stay open all day. Measured on a Ryzen 5 3600:
+
+| | Private RAM | Processor (one core) |
+| --- | --- | --- |
+| At rest | 16 MB | 1.2% |
+| In a fight | 23 MB | 3.4% |
+
+The processor draws everything, so your graphics card stays free.
 
 ## Install
 
-Download `SyntheticOdyssey.exe` from the [releases](https://github.com/Abriel-FR/Synthetic-Odyssey/releases) and keep it in a folder of its own. It needs 64-bit Windows and the [.NET Desktop Runtime 10 (x64)](https://dotnet.microsoft.com/download/dotnet/10.0): Windows offers to download it when it is missing. To update, quit the pet and replace the file: the save is elsewhere and stays.
+1. Download `SyntheticOdyssey.exe` from the [latest release](https://github.com/Abriel-FR/Synthetic-Odyssey/releases/latest) and keep it in a folder of its own.
+2. Start it. Windows may show a warning because the program is not signed: choose "More info", then "Run anyway".
+3. Name your pet.
+
+It needs 64-bit Windows and the [.NET Desktop Runtime 10 (x64)](https://dotnet.microsoft.com/download/dotnet/10.0). If it is missing, Windows offers to download it.
+
+To update, quit the pet and replace the file. Your progress is kept elsewhere and stays.
+
+## Good to know
+
+- **Move it:** drag the pet where you like.
+- **See its page:** click it, even during a fight, for its level, stats, equipment, bag and abilities. Click again to hide the page.
+- **Menu:** right-click the pet, or click its icon next to the clock, to open the menu, pause it or quit. Windows may keep that icon behind the `^` arrow.
+- **Equipment:** it searches the remains after every 2 or 3 wins, and puts on what is stronger by itself. Equip a piece yourself and it gets locked, so it stays on.
+- **Scrap and cores:** scrap upgrades equipment, and cores teach new moves. A full bag recycles its weakest piece, never a locked, legendary or unique one.
+- **Defeat:** it switches off for 2 to 3 minutes and loses nothing. Click it to start it again sooner.
+- **While you are away:** it still earns a little when it is closed, paused or the PC is off, for 8 hours at most.
+- **Save:** `%APPDATA%\SyntheticOdyssey\save.json`. "Reset progress" in the menu starts again from level 1 and keeps the settings. The save from before stays next to it as `save.before-reset.json`. `save.backup.json` is the save before the last one, and the game uses it by itself when the save is damaged.
+
+The animations on this page come from the rules and the pictures of the game, played on a staged desktop.
+
+---
 
 ## Run it from the code
 
@@ -14,27 +86,13 @@ Needs Windows and the [.NET 10 SDK](https://dotnet.microsoft.com/download).
 dotnet run --project src/SyntheticOdyssey.App -c Release
 ```
 
-The first launch asks for the name of your pet and a few settings. Then:
-
-- Drag the pet to move it. Click it to please it and see its page, even during a fight: level, stats, equipment, bag and menu. Click it again to hide the page. Drag the page where you like: it opens there from then on.
-- A glitch attacks 40 to 60 seconds after the last fight. Click it to help: one click is worth one blow of the pet.
-- It jumps on low windows, and climbs higher ones by the edge. On a window, only flying glitches attack.
-- When the pet loses, it switches off for 2 to 3 minutes and loses nothing. Click it to start it again sooner.
-- Every glitch beaten gives experience. Each level raises the five stats, and glitches grow with the pet.
-- After every 2 or 3 fights won, it searches the remains: scrap, and often a piece of equipment. It puts on what is stronger by itself.
-- In its bag, equip a piece yourself to keep it on: it gets locked. Upgrade a piece up to +5 with scrap, or recycle it. When the 20 places are taken, the pet recycles the weakest piece, never a locked or a legendary one.
-- Salvage gear drops from the start, military gear from level 10 and prototype gear from level 20. Five pieces of the same set give a small bonus.
-- While it is closed, paused or the computer is off, it still earns a little, for 8 hours at most.
-- Right-click it, or click its icon next to the clock, to open its page or its menu, pause it or quit. Windows may keep that icon behind the `^` arrow.
-- It hides by itself while a game, a video or a presentation is full screen.
-
 To see fights without waiting, quit your pet, then add options: `--fight` for one fight after another, `--lose` to see a defeat, `--loot` for a piece of equipment after each fight, and `--scrapyard`, `--alley` or `--laboratory` for the props of a place, which then come back after a few seconds, and `--stairs`, `--wave`, `--chest`, `--thief`, `--boss` or `--duel` for one event again and again. `--merchant` brings the merchant back after each visit and gives 5,000 credits, `--uniques` puts the five unique weapons in the bag, and `--abilities` gives the six abilities at their last rank. What the pet earns with them is not saved.
 
 ```powershell
 dotnet run --project src/SyntheticOdyssey.App -c Release -- --fight
 ```
 
-The save is `%APPDATA%\SyntheticOdyssey\save.json`. Delete it to see the first launch again. "Reset progress" in the menu starts again from level 1 and keeps the settings; the save from before the last reset stays next to it as `save.before-reset.json`. `save.backup.json`, next to it, is the save before the last one. The game uses it by itself when the save is damaged.
+Delete the [save](#good-to-know) to see the first launch again.
 
 ## Release
 

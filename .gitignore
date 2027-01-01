@@ -6,7 +6,7 @@ publish/
 TestResults/
 
 # Reference pictures by other artists: never commit them, wherever they are.
-# Only the pictures of the game itself, in src, are allowed.
+# Only the pictures of the game itself, in src and docs/images, are allowed.
 /[Ee]xemple*/
 *.webp
 *.avif
@@ -18,3 +18,4 @@ TestResults/
 *.bmp
 *.psd
 !/src/**/*.png
+!/docs/images/*.webp
