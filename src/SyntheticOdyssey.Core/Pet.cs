@@ -42,7 +42,7 @@ public sealed partial class Pet(PetTuning tuning, Random random, double x, doubl
     private double? _glideTo;
     private double _placedFor;
     private nint _aim;
-    private bool _slipped, _softly, _toCeiling;
+    private bool _canGlide, _softly, _toCeiling;
     private Box? _dashSweep;
 
     public double X { get; private set; } = x;
@@ -158,7 +158,7 @@ public sealed partial class Pet(PetTuning tuning, Random random, double x, doubl
     {
         ForgetPlace();
         SupportWindow = 0;
-        Tumbling = _dropping = _slipped = _softly = _toCeiling = FromCeiling = UpsideDown = false;
+        Tumbling = _dropping = _canGlide = _softly = _toCeiling = FromCeiling = UpsideDown = false;
         Hook = null;
         Begin(PetAction.Carried);
     }
@@ -298,7 +298,7 @@ public sealed partial class Pet(PetTuning tuning, Random random, double x, doubl
     private void FollowSupport(double seconds, DesktopMap map)
     {
         if (SupportWindow == 0) return;
-        if (map.FindWindow(SupportWindow) is not { } now) { Slip(); return; }
+        if (map.FindWindow(SupportWindow) is not { } now) { StartFalling(); return; }
 
         double left = now.Left - _supportBounds.Left, right = now.Right - _supportBounds.Right;
         double dx = Math.Abs(left - right) < 1 ? left : 0; // otherwise it is being resized
@@ -308,7 +308,7 @@ public sealed partial class Pet(PetTuning tuning, Random random, double x, doubl
         bool moved = dx != 0 || dy != 0;
         double speed = Math.Sqrt(dx * dx + dy * dy) / seconds;
         _windowSpeed += (speed - _windowSpeed) * Math.Min(1, seconds * 12);
-        if (_windowSpeed > tuning.GripSpeed) { Slip(); return; }
+        if (_windowSpeed > tuning.GripSpeed) { StartFalling(); return; }
 
         X += dx;
         Y += dy;
@@ -349,7 +349,7 @@ public sealed partial class Pet(PetTuning tuning, Random random, double x, doubl
 
     private void StayOnSupport(double seconds, DesktopMap map)
     {
-        if (!HasFooting(map)) { Slip(); return; }
+        if (!HasFooting(map)) { StartFalling(); return; }
 
         switch (Action)
         {
@@ -658,7 +658,7 @@ public sealed partial class Pet(PetTuning tuning, Random random, double x, doubl
         if (Action == PetAction.Reel) { Reel(seconds, map); return; }
         if (Action == PetAction.Flip) { Flip(map); return; }
         if (_secondJump > 0 && _vy >= 0) JumpAgain();
-        if (_slipped && ActionTime > (FromCeiling ? Math.Max(tuning.GlideDelay, TurnOverLength) : tuning.GlideDelay)) StartGliding(map);
+        if (_canGlide && _vy >= tuning.Gravity * tuning.GlideDelay && (!FromCeiling || ActionTime > TurnOverLength)) StartGliding(map);
         X = Math.Clamp(X + _vx * seconds, map.Area.Left + tuning.HalfWidth, map.Area.Right - tuning.HalfWidth);
         if (_climbing && ReachEdge(map)) return;
         foreach (var solid in map.Solids)
@@ -675,7 +675,11 @@ public sealed partial class Pet(PetTuning tuning, Random random, double x, doubl
 
         if (_vy > 0)
         {
-            if (Action == PetAction.Jump && Y - _highestY > tuning.TumbleHeight) Begin(PetAction.Fall);
+            if (Action == PetAction.Jump && Y - _highestY > tuning.TumbleHeight)
+            {
+                _canGlide = true; // it missed its window
+                Begin(PetAction.Fall);
+            }
             Tumbling = !_softly && Action != PetAction.Glide && Y - _highestY > tuning.TumbleHeight;
         }
 
@@ -725,7 +729,7 @@ public sealed partial class Pet(PetTuning tuning, Random random, double x, doubl
         Y = y;
         _vx = _vy = 0;
         _windowSpeed = 0;
-        _climbing = _slipped = _softly = FromCeiling = false;
+        _climbing = _canGlide = _softly = FromCeiling = false;
         _secondJump = 0;
         Hook = null;
         _ceilingChoices.Clear();
@@ -807,6 +811,7 @@ public sealed partial class Pet(PetTuning tuning, Random random, double x, doubl
             across = Math.Abs(to - X) / time;
         }
         SupportWindow = 0;
+        _canGlide = _target == 0; // down from an edge
         _vx = Facing * across;
         _vy = -speed;
         _highestY = Y;
@@ -817,7 +822,8 @@ public sealed partial class Pet(PetTuning tuning, Random random, double x, doubl
     private void StartFalling()
     {
         SupportWindow = 0;
-        _climbing = _slipped = _softly = _toCeiling = false;
+        _climbing = _softly = _toCeiling = false;
+        _canGlide = true;
         _secondJump = 0;
         Hook = null;
         _vx = _vy = 0;
