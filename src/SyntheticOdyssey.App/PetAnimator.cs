@@ -64,6 +64,13 @@ internal sealed class PetAnimator
     /// <summary>These pictures carry the body forward. This holds it back by what it had no room for.</summary>
     private double Held(int frame, Pet pet) => frame / 12.0 is var part ? pet.Facing * _missed * (1 - part * part * (3 - 2 * part)) : 0;
 
+    /// <summary>Seconds until the picture changes, for the animations that follow the steps or the time of the action.</summary>
+    public double NextPicture(Pet pet)
+    {
+        double pictures = (pet.Action is PetAction.Walk or PetAction.HangWalk && !pet.StartsWalking ? pet.Stride : pet.ActionTime) * Rate;
+        return (1 - (pictures - Math.Floor(pictures))) / (Rate * pet.StridePace);
+    }
+
     public Picture PictureOf(Pet pet, Combat combat, Emote emote)
     {
         double t = pet.ActionTime;
