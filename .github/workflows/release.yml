@@ -38,17 +38,18 @@ jobs:
 
           $folder = "$env:APPDATA\SyntheticOdyssey"
           New-Item -ItemType Directory $folder | Out-Null
-          $before = [DateTimeOffset]::UtcNow.AddHours(-3).ToString('o')
-          @"
-          { "Version": 1, "Settings": { "PetName": "Rover" }, "Progress": { "Level": 7, "Xp": 1 }, "LastSeen": "$before",
+          @'
+          { "Version": 1, "Settings": { "PetName": "Rover" }, "Progress": { "Level": 7, "Xp": 1 }, "LastSeen": "",
             "Gear": { "Scrap": 120, "Cores": 12,
               "Worn": [{ "Slot": 0, "Look": "military", "Rarity": 1, "Upgrade": 2, "Locked": true }, { "Slot": 3, "Look": "salvage", "Rarity": 2, "WeaponType": 3, "Locked": true }, { "Slot": 4, "Look": "base", "Rarity": 1, "Skill": 2, "Locked": true }],
               "Bag": [{ "Slot": 1, "Look": "prototype", "Rarity": 3, "Locked": true }, { "Slot": 2, "Look": "salvage", "Rarity": 0, "New": true }] } }
-          "@ | Out-File "$folder\save.json" -Encoding ascii
+          '@ | Out-File "$folder\save.json" -Encoding ascii
 
           # The previous release plays first, so the new one finds the save that an owner who updates really has.
           gh release download --pattern SyntheticOdyssey.exe --dir previous
           $saves = foreach ($exe in 'previous\SyntheticOdyssey.exe', 'publish\SyntheticOdyssey.exe') {
+            # The pet only saves when something changes: after 3 hours with the PC off, it earns something at once.
+            (Get-Content "$folder\save.json" -Raw) -replace '"LastSeen": "[^"]*"', "`"LastSeen`": `"$([DateTimeOffset]::UtcNow.AddHours(-3).ToString('o'))`"" | Out-File "$folder\save.json" -Encoding ascii
             $pet = Start-Process $exe -PassThru
             Start-Sleep -Seconds 30
             if ($pet.HasExited) { throw "$exe stopped by itself, exit code $($pet.ExitCode)." }
@@ -61,10 +62,9 @@ jobs:
           }
           $old, $new = $saves
           if ($old.Progress.Level -eq 7 -and $old.Progress.Xp -le 1) { throw 'The previous release did not save its progress in %APPDATA%.' }
-          if ($new.LastSeen -le $old.LastSeen) { throw 'The pet did not save its progress in %APPDATA%.' }
           if (Test-Path "$folder\save.broken.json") { throw 'The save was not understood.' }
           if ($new.Settings.PetName -ne 'Rover') { throw 'The name was lost.' }
-          if ($new.Progress.Level * 1e9 + $new.Progress.Xp -lt $old.Progress.Level * 1e9 + $old.Progress.Xp) { throw 'The level or the experience was lost.' }
+          if ($new.Progress.Level * 1e9 + $new.Progress.Xp -le $old.Progress.Level * 1e9 + $old.Progress.Xp) { throw 'The level or the experience was lost, or the pet did not save its progress in %APPDATA%.' }
           if ($new.Gear.Scrap -lt $old.Gear.Scrap -or $new.Gear.Cores -lt $old.Gear.Cores) { throw 'Scrap or cores were lost.' }
           # Worn or in the bag: the pet may change clothes by itself.
           $pieces = foreach ($save in $old, $new) { , @(@($save.Gear.Worn) + @($save.Gear.Bag) | ForEach-Object { "$($_.Slot) $($_.Look) $($_.Rarity) +$($_.Upgrade) $($_.WeaponType) $($_.Skill) $($_.Locked)" }) }
