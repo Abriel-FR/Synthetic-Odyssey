@@ -16,7 +16,7 @@ dotnet run --project src/SyntheticOdyssey.App -c Release
 
 The first launch asks for the name of your pet and a few settings. Then:
 
-- Drag the pet to move it. Click it to please it and see its page: level, stats, equipment, bag and menu. Click it again to hide the page. Drag the page where you like: it opens there from then on.
+- Drag the pet to move it. Click it to please it and see its page, even during a fight: level, stats, equipment, bag and menu. Click it again to hide the page. Drag the page where you like: it opens there from then on.
 - A glitch attacks 40 to 60 seconds after the last fight. Click it to help: one click is worth one blow of the pet.
 - It jumps on low windows, and climbs higher ones by the edge. On a window, only flying glitches attack.
 - When the pet loses, it switches off for 2 to 3 minutes and loses nothing. Click it to start it again sooner.
@@ -28,7 +28,7 @@ The first launch asks for the name of your pet and a few settings. Then:
 - Right-click it, or click its icon next to the clock, to open its page or its menu, pause it or quit. Windows may keep that icon behind the `^` arrow.
 - It hides by itself while a game, a video or a presentation is full screen.
 
-To see fights without waiting, quit your pet, then add options: `--fight` for one fight after another, `--lose` to see a defeat, `--loot` for a piece of equipment after each fight, and `--scrapyard`, `--alley` or `--laboratory` for the props of a place, which then come back after a few seconds, and `--stairs`, `--wave`, `--chest`, `--thief`, `--boss` or `--duel` for one event again and again. `--merchant` brings the merchant back after each visit and gives 5,000 credits, and `--uniques` puts the five unique weapons in the bag. What the pet earns with them is not saved.
+To see fights without waiting, quit your pet, then add options: `--fight` for one fight after another, `--lose` to see a defeat, `--loot` for a piece of equipment after each fight, and `--scrapyard`, `--alley` or `--laboratory` for the props of a place, which then come back after a few seconds, and `--stairs`, `--wave`, `--chest`, `--thief`, `--boss` or `--duel` for one event again and again. `--merchant` brings the merchant back after each visit and gives 5,000 credits, `--uniques` puts the five unique weapons in the bag, and `--abilities` gives the six abilities at their last rank. What the pet earns with them is not saved.
 
 ```powershell
 dotnet run --project src/SyntheticOdyssey.App -c Release -- --fight
