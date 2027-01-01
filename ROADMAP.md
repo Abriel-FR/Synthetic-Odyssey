@@ -362,7 +362,7 @@ The `.exe` goes from 19.9 to 36.7 MB: 16 more weapons, and 8 more moves drawn fo
 
 | Weapon | Type | Effect | Fights won, against a Legendary one |
 | --- | --- | --- | --- |
-| Afterimage | Blade | 1 attack in 5 strikes again 0.2 seconds later | 97%, 94% |
+| Afterimage | Blade | a ghost blade follows each hit 0.2 seconds later, for 25% of its damage (Abriel-FR's idea) | 98%, 94% |
 | Supernova | Cannon | each hit in a row on the same enemy adds 5%, up to 50% | 98%, 95% |
 | Thunderclap | Fists | 1 punch in 6 stuns the enemies around for 0.6 seconds | 98%, 97% |
 | Last Word | Axe | finishes off an enemy under 18% of its health, 8% for a boss or a rival | 99%, 95% |
