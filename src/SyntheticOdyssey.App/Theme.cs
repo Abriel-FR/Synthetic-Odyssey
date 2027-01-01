@@ -103,6 +103,16 @@ internal static class Theme
         };
     }
 
+    public static Image AbilityIcon(Ability ability, double size, string color, string light) => ability switch
+    {
+        Ability.Dash => Drawing(size, 44, ("M21,7 H29 L40,22 L29,37 H21 L32,22 Z", light, 0), ("M11,12 H17 L24.5,22 L17,32 H11 L18.5,22 Z", color, 0), ("M2,17 H10 M5,22 H13 M2,27 H10", color, 2.5)),
+        Ability.Parry => Drawing(size, 44, ("M8,37 L11,40 L17,34 L15,29 L10,28 L4,34 Z", color, 0), ("M14,27 L33,5 L35,10 L18,31 Z", light, 0), ("M10,24 L21,35", color, 3), ("M30,22 A16,16 0 0 1 27,38 M35.5,18 A23,23 0 0 1 33.5,40", color, 2.5), ("M40,4 L41.5,8.5 L44,10 L41.5,11.5 L40,16 L38.5,11.5 L36,10 L38.5,8.5 Z", light, 0)),
+        Ability.DoubleJump => Drawing(size, 44, ("M22,3 L34,16 L30,19.5 L22,11 L14,19.5 L10,16 Z", light, 0), ("M22,14 L34,27 L30,30.5 L22,22 L14,30.5 L10,27 Z", color, 0), ("M5,36.5 A17,4.5 0 1 0 39,36.5 A17,4.5 0 1 0 5,36.5 Z", color, 2.5), ("M13,36.5 A9,2 0 1 0 31,36.5 A9,2 0 1 0 13,36.5 Z", light, 1.5)),
+        Ability.GrapplingHook => Drawing(size, 44, ("M4,41 C12,37 14,29 23,21", color, 2.8), ("M20,18 L26,24 L30,20 L24,14 Z", color, 0), ("M28,16 L37,7", light, 4), ("M37,7 C30,2 21,4 19,11 M37,7 C42,14 40,23 33,25", light, 3.2), ("M15.5,9 L19,15 L23,10 Z M35,21 L29,25 L34,29 Z", light, 0)),
+        Ability.Thrusters => Drawing(size, 44, ("M7,8 H18 V20 L16,24 H9 L7,20 Z M26,8 H37 V20 L35,24 H28 L26,20 Z", light, 0), ("M7,14 H18 M26,14 H37", color, 2), ("M10,26 H15 L12.5,41 Z M29,26 H34 L31.5,41 Z", color, 0), ("M8,4 H17 M27,4 H36", color, 2.5)),
+        _ => Drawing(size, 44, ("M3,4 H41", color, 3), ("M12,10 H34 V14 H12 Z", color, 0), ("M14,16 H25 V19 L34,20 C36,20.5 36,16.5 34,16 H25 Z", light, 0), ("M14,16 H25 V33 H14 Z M25,16 H33 C37,16 37,23 32,23 H25 Z", light, 0), ("M14,28 H25", color, 2.5), ("M30,29 V38 M26.5,35 L30,39 L33.5,35", color, 2.5)),
+    };
+
     /// <param name="box">The parts are drawn in a square of this size.</param>
     /// <param name="parts">With a width of 0 the shape is filled, otherwise it is a line.</param>
     private static Image Drawing(double size, double box, params (string Path, string Color, double Width)[] parts)

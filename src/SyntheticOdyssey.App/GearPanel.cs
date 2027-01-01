@@ -15,11 +15,13 @@ namespace SyntheticOdyssey.App;
 internal sealed record MenuActions(Func<Settings> Settings, Action<Settings> Apply, Func<bool> Paused, Action TogglePause, Action Quit, Action? StartOver);
 
 /// <summary>
-/// The page of the pet: its stats and what it wears on the left, its bag and the menu on the right.
+/// The page of the pet: its stats and what it wears on the left, its bag, its abilities and the menu on the right.
 /// It can be dragged, and only takes the keyboard when it is clicked.
 /// </summary>
 internal sealed class GearPanel : PanelWindow
 {
+    private enum Side { Bag, Abilities, Menu }
+
     private const double StatsWidth = 324, SideWidth = 452;
     private static readonly Brush Stage = Theme.Gradient("#232B37", "#12161D");
 
@@ -29,17 +31,20 @@ internal sealed class GearPanel : PanelWindow
     private readonly ItemViews _views = new();
     private readonly Border _stats, _side;
     private readonly Message _message = new();
+    private readonly AbilitiesPage _abilities;
 
     private Item? _selected;
     private int _boostMinutes;
-    private bool _confirmRecycle, _confirmStartOver, _menuShown, _sideShown = true;
+    private bool _confirmRecycle, _confirmStartOver, _sideShown = true;
+    private Side _shown;
     private BitmapSource? _doll;
     private Outfit? _dollOutfit;
     private TextBox? _name;
 
     public GearPanel(Progress progress, Inventory inventory, MenuActions menu, bool showMenu) : base(takesKeyboard: true)
     {
-        (_progress, _inventory, _menu, _menuShown) = (progress, inventory, menu, showMenu);
+        (_progress, _inventory, _menu, _shown) = (progress, inventory, menu, showMenu ? Side.Menu : Side.Bag);
+        _abilities = new AbilitiesPage(inventory, progress, Do, Say);
         FontFamily = Theme.Font;
         FontSize = 15;
         Foreground = Theme.Text;
@@ -67,7 +72,7 @@ internal sealed class GearPanel : PanelWindow
     {
         if (_selected is not null && !_inventory.Bag.Contains(_selected) && !_inventory.Worn.Contains(_selected)) _selected = _inventory.Bag.FirstOrDefault();
         DrawStats();
-        if (!_menuShown) DrawSide(); // the owner may be typing in the menu
+        if (_shown != Side.Menu) DrawSide(); // the owner may be typing in the menu
     }
 
     /// <summary>To call often: it only draws the time of the boosts again when it changed.</summary>
@@ -78,7 +83,7 @@ internal sealed class GearPanel : PanelWindow
 
     public void ShowMenu()
     {
-        _sideShown = _menuShown = true;
+        (_sideShown, _shown) = (true, Side.Menu);
         DrawStats();
         DrawSide();
     }
@@ -144,7 +149,7 @@ internal sealed class GearPanel : PanelWindow
         _boostMinutes = ItemViews.BoostMinutes(_inventory);
         if (ItemViews.Boosts(_inventory) is { } boosts) page.Children.Add(boosts.At(bottom: 6));
 
-        page.Children.Add(new FlatButton(_sideShown ? "Hide inventory" : "Inventory and menu", () =>
+        page.Children.Add(new FlatButton(_sideShown ? "Hide inventory" : "Inventory, abilities and menu", () =>
         {
             _sideShown = !_sideShown;
             DrawStats();
@@ -162,19 +167,26 @@ internal sealed class GearPanel : PanelWindow
         _side.Visibility = _sideShown ? Visibility.Visible : Visibility.Collapsed;
         if (!_sideShown) return;
 
-        var tabs = new StackPanel { Orientation = Orientation.Horizontal, Children = { Tab("Inventory", false), Tab("Menu", true) } };
+        var tabs = new StackPanel { Orientation = Orientation.Horizontal, Children = { Tab("Inventory", Side.Bag), Tab(Abilities(), Side.Abilities), Tab("Menu", Side.Menu) } };
         var close = new FlatButton("×", Close, Brushes.Transparent) { FontSize = 26, Width = 36, Padding = new Thickness(0, -4, 0, 0) }.At(right: 8);
         AutomationProperties.SetName(close, "Close");
         var top = Theme.Ends(tabs, close).At(14, 12, 14);
         DockPanel.SetDock(top, Dock.Top);
-        _side.Child = new DockPanel { Children = { top, _menuShown ? MakeMenu() : MakeInventory() } };
+        _side.Child = new DockPanel { Children = { top, _shown switch { Side.Menu => MakeMenu(), Side.Abilities => _abilities.Draw(), _ => MakeInventory() } } };
 
-        FlatButton Tab(string text, bool menu) => new(text, () =>
+        FlatButton Tab(object text, Side side) => new(text, () =>
         {
-            _menuShown = menu;
+            _shown = side;
             _confirmStartOver = _confirmRecycle = false;
             DrawSide();
-        }, _menuShown == menu ? Theme.Color("#2F3A4A") : Brushes.Transparent) { MinHeight = 36, Margin = new Thickness(0, 0, 4, 0), Foreground = _menuShown == menu ? Theme.Text : Theme.Label };
+        }, _shown == side ? Theme.Color("#2F3A4A") : Brushes.Transparent) { MinHeight = 36, Margin = new Thickness(0, 0, 4, 0), Foreground = _shown == side ? Theme.Text : Theme.Label };
+
+        // A dot when there are enough cores for a new rank.
+        object Abilities() => !AbilitiesPage.HasOffer(_inventory, _progress.Level) ? "Abilities" : new StackPanel
+        {
+            Orientation = Orientation.Horizontal, ToolTip = "An ability can be unlocked or improved.",
+            Children = { new TextBlock { Text = "Abilities" }, new Ellipse { Width = 8, Height = 8, Fill = Theme.Glow, VerticalAlignment = VerticalAlignment.Center }.At(6, 2) },
+        };
     }
 
     private UIElement MakeInventory()
@@ -279,12 +291,12 @@ internal sealed class GearPanel : PanelWindow
     private void Select(Item item)
     {
         _selected = item;
-        _menuShown = false;
+        _shown = Side.Bag;
         _sideShown = true;
         Do(() => _inventory.MarkSeen(item));
     }
 
-    private ContentControl MakeTile(Item item, double size) => _views.MakeTile(item, size, () => Select(item), item == _selected && !_menuShown && _sideShown);
+    private ContentControl MakeTile(Item item, double size) => _views.MakeTile(item, size, () => Select(item), item == _selected && _shown == Side.Bag && _sideShown);
 
     // The menu. Each choice applies at once.
 
