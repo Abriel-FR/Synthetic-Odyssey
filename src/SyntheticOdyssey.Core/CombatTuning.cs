@@ -27,9 +27,9 @@ public sealed record CombatTuning
     public double ReliefLostPerWin { get; init; } = 0.03;
 
     // Unique weapons.
-    /// <summary>Afterimage: one attack out of this many strikes again, this long after.</summary>
-    public int EchoEvery { get; init; } = 5;
-    public double EchoDelay { get; init; } = 0.2;
+    /// <summary>Afterimage: a ghost blade follows each hit, this long after and with this part of its damage. It does not stun.</summary>
+    public double GhostDelay { get; init; } = 0.2;
+    public double GhostPower { get; init; } = 0.25;
     /// <summary>Supernova: what each hit in a row on the same enemy adds, and the most it can add.</summary>
     public double HeatPerHit { get; init; } = 0.05;
     public double MaxHeat { get; init; } = 0.5;

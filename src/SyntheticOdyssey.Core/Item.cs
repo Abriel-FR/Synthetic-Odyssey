@@ -78,7 +78,7 @@ public static class Looks
     /// <summary>One for each type of weapon, in their order. About the stats of a legendary weapon, each with its own mix, and an effect.</summary>
     public static readonly IReadOnlyList<Look> Uniques =
     [
-        Unique("afterimage", "Afterimage", WeaponType.Blade, new(0, 34, 0, 16, 5), "Every fifth attack strikes twice"),
+        Unique("afterimage", "Afterimage", WeaponType.Blade, new(0, 34, 0, 16, 5), "A ghost blade follows each attack and hits for 25% of its damage"),
         Unique("supernova", "Supernova", WeaponType.Cannon, new(0, 36, 0, 0, 12), "Each shot on the same enemy hits harder, up to +50%"),
         Unique("thunderclap", "Thunderclap", WeaponType.Fists, new(14, 33, 6, 0, 0), "Every sixth punch stuns the enemies around"),
         Unique("lastword", "Last Word", WeaponType.Axe, new(8, 37, 0, 0, 0), "Finishes off an enemy that is almost beaten"),

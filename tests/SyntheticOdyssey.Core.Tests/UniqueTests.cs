@@ -63,12 +63,29 @@ public class UniqueTests
     }
 
     [Fact]
-    public void Afterimage_strikes_twice_one_time_in_five()
+    public void A_ghost_blade_follows_each_hit_of_Afterimage()
     {
         var (game, hits) = Beat(WeaponType.Blade, 12);
-        Assert.Equal(hits[0], Assert.Single(hits.Distinct()));
-        Assert.InRange(game.Combat.UniqueAgo, 0, 0.05); // attacks 5 and 10 made hits 6 and 12
+        for (int i = 0; i < hits.Count; i += 2) Assert.Equal((hits[0], hits[1]), (hits[i], hits[i + 1]));
+        Assert.Equal(0.25, hits[1] / (double)hits[0], 0.01);
+        Assert.InRange(game.Combat.UniqueAgo, 0, 0.05);
         Assert.Same(game.Combat.Glitches[0], game.Combat.UniqueTarget);
+
+        Assert.Null(game.Combat.GhostIn);
+        game.RunUntil(() => game.Combat.GhostIn is not null, 5);
+        Assert.InRange(game.RunUntil(() => game.Combat.GhostIn is null, 1), 0.15, 0.25);
+        Assert.InRange(game.Combat.UniqueAgo, 0, 0.05);
+    }
+
+    [Fact]
+    public void The_ghost_of_a_hit_that_ends_the_fight_vanishes()
+    {
+        var game = new Game(Plain with { MinHealth = 1, MaxHealth = 1 }, health: 100000, gear: With(WeaponType.Blade));
+        game.RunUntil(() => game.Combat.Fighting);
+        game.RunUntil(() => !game.Combat.Fighting);
+        Assert.Equal((null, double.PositiveInfinity), (game.Combat.GhostIn, game.Combat.UniqueAgo));
+        game.Run(0.5);
+        Assert.Equal(double.PositiveInfinity, game.Combat.UniqueAgo);
     }
 
     [Fact]

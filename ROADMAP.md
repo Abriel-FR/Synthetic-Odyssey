@@ -362,7 +362,7 @@ The `.exe` goes from 19.9 to 36.7 MB: 16 more weapons, and 8 more moves drawn fo
 
 | Weapon | Type | Effect | Fights won, against a Legendary one |
 | --- | --- | --- | --- |
-| Afterimage | Blade | 1 attack in 5 strikes again 0.2 seconds later | 97%, 94% |
+| Afterimage | Blade | a ghost blade follows each hit 0.2 seconds later, for 25% of its damage (Abriel-FR's idea) | 98%, 94% |
 | Supernova | Cannon | each hit in a row on the same enemy adds 5%, up to 50% | 98%, 95% |
 | Thunderclap | Fists | 1 punch in 6 stuns the enemies around for 0.6 seconds | 98%, 97% |
 | Last Word | Axe | finishes off an enemy under 18% of its health, 8% for a boss or a rival | 99%, 95% |
@@ -373,7 +373,7 @@ The `.exe` goes from 19.9 to 36.7 MB: 16 more weapons, and 8 more moves drawn fo
 - **After a defeat,** the next glitches have 12% less health and damage, up to 36% after three defeats in a row. Each win brings 3% back. In simulation, a pet with its first equipment wins 90% of its fights alone instead of 87%, and never loses three in a row. Waves, bosses and duels do not change.
 - The glitches of a wave are 3% weaker, because of the weaker click. One click a second wins about 80% of the waves, instead of more than 85%.
 - **Shop:** a click on the merchant opens it, and another one closes it. The merchant opens the module on its arm meanwhile, and thanks for each trade. A Very rare, Legendary or unique piece needs a second click to be sold.
-- **Pictures:** the merchant is drawn in Blender, with its flames and its dust in the pictures. The pictures of the unique weapons follow the same way as the other weapons. Their effects on the enemies are drawn by the code, in a window that only exists while one of them shows.
+- **Pictures:** the merchant is drawn in Blender, with its flames and its dust in the pictures. The pictures of the unique weapons follow the same way as the other weapons. Their effects on the enemies are drawn by the code, in a window that only exists while one of them shows. The ghost of Afterimage is a blade alone that leaves when the blow lands and goes through the enemy. The five axes no longer swing from one side of the hand to the other when they come close to the ground.
 - The numbers are in `Merchant.cs`, `EventTuning.cs`, `CombatTuning.cs`, `Item.cs` and `Loot.cs`.
 
 **Resource use:** measured on Abriel-FR's PC, 2 to 4 pets at the same time. The `.exe` goes from 40.6 to 44.4 MB, of which 2.9 MB for the unique weapons.
