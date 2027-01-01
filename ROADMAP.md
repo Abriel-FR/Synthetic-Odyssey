@@ -2,7 +2,7 @@
 
 One sprint = one version that Abriel-FR can run and try. Their feedback shapes what comes next.
 
-**Where we are:** design done, sprints 1 to 9 finished and approved by Abriel-FR. Sprint 10, the merchant and the rarities, is in progress.
+**Where we are:** design done, sprints 1 to 10 finished and approved by Abriel-FR. Sprint 11, the movement abilities, comes next.
 
 ## Overview
 
@@ -18,7 +18,7 @@ One sprint = one version that Abriel-FR can run and try. Their feedback shapes w
 | 7. Variety | see several fighting styles, weapons and sets | ✅ Done |
 | 8. Props | grab an object and throw it at an enemy | ✅ Done |
 | 9. Events | help it reach a place with your windows | ✅ Done |
-| 10. Merchant and rarities | buy, sell and hunt for unique items | In progress |
+| 10. Merchant and rarities | buy, sell and hunt for unique items | ✅ Done |
 | 11. Movement abilities | spend your cores to teach the pet new moves | To do |
 | 12. Assistant | get your Windows notifications from the pet | To do |
 
@@ -348,8 +348,7 @@ The `.exe` goes from 19.9 to 36.7 MB: 16 more weapons, and 8 more moves drawn fo
 - [x] Pictures of the 5 unique weapons and of their effects
 - [x] Merchant, shop and unique weapons in the game
 - [x] RAM and CPU measured with the merchant on the screen
-- [ ] Combat balance: check with Abriel-FR whether the pet still loses often
-- [ ] Tried by Abriel-FR
+- [x] Tried by Abriel-FR: approved on January 1, 2027
 
 **Rules chosen:**
 
@@ -414,6 +413,7 @@ The levels and their order are a proposal, to adjust while playing.
 
 Ideas and requests not yet placed in a sprint. Add them here, sort them between two sprints.
 
+- Combat balance: check with Abriel-FR whether the pet still loses often (left from sprint 10)
 - New gear sets after the first 4
 - Larger pictures for screens set above 100%: the 150-pixel ones are enlarged there, so slightly blurry
 - 3D sources (Blender scripts) to store in the repository: they are only on Abriel-FR's PC
