@@ -14,10 +14,6 @@ Every minute or so, glitches break into your desktop. Your pet draws its weapon,
 
 ![The pet fights two glitches at once, one on each side](docs/images/fight.webp)
 
-With the right module, it has more than a blade to answer with.
-
-![The pet fires a swarm of missiles at a spider glitch](docs/images/skill.webp)
-
 ## You can lend a hand
 
 Click a glitch to hit it too. Or grab something lying on the taskbar and throw it: it hurts, and it stuns.
@@ -34,11 +30,23 @@ Some rifts are better left closed. You lose nothing by ignoring them.
 
 ![A rift opens and a giant jellyfish glitch comes out of it. The pet answers with a beam](docs/images/boss.webp)
 
+## Abilities and skills
+
+**Six abilities** change how your pet moves and defends itself. Its level makes them available, from level 5, and cores unlock them, then improve them up to rank 3. You choose the order, and you can take your cores back at any time to spend them on something else. With the Grappling Hook, a high window is no longer out of reach.
+
+![The pet throws a hook at the corner of a high window, and the cable pulls it up](docs/images/ability.webp)
+
+The five others are yours to discover. One of them makes the top of a window look like the boring side.
+
+**Five skills** come with the modules you find. Each module holds one of them, picked at random, and the pet uses it by itself in a fight as soon as it is ready again. The rarer the module, the stronger the skill and the shorter the wait. This one is the Missile Swarm.
+
+![The pet fires a swarm of missiles at a spider glitch](docs/images/skill.webp)
+
+The others can protect, repair, or clear some space.
+
 ## What will yours become?
 
-It starts in white armor with a simple blade. The rest is for you to find: other armor sets, five types of weapons, modules with their own skills, and a few unique weapons that do something no other can. Every piece you equip shows on the pet.
-
-It also learns new ways to move. Today it jumps on your windows. Later, hardly any window will be too high, and the top will not be the only side it can walk on.
+It starts in white armor with a simple blade. The rest is for you to find: other armor sets, five types of weapons, and a few unique weapons that do something no other can. Every piece you equip shows on the pet.
 
 ![The pet in its first armor, next to three dark outlines of other armor and weapons](docs/images/sets.webp)
 
