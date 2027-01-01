@@ -52,6 +52,16 @@ Click the pet to open its page. It puts on what is stronger by itself, but you h
 
 The bag has 20 places. Scrap upgrades a piece up to +5, a lock keeps it safe, and what you no longer want gets recycled. Five pieces of the same set give a small bonus.
 
+## What it brings back
+
+| | Where it comes from | What it is for |
+| --- | --- | --- |
+| **Scrap** | Searches, events, broken objects, recycled Common and Rare pieces | Upgrading equipment |
+| **Cores** | Recycled pieces of higher rarity, the merchant, and sometimes events or a lucky search | Unlocking and improving abilities |
+| **Credits** | Glitches, events, pieces sold to the merchant | Buying from the merchant |
+
+**It keeps going without you.** When the pet is closed or paused, or the PC is off, each hour still brings about 60 experience, 8 scrap, 20 credits and a piece of equipment. Up to 8 hours count each time, so a night away is never lost. Cores are the exception: you only get them from the pieces it found, once recycled.
+
 ## What will yours become?
 
 It starts in white armor with a simple blade. The rest is for you to find: other armor sets, five types of weapons, and a few unique weapons that do something no other can. Every piece you equip shows on the pet.
@@ -91,9 +101,8 @@ To update, quit the pet and replace the file. Your progress is kept elsewhere an
 - **See its page:** click it, even during a fight, for its level, stats, equipment, bag and abilities. Click again to hide the page.
 - **Menu:** right-click the pet, or click its icon next to the clock, to open the menu, pause it or quit. Windows may keep that icon behind the `^` arrow.
 - **Equipment:** it searches the remains after every 2 or 3 wins, and puts on what is stronger by itself. Equip a piece yourself and it gets locked, so it stays on.
-- **Scrap and cores:** scrap upgrades equipment, and cores teach new moves. A full bag recycles its weakest piece, never a locked, legendary or unique one.
+- **Full bag:** it recycles its weakest piece, never a locked, legendary or unique one.
 - **Defeat:** it switches off for 2 to 3 minutes and loses nothing. Click it to start it again sooner.
-- **While you are away:** it still earns a little when it is closed, paused or the PC is off, for 8 hours at most.
 - **Save:** `%APPDATA%\SyntheticOdyssey\save.json`. "Reset progress" in the menu starts again from level 1 and keeps the settings. The save from before stays next to it as `save.before-reset.json`. `save.backup.json` is the save before the last one, and the game uses it by itself when the save is damaged.
 
 **Something broken, or an idea?** [Open an issue](https://github.com/Abriel-FR/Synthetic-Odyssey/issues/new/choose). For a security problem, [report it in private](SECURITY.md).
