@@ -44,7 +44,7 @@ internal sealed class GearPanel : PanelWindow
     public GearPanel(Progress progress, Inventory inventory, MenuActions menu, bool showMenu) : base(takesKeyboard: true)
     {
         (_progress, _inventory, _menu, _shown) = (progress, inventory, menu, showMenu ? Side.Menu : Side.Bag);
-        _abilities = new AbilitiesPage(inventory, progress, Do, Say);
+        _abilities = new AbilitiesPage(inventory, progress, _views, Do, Say);
         FontFamily = Theme.Font;
         FontSize = 15;
         Foreground = Theme.Text;

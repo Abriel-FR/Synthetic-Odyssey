@@ -2,17 +2,19 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 using SyntheticOdyssey.Core;
 
 namespace SyntheticOdyssey.App;
 
 /// <summary>The six abilities, what their ranks give and cost, and the buttons to take a rank or give it back.</summary>
+/// <param name="views">Has the pictures of the abilities.</param>
 /// <param name="change">Does something to the inventory, then draws the page again.</param>
 /// <param name="say">Tells what just happened.</param>
-internal sealed class AbilitiesPage(Inventory inventory, Progress progress, Action<Action> change, Action<string, Brush> say)
+internal sealed class AbilitiesPage(Inventory inventory, Progress progress, ItemViews views, Action<Action> change, Action<string, Brush> say)
 {
-    private static readonly Brush Tile = Theme.Gradient("#465368", "#333D4E"), Off = Theme.Color("#232A35"), Chosen = Theme.Color("#222B38");
+    private static readonly Brush Chosen = Theme.Color("#222B38");
 
     private Ability _selected = AbilityInfo.All.FirstOrDefault(info => inventory.CanRaise(info.Ability, progress.Level))?.Ability ?? Ability.Dash;
 
@@ -111,9 +113,13 @@ internal sealed class AbilitiesPage(Inventory inventory, Progress progress, Acti
 
     private static Rectangle Notch(bool on) => new() { Width = 22, Height = 7, Fill = on ? Theme.Glow : Theme.Line, VerticalAlignment = VerticalAlignment.Center, RenderTransform = new SkewTransform(-28, 0, 0, 3.5) };
 
-    private static Border Face(Ability ability, bool has, bool ready, double size) => new()
+    /// <summary>In color once it is unlocked, in gray before, and faded while its level is not reached.</summary>
+    private Border Face(Ability ability, bool has, bool ready, double size)
     {
-        Width = size, Height = size, CornerRadius = new CornerRadius(4), Background = ready ? Tile : Off,
-        Child = Theme.AbilityIcon(ability, size * 0.82, has ? "#39D5FF" : ready ? "#B3BFCF" : "#5B6779", has ? "#DFF9FF" : ready ? "#E6ECF3" : "#76839A"),
-    };
+        BitmapSource picture = views.PictureOf(ability);
+        if (!has) picture = new FormatConvertedBitmap(picture, PixelFormats.Gray8, null, 0);
+        var brush = new ImageBrush(picture) { Opacity = has ? 1 : ready ? 0.8 : 0.35 };
+        RenderOptions.SetBitmapScalingMode(brush, BitmapScalingMode.HighQuality);
+        return new Border { Width = size, Height = size, CornerRadius = new CornerRadius(4), Background = brush };
+    }
 }

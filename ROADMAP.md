@@ -391,23 +391,28 @@ The `.exe` goes from 19.9 to 36.7 MB: 16 more weapons, and 8 more moves drawn fo
 
 - [x] Rules: abilities, ranks and their cost in cores
 - [x] Models of the six animations, approved by Abriel-FR on 2027-01-01, who asks for rich effects: lightning, shock waves, particles
-- [ ] Model of the screen, approved by Abriel-FR
-- [ ] Screen to unlock and improve an ability
+- [x] Model of the screen, approved by Abriel-FR, who asks for richer icons
+- [x] Screen to unlock and improve an ability, with pictures of the pet as icons
 - [x] Pictures of the six abilities on every outfit and weapon, with their effects in the color of the weapon
 - [x] Abilities in the game, with their page in the gear panel
+- [x] Parry and double jump approved by Abriel-FR in video
+- [x] Dash, hook, jets and magnetic soles drawn again after the remarks of Abriel-FR: more depth, a hook in 3D, jets that follow the feet, soles that light up
+- [x] Smooth shadows, chosen by Abriel-FR, on the pet, its gear, the glitches, the bosses and the props
 - [x] RAM and CPU measured
 - [ ] Approved by Abriel-FR
+
+**How the effects follow the feet:** `Soles.points` has the place of both soles in each picture of the glide and of the moves under a window. `Hook.png` is the head of the hook: six pictures as it turns in flight, then three as its claws open. Both come from the Blender model.
 
 **Measured result** (Ryzen 5 3600, 24 seconds per measurement, next to the sprint 10 version):
 
 | Action | Private RAM, sprint 10 | Private RAM, sprint 11 | CPU, sprint 10 | CPU, sprint 11 |
 | --- | --- | --- | --- | --- |
-| Rest | 15.9 MB | 15.8 MB | 1.4% | 1.0% |
+| Rest | 15.9 MB | 16.0 MB | 1.4% | 1.2% |
 | Walk | 16.4 MB | 15.9 MB | 1.3% | 1.1% |
-| Fight | 23.1 MB | 23.7 MB | 3.2% | 3.6% |
-| Abilities used without a stop (`--abilities`) | | 27.6 MB | | 2.8% |
+| Fight | 23.1 MB | 23.2 MB | 3.2% | 3.4% |
+| Abilities used without a stop (`--abilities`) | | 33.2 MB | | 4.7% |
 
-The CPU is in % of one core. The program goes from 44.4 to 51.4 MB, because of the pictures of the six abilities.
+The CPU is in % of one core. The program goes from 44.4 to 51.5 MB, because of the pictures of the six abilities.
 
 | Level | Ability | What it does | Cores for ranks 1, 2, 3 | What the ranks change |
 | --- | --- | --- | --- | --- |

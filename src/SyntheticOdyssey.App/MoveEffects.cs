@@ -16,7 +16,7 @@ internal sealed class MoveEffects(nint pet) : IDisposable
 {
     private const double Rate = 24, GhostLength = 0.32, GhostEvery = 62;
 
-    internal enum Kind { Start, Path, Tackle, Brake, Block, Spark, SecondJump, Throw, Grip, Ignition, TakeOff, Pull, Stick, Step, Landing }
+    internal enum Kind { Start, Path, Tackle, Brake, Block, Spark, SecondJump, Throw, Grip, Ignition, TakeOff, Stick, Landing }
 
     /// <param name="Length">In seconds.</param>
     /// <param name="Half">Half the width of its drawing, at 100 %.</param>
@@ -25,7 +25,7 @@ internal sealed class MoveEffects(nint pet) : IDisposable
     internal static Look LookOf(Kind kind) => kind switch
     {
         Kind.Start => new(0.4, 110, 170, 20, true),
-        Kind.Path => new(0.75, 330, 165, 15, true),
+        Kind.Path => new(0.7, 330, 165, 15, true),
         Kind.Tackle => new(0.42, 120, 110, 80),
         Kind.Brake => new(0.55, 110, 50, 12),
         Kind.Block => new(0.45, 130, 120, 110),
@@ -35,9 +35,7 @@ internal sealed class MoveEffects(nint pet) : IDisposable
         Kind.Grip => new(0.45, 80, 70, 90),
         Kind.Ignition => new(0.45, 90, 40, 70, true),
         Kind.TakeOff => new(0.5, 90, 40, 12),
-        Kind.Pull => new(0.25, 60, 4, 90),
         Kind.Stick => new(0.5, 110, 30, 90, true),
-        Kind.Step => new(0.42, 40, 6, 30),
         _ => new(0.55, 110, 40, 12),
     };
 
@@ -46,9 +44,12 @@ internal sealed class MoveEffects(nint pet) : IDisposable
     private readonly Dictionary<Clip, Clip> _tinted = [];
     private Layer? _held;
     private PetAction _action;
-    private double _time, _blocked = double.PositiveInfinity, _jumped = double.PositiveInfinity, _tackled = double.PositiveInfinity, _hookOut, _flipFrom, _ghostAt, _nextArc, _dashX;
-    private bool _fromCeiling, _braked, _pulled;
-    private int _count, _step;
+    private double _time, _blocked = double.PositiveInfinity, _jumped = double.PositiveInfinity, _tackled = double.PositiveInfinity, _hookOut, _flipFrom, _ghostAt, _dashX, _holdsSince;
+    private bool _fromCeiling, _braked;
+    private int _count, _heldFor, _stepped;
+    private readonly List<(double Time, Soles.Sole[] Soles)> _past = [];
+    private readonly double[] _gaps = [99, 99];
+    private readonly bool[] _nearing = new bool[2];
 
     /// <summary>Something moves fast.</summary>
     public bool Active => _shots.Count > 0 || _ghosts.Count > 0 || _held is not null;
@@ -70,7 +71,7 @@ internal sealed class MoveEffects(nint pet) : IDisposable
             _shots.RemoveAt(i);
         }
         ShowGhosts(owner, sheet, shown, colors, scale);
-        ShowHeld(owner, colors, scale);
+        ShowHeld(owner, shown, colors, scale);
     }
 
     /// <summary>Starts what begins at this moment.</summary>
@@ -125,33 +126,11 @@ internal sealed class MoveEffects(nint pet) : IDisposable
         {
             if (begins)
             {
-                (_flipFrom, _pulled) = (y, false);
+                _flipFrom = y;
                 Add(Kind.TakeOff, x, y, facing);
             }
-            double part = Math.Min(1, owner.ActionTime / Pet.FlipLength);
-            if (part > 0.68 && !_pulled)
-            {
-                _pulled = true;
-                double end = _flipFrom + (y - _flipFrom) / (part * (2 - part)); // where its jump ends: the window is as high as the pet over it
-                Add(Kind.Pull, x, end - SpriteSheet.PetHeight * scale, facing);
-            }
         }
-        if (owner.UpsideDown)
-        {
-            if (_action == PetAction.Flip)
-            {
-                Add(Kind.Stick, x, y, facing);
-                _nextArc = _time + 1;
-            }
-            int step = (int)(owner.Stride * 2);
-            bool walks = owner.Action == PetAction.HangWalk && step != _step;
-            if (walks || _time > _nextArc)
-            {
-                Add(Kind.Step, x + (walks || _count % 2 == 0 ? 1 : -1) * facing * 13 * scale, y, facing);
-                _nextArc = _time + 1.6 + _count % 3 * 0.7;
-            }
-            _step = step;
-        }
+        if (owner.UpsideDown && _action == PetAction.Flip) Add(Kind.Stick, x, y, facing);
         if (begins && owner.Action == PetAction.Land && (_fromCeiling || _action == PetAction.Glide)) Add(Kind.Landing, x, y, facing);
         _fromCeiling = owner.FromCeiling;
     }
@@ -194,28 +173,71 @@ internal sealed class MoveEffects(nint pet) : IDisposable
         uint Part(byte dark, byte bright) => (uint)((dark + (bright - dark) * light) * alpha / 255);
     }
 
-    /// <summary>The cable of the hook, or the jets under the soles: they follow the pet.</summary>
-    private void ShowHeld(Pet owner, Color[] colors, double scale)
+    /// <summary>What follows the pet: the air in front of its dash, the cable of its hook, the jets or the light of its soles.</summary>
+    private void ShowHeld(Pet owner, PetAnimator.Picture shown, Color[] colors, double scale)
     {
         double x = owner.X, y = owner.Y;
         int step = (int)(_time * Rate);
-        if (owner.Hook is { } hook && owner.HookOut > 0)
-        {
-            var hand = Hand(owner);
-            var from = new Point((x - hook.X) / scale + hand.X, (y - hook.Y) / scale + hand.Y);
-            _held ??= new Layer(pet, true, new OverlayCanvas((int)Math.Abs(from.X) + 50, 30, (int)Math.Max(0, from.Y) + 40));
-            _held.Draw(hook.X, hook.Y, scale, dc => DrawCable(dc, from, owner.HookOut, step, colors));
-        }
-        else if (owner.Action == PetAction.Glide)
-        {
-            _held ??= new Layer(pet, false, new OverlayCanvas(60, 40, 70));
-            double fuel = owner.Fuel, since = owner.ActionTime;
-            _held.Draw(x, y, scale, dc => DrawJets(dc, owner.Facing, since, fuel, step, colors), step);
-        }
-        else
+        var action = owner.Action;
+        bool flips = action == PetAction.Flip, dashes = action == PetAction.Dash && owner.ActionTime is >= Pet.DashStart and < Pet.DashEnd;
+        var soles = Soles.Of(shown);
+        int held = owner.Hook is not null && owner.HookOut > 0 ? 1 : soles is null ? dashes ? 2 : 0 : action == PetAction.Glide ? 3 : flips ? 4 : owner.UpsideDown ? 5 : 0;
+        if (held != _heldFor)
         {
             _held?.Dispose();
             _held = null;
+            _heldFor = held;
+            _past.Clear();
+            if (held == 4) _gaps[0] = _gaps[1] = 99;
+        }
+
+        switch (held)
+        {
+            case 1:
+                var hook = owner.Hook!.Value;
+                var hand = Hand(owner);
+                var from = new Point((x - hook.X) / scale + hand.X, (y - hook.Y) / scale + hand.Y);
+                if (owner.HookOut < 1) _holdsSince = _time;
+                _held ??= new Layer(pet, true, new OverlayCanvas((int)Math.Abs(from.X) + 50, 30, (int)Math.Max(0, from.Y) + 40));
+                _held.Draw(hook.X, hook.Y, scale, dc => MoveShapes.DrawCable(dc, from, owner.HookOut, _time - _holdsSince, step, colors));
+                break;
+
+            case 2:
+                _held ??= new Layer(pet, true, new OverlayCanvas(80, 125, 15));
+                double rush = Math.Sin(Math.PI * Math.Clamp((owner.ActionTime - Pet.DashStart) / (Pet.DashEnd - Pet.DashStart), 0.1, 0.95));
+                _held.Draw(x, y, scale, dc => MoveShapes.DrawBow(dc, owner.Facing, rush, step, colors));
+                break;
+
+            case 3:
+                // On the screen, as the jets leave the pet.
+                var shift = new Vector((x + shown.ShiftX * scale) / scale, y / scale);
+                _past.Insert(0, (_time, Array.ConvertAll(soles!, sole => sole.Moved(shift))));
+                while (_past.Count > 2 && _time - _past[^2].Time > 0.3) _past.RemoveAt(_past.Count - 1);
+                _held ??= new Layer(pet, false, new OverlayCanvas(70, 45, 100));
+                double fuel = owner.Fuel, since = owner.ActionTime;
+                var back = new Vector(-x / scale, -y / scale);
+                _held.Draw(x, y, scale, dc => MoveShapes.DrawJets(dc, _past.ConvertAll(was => (_time - was.Time, Array.ConvertAll(was.Soles, sole => sole.Moved(back)))), since, fuel, step, colors), step);
+                break;
+
+            case 4 or 5:
+                double part = flips ? Math.Min(1, owner.ActionTime / Pet.FlipLength) : 1, ceiling = 0;
+                if (flips && part > 0) ceiling = (_flipFrom + (y - _flipFrom) / (part * (2 - part)) - y) / scale - SpriteSheet.PetHeight; // where its jump ends: the window is as high as the pet over it
+                if (_held is null || step != _stepped)
+                {
+                    // A sole that holds is seen a little under the window: the camera looks from above.
+                    var rest = Soles.Of(new PetAnimator.Picture(shown.Facing > 0 ? "hangR" : "hangL", 0, shown.Facing))!;
+                    for (int foot = 0; foot < 2; foot++)
+                    {
+                        double gap = Math.Max(0, soles![foot].Middle.Y - ceiling - rest[foot].Middle.Y);
+                        if (Math.Abs(gap - _gaps[foot]) > 0.05) _nearing[foot] = gap < _gaps[foot];
+                        _gaps[foot] = gap;
+                    }
+                    _stepped = step;
+                }
+                _held ??= new Layer(pet, true, flips ? new OverlayCanvas(75, 200, 15) : new OverlayCanvas(65, 14, 34));
+                double power = flips ? Math.Clamp((part - 0.25) / 0.35, 0, 1) : 1, side = shown.ShiftX;
+                _held.Draw(x + side * scale, y, scale, dc => MoveShapes.DrawMagnets(dc, soles!, ceiling, _gaps, _nearing, power, _time, step, colors), step);
+                break;
         }
     }
 
@@ -224,95 +246,6 @@ internal sealed class MoveEffects(nint pet) : IDisposable
     {
         (false, true) => new(18, -150), (false, false) => new(6, -147), (true, true) => new(19, -162), _ => new(8, -160),
     };
-
-    internal static void DrawCable(DrawingContext dc, Point hand, double part, int step, Color[] colors)
-    {
-        var way = new Point(0, 0) - hand;
-        var random = new Random(step);
-        var end = hand + way * Out(part);
-        double length = way.Length, slack = 9 * (1 - part);
-        var across = new Vector(-way.Y, way.X) / Math.Max(1, length);
-        const int steps = 24;
-        var line = new StreamGeometry();
-        using (var path = line.Open())
-        {
-            path.BeginFigure(hand, false, false);
-            for (int i = 1; i <= steps; i++)
-            {
-                double along = i / (double)steps;
-                path.LineTo(hand + (end - hand) * along + across * slack * Math.Sin(along * 15 + step) * Math.Sin(Math.PI * along), true, true);
-            }
-        }
-        dc.DrawGeometry(null, OverlayCanvas.Line(Faint(colors[1]), 7), line);
-        dc.DrawGeometry(null, OverlayCanvas.Line(Color.FromRgb(16, 24, 34), 3.6), line);
-        dc.DrawGeometry(null, OverlayCanvas.Line(colors[1], 1.5), line);
-        if (part >= 1)
-        {
-            // Two charges run down the tight cable.
-            for (int i = 0; i < 2; i++)
-            {
-                double head = (step * 0.11 + i * 0.5) % 1, size = Math.Min(0.5, 70 / length);
-                var from = end - way * Math.Min(1, head);
-                Bolt(dc, random, from, end - way * Math.Min(1, head + size), 2.2, colors, rough: true);
-            }
-            Star(dc, random, hand, 9, colors);
-        }
-
-        // The hook: a body and three claws that look where it goes.
-        way /= Math.Max(1, length);
-        var tip = end + way * 7;
-        foreach (var (color, grow) in new[] { (Color.FromRgb(16, 24, 34), 2.6), (Color.FromRgb(196, 210, 222), 0.0) })
-        {
-            Lens(dc, end - way * (9 + grow), tip + way * grow, 6.5 + grow * 1.6, color);
-            foreach (double turn in new[] { -1, 0.15, 1 })
-                dc.DrawGeometry(null, OverlayCanvas.Line(color, 2.1 + grow), Claw(tip, tip + way * 1 + across * 7 * turn, tip - way * 8 + across * 9 * turn));
-        }
-        dc.DrawEllipse(new SolidColorBrush(colors[2]), null, end, 1.9, 1.9);
-
-        static Geometry Claw(Point from, Point middle, Point to)
-        {
-            var shape = new StreamGeometry();
-            using var path = shape.Open();
-            path.BeginFigure(from, false, false);
-            path.QuadraticBezierTo(middle, to, true, true);
-            return shape;
-        }
-    }
-
-    /// <summary>Two thin jets, that cough when there is almost no fuel left.</summary>
-    internal static void DrawJets(DrawingContext dc, int facing, double since, double fuel, int step, Color[] colors)
-    {
-        // The soles, from the first picture of the glide to its loop.
-        double settled = Out(Math.Min(1, since * Rate / 6));
-        var soles = facing > 0 ? new[] { (new Point(21, -23), new Point(9, -8)), (new Point(-34, -28), new Point(-22, -13)) } : [(new Point(-14, -22), new Point(-5, -7)), (new Point(14, -29), new Point(4, -14))];
-        for (int i = 0; i < 2; i++)
-        {
-            var random = new Random(step * 2 + i);
-            bool coughs = fuel < 0.3 && random.NextDouble() < 0.55 - fuel;
-            var at = soles[i].Item1 + (soles[i].Item2 - soles[i].Item1) * settled;
-            var way = new Vector(-facing * 0.1, 1);
-            double power = (since < 0.2 ? 1.35 : 1) * (fuel < 0.3 ? 0.6 + fuel : 1) * (0.88 + random.NextDouble() * 0.24);
-            if (coughs) Dust(dc, random, at + new Vector(0, 8), 0.35 + random.NextDouble() * 0.3, 3, 0, 9);
-            else
-            {
-                foreach (var (color, wide) in Layers(colors, 6.2)) Jet(dc, at, way, (12 + wide * 2.6) * power, wide, color);
-                dc.DrawEllipse(new SolidColorBrush(colors[3]), null, at + way * 11 * power, 1.3, 2.6);
-            }
-            for (int j = 0; j < 3; j++)
-            {
-                double age = (step * 0.09 + j / 3.0 + i * 0.17) % 1;
-                var ember = new Random(j + i * 7 + (int)(step * 0.09 + j / 3.0 + i * 0.17) * 31);
-                var place = at + way * (12 + 44 * age) + new Vector((ember.NextDouble() - 0.5) * 20 * age, 0);
-                Lens(dc, place, place + way * 5 * (1 - age), 2.2 * (1 - age), colors[1 + j % 2]);
-            }
-        }
-
-        static void Jet(DrawingContext dc, Point from, Vector way, double length, double width, Color color)
-        {
-            var across = new Vector(way.Y, -way.X) * width / 2;
-            Fill(dc, [from - across * 0.7, from + way * length * 0.25 - across, from + way * length, from + way * length * 0.25 + across, from + across * 0.7], color);
-        }
-    }
 
     /// <param name="to">For the path of a dash: where the pet is now, from the middle of the drawing.</param>
     /// <param name="front">What goes in front of the pet, or behind it.</param>
@@ -324,49 +257,21 @@ internal sealed class MoveEffects(nint pet) : IDisposable
         double left = 1 - part;
         switch (kind)
         {
-            case Kind.Start when !front:
-                // The air opens behind it, across its way.
-                dc.PushTransform(new ScaleTransform(0.34, 1));
-                Ring(dc, new Point(0, -76), 24 + 62 * Out(part), 11 * left, colors);
-                dc.Pop();
-                break;
             case Kind.Start:
+                MoveShapes.DrawGate(dc, side, part, front, colors);
+                if (!front) break;
                 Dust(dc, shape, at, part, 12, -side, 95);
                 Sparks(dc, shape, new Point(0, -12), part, colors, 7, -side, 70);
                 break;
-
             case Kind.Path:
                 double from = -side * 260, reach = (to - from) * side;
-                if (reach < 12) break;
-                if (!front)
-                {
-                    // Thin lines of speed, that get shorter from where it came.
-                    for (int i = 0; i < 11; i++)
-                    {
-                        double high = -12 - 128 * shape.NextDouble(), near = shape.NextDouble() * 0.5, far = Math.Min(1, near + 0.3 + shape.NextDouble() * 0.5), thick = 1.6 + shape.NextDouble() * 2.8, tail = near + (far - near) * Math.Min(1, part * 1.5);
-                        if (part > 0.66) break;
-                        Lens(dc, new Point(from + side * reach * tail, high), new Point(from + side * reach * far, high), thick * 2.2, Faint(colors[1]));
-                        Lens(dc, new Point(from + side * reach * tail, high), new Point(from + side * reach * far, high), thick * (1 - part), colors[i % 3 == 0 ? 3 : 2]);
-                    }
-                    break;
-                }
-                // Lightning stays a moment on its way.
-                dc.PushOpacity(Math.Min(1, left * 1.7));
-                for (int i = 0; i < 3; i++)
-                {
-                    double begin = Math.Min(0.8, part * 0.9) + jump.NextDouble() * 0.12, finish = begin + 0.25 + jump.NextDouble() * 0.5;
-                    if (finish > 1) finish = 1;
-                    if (finish - begin < 0.08) continue;
-                    double high = -30 - 42 * i;
-                    Bolt(dc, jump, new Point(from + side * reach * begin, high + jump.Next(-12, 12)), new Point(from + side * reach * finish, high + jump.Next(-12, 12)), (i == 1 ? 3.4 : 2.1) * (0.5 + left / 2), colors, rough: true);
-                }
-                dc.Pop();
+                if (reach > 12) MoveShapes.DrawWake(dc, shape, from, side, reach, part, front, colors);
                 break;
 
             case Kind.Tackle:
                 Ring(dc, at, 14 + 66 * Out(part), 11 * left, colors);
                 if (part < 0.6) Star(dc, shape, at, 62 * (1 - part / 0.6), colors);
-                Arcs(dc, jump, at, 5, 34, 74, 2.8, left, colors);
+                MoveShapes.Glow(dc, at, 64, 64, colors[1], 0.7 * left);
                 Sparks(dc, shape, at, part, colors, 16, side, 92);
                 break;
 
@@ -419,41 +324,20 @@ internal sealed class MoveEffects(nint pet) : IDisposable
             case Kind.Grip:
                 Ring(dc, at, 7 + 42 * Out(part), 7 * left, colors);
                 if (part < 0.6) Star(dc, shape, at, 44 * (1 - part / 0.6), colors);
-                Arcs(dc, jump, at, 4, 16, 44, 2.4, left, colors);
+                MoveShapes.Glow(dc, at, 44, 44, colors[1], 0.7 * left);
                 Falling(dc, shape, at, part, 10, 30, 70, colors);
                 break;
 
             case Kind.Ignition:
                 FlatRing(dc, at, 12 + 50 * Out(part), 8 * left, colors, front);
-                if (front) Falling(dc, shape, at, part, 9, 34, 54, colors);
                 break;
 
             case Kind.TakeOff:
                 Dust(dc, shape, at, part, 12, 0, 66);
                 if (part < 0.5) Sparks(dc, shape, new Point(side * 8, -3), part * 2, colors, 5, side, 40);
                 break;
-            case Kind.Pull:
-                // From the window to the soles that come near.
-                for (int i = -1; i <= 1; i++)
-                    Bolt(dc, jump, new Point(i * 20 + jump.Next(-6, 6), 0), new Point(i * 9 + jump.Next(-5, 5), 32 * left + 6), i == 0 ? 3.2 : 2.2, colors);
-                break;
             case Kind.Stick:
-                FlatRing(dc, at + new Vector(0, 5), 14 + 66 * Out(part), 10 * left, colors, front);
-                if (!front) break;
-                foreach (int foot in new[] { -14, 14 })
-                {
-                    Arcs(dc, jump, new Point(foot, 3), 2, 12, 34, 2.4, left, colors, below: true);
-                    if (part < 0.5) Star(dc, shape, new Point(foot, 3), 24 * (1 - part * 2), colors);
-                }
-                Falling(dc, shape, at, part, 14, 44, 72, colors);
-                break;
-            case Kind.Step:
-                if (part < 0.55)
-                    for (int i = 0; i < 2; i++) Bolt(dc, jump, new Point(-13 + i * 8 + jump.Next(-3, 3), 1), new Point(6 + i * 7 + jump.Next(-3, 3), 5 + jump.Next(0, 6)), 1.8, colors);
-                dc.PushOpacity(left);
-                Lens(dc, new Point(-20, 2.5), new Point(20, 2.5), 9, Faint(colors[1]));
-                Lens(dc, new Point(-14, 2), new Point(14, 2), 3.4, colors[2]);
-                dc.Pop();
+                FlatRing(dc, at + new Vector(0, 4), 34 + 26 * Out(part), 5 * left, colors, front);
                 break;
 
             case Kind.Landing:
@@ -463,12 +347,12 @@ internal sealed class MoveEffects(nint pet) : IDisposable
     }
 
     /// <summary>Short lightning all around a place.</summary>
-    private static void Arcs(DrawingContext dc, Random random, Point middle, int count, double near, double far, double width, double left, Color[] colors, bool below = false)
+    private static void Arcs(DrawingContext dc, Random random, Point middle, int count, double near, double far, double width, double left, Color[] colors)
     {
         if (left < 0.42) return;
         for (int i = 0; i < count; i++)
         {
-            double angle = (i + random.NextDouble() * 0.8) / count * Math.PI * (below ? 1 : 2), turn = (random.NextDouble() - 0.5) * 0.8;
+            double angle = (i + random.NextDouble() * 0.8) / count * Math.PI * 2, turn = (random.NextDouble() - 0.5) * 0.8;
             Bolt(dc, random, middle + new Vector(Math.Cos(angle), Math.Sin(angle)) * near * (0.3 + random.NextDouble() * 0.7), middle + new Vector(Math.Cos(angle + turn), Math.Sin(angle + turn)) * far * (0.65 + random.NextDouble() * 0.35), width * left + 0.4, colors);
         }
     }
