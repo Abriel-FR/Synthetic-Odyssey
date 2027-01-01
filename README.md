@@ -75,6 +75,12 @@ The processor draws everything, so your graphics card stays free.
 2. Start it. Windows may show a warning because the program is not signed: choose "More info", then "Run anyway".
 3. Name your pet.
 
+**Check your file:** on January 1, 2027, no antivirus out of 69 flagged the `.exe` of version 1.0.0 on [VirusTotal](https://www.virustotal.com/gui/file/b32dff11d9fe31bfac4ac96b0306c3444668635f5af03d97f46f025ec6e59743). To make sure you have that same file, run `Get-FileHash SyntheticOdyssey.exe` in PowerShell, in its folder. The SHA-256 must be:
+
+```text
+B32DFF11D9FE31BFAC4AC96B0306C3444668635F5AF03D97F46F025EC6E59743
+```
+
 It needs 64-bit Windows and the [.NET Desktop Runtime 10 (x64)](https://dotnet.microsoft.com/download/dotnet/10.0). If it is missing, Windows offers to download it.
 
 To update, quit the pet and replace the file. Your progress is kept elsewhere and stays.
@@ -117,6 +123,8 @@ Delete the [save](#good-to-know) to see the first launch again.
 Each sprint gives one release, numbered `0.<sprint>.0`, once Abriel-FR has tried and approved it. Nothing is published before that: they try the game with `dotnet run`. A fix to a published version raises the last number.
 
 After this approval, in the pull request that closes the sprint, change `<Version>` in `Directory.Build.props` and rewrite `RELEASE_NOTES.md`. Once merged into `main`, GitHub runs the tests, builds the `.exe`, checks that it starts, and publishes the release (`.github/workflows/release.yml`).
+
+Then scan the published `.exe` on VirusTotal, and put its link, result, date and SHA-256 in [Install](#install) and in the notes of the release. They are only true for one file.
 
 To build the same `.exe` by hand: `dotnet publish src/SyntheticOdyssey.App -c Release -o publish`.
 

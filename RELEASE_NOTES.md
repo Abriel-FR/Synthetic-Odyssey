@@ -25,6 +25,12 @@ Updating from 0.9.0 keeps your pet and everything it owns.
 2. Quit the pet if it is already running (right-click it), then start the file.
 3. Windows may show a warning because the program is not signed: choose "More info", then "Run anyway".
 
+**Check your file:** on January 1, 2027, no antivirus out of 69 flagged the `.exe` of version 1.0.0 on [VirusTotal](https://www.virustotal.com/gui/file/b32dff11d9fe31bfac4ac96b0306c3444668635f5af03d97f46f025ec6e59743). To make sure you have that same file, run `Get-FileHash SyntheticOdyssey.exe` in PowerShell, in its folder. The SHA-256 must be:
+
+```text
+B32DFF11D9FE31BFAC4AC96B0306C3444668635F5AF03D97F46F025EC6E59743
+```
+
 It needs 64-bit Windows and the [.NET Desktop Runtime 10 (x64)](https://dotnet.microsoft.com/download/dotnet/10.0). If it is missing, Windows offers to download it at launch.
 
 Your progress is in `%APPDATA%\SyntheticOdyssey`. It is kept when you replace the file with a newer version.
