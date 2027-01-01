@@ -56,6 +56,52 @@ public sealed record PetTuning
     public double RouteRest { get; init; } = 0.6;
     public double RouteRefresh { get; init; } = 0.25;
 
+    // Abilities. What their ranks change is in AbilityInfo.
+    /// <summary>Longest dash, and how much farther than its target it goes.</summary>
+    public double DashDistance { get; init; } = 420;
+    public double DashOvershoot { get; init; } = 100;
+    /// <summary>Time between two dashes without any reason, on its walk.</summary>
+    public double MinStrollDash { get; init; } = 40;
+    public double MaxStrollDash { get; init; } = 90;
+
+    /// <summary>
+    /// Chance to get onto a window that only the double jump or the grappling hook can reach. Otherwise it passes by or
+    /// turns back, so that it still lives mostly on the taskbar.
+    /// </summary>
+    public double HighWindowChance { get; init; } = 0.35;
+    public double ReelSpeed { get; init; } = 750;
+
+    /// <summary>
+    /// Thrusters: how long it falls before they start, how high the whole fall must be, and its speeds while it glides.
+    /// They start in the falls that would daze it, and not in its small jumps.
+    /// </summary>
+    public double GlideDelay { get; init; } = 0.2;
+    public double GlideMinHeight { get; init; } = 200;
+    public double GlideFallSpeed { get; init; } = 120;
+    public double GlideAirSpeed { get; init; } = 110;
+    public double GlideBrake { get; init; } = 3500;
+
+    /// <summary>Magnetic boots: how high the bottom of a window can be, and the room it needs under it.</summary>
+    public double MinCeiling { get; init; } = 180;
+    public double MaxCeiling { get; init; } = 460;
+    /// <summary>Free way it wants under a window, on both sides together.</summary>
+    public double CeilingRoom { get; init; } = 200;
+    /// <summary>Chance to go under a window it walks below, for how long, and the time before the next one.</summary>
+    public double CeilingChance { get; init; } = 0.5;
+    public double MinHang { get; init; } = 10;
+    public double MaxHang { get; init; } = 25;
+    public double HangEvery { get; init; } = 40;
+
+    /// <summary>
+    /// After its owner puts it down, how long it uses its boots, double jump or hook at the first occasion, without any chance.
+    /// And how far it goes for a high window.
+    /// </summary>
+    public double PlacedFor { get; init; } = 15;
+    public double PlacedReach { get; init; } = 600;
+
+    /// <summary>One pixel at 100 % display scale.</summary>
+    internal double Pixel { get; init; } = 1;
+
     public PetTuning ScaledBy(double scale) => this with
     {
         Height = Height * scale,
@@ -78,5 +124,17 @@ public sealed record PetTuning
         ClimbShift = ClimbShift * scale,
         GripSpeed = GripSpeed * scale,
         TumbleHeight = TumbleHeight * scale,
+        DashDistance = DashDistance * scale,
+        DashOvershoot = DashOvershoot * scale,
+        ReelSpeed = ReelSpeed * scale,
+        GlideMinHeight = GlideMinHeight * scale,
+        GlideFallSpeed = GlideFallSpeed * scale,
+        GlideAirSpeed = GlideAirSpeed * scale,
+        GlideBrake = GlideBrake * scale,
+        MinCeiling = MinCeiling * scale,
+        MaxCeiling = MaxCeiling * scale,
+        CeilingRoom = CeilingRoom * scale,
+        PlacedReach = PlacedReach * scale,
+        Pixel = Pixel * scale,
     };
 }

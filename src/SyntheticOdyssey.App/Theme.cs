@@ -187,7 +187,7 @@ internal sealed class FlatButton : Button
     }
 }
 
-/// <summary>The pictures of the pieces, for the inventory.</summary>
+/// <summary>The pictures of the pieces and of the abilities, for the menu.</summary>
 internal sealed class ItemPictures
 {
     private readonly Dictionary<string, BitmapSource> _pictures = [];
@@ -205,4 +205,5 @@ internal sealed class ItemPictures
     }
 
     public BitmapSource this[Item item] => _pictures[$"{(item.Weapon is { } weapon ? weapon.Type.ToString() : item.Slot.ToString()).ToLowerInvariant()}-{item.Look.Id}"];
+    public BitmapSource this[Ability ability] => _pictures[$"ability-{ability}".ToLowerInvariant()];
 }

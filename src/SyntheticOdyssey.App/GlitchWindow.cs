@@ -33,6 +33,9 @@ internal sealed class GlitchWindow : SpriteWindow
 
     public Glitch Glitch => _glitch;
 
+    /// <summary>When the owner last clicked on an enemy, on the clock of <see cref="Environment.TickCount64"/>.</summary>
+    public static long LastClick { get; private set; } = long.MinValue / 2;
+
     /// <summary>The owner has just parried, or hit a weak spot.</summary>
     public bool Impact => _marks?.Impact == true;
 
@@ -98,6 +101,7 @@ internal sealed class GlitchWindow : SpriteWindow
     {
         const uint leftButtonDown = 0x201, leftButtonDoubleClick = 0x203;
         if (message is not (leftButtonDown or leftButtonDoubleClick)) return false;
+        LastClick = Environment.TickCount64;
         if (!_glitch.Boss) _combat.Click(_glitch, _pet);
         else if (ChallengeMarks.SpotOf(_glitch, _combat) is { } spot && FromGround(lParam) is var (x, y) && Math.Abs(x - spot.X) + Math.Abs(y - spot.Y) < ChallengeMarks.SpotRadius * 1.5) _combat.HitWeakSpot(_pet);
         return true;

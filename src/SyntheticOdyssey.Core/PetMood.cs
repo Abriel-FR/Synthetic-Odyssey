@@ -42,7 +42,7 @@ public sealed class PetMood(Random random)
             else if (_action == PetAction.Fall) Show(Emote.Alert, 0.8);
             else if (_action == PetAction.HoldOn) Show(Emote.Sweat, double.PositiveInfinity);
             else if (_action == PetAction.Land && pet.Tumbling) Show(Emote.Dizzy, 1.3);
-            else if (_action == PetAction.Guard && before is not (PetAction.Strike or PetAction.Dodge or PetAction.Skill)) Show(Emote.Alert, 1);
+            else if (_action == PetAction.Guard && before is not (PetAction.Strike or PetAction.Dodge or PetAction.Block or PetAction.Skill)) Show(Emote.Alert, 1);
             else if (_action == PetAction.Celebrate) Show(Emote.Music, Pet.CelebrateLength);
             else if (_action == PetAction.Reboot) Show(Emote.Question, Pet.RebootLength);
         }

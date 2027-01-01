@@ -99,6 +99,10 @@ public sealed class Combat
     /// <summary>Seconds since the owner last parried a blow.</summary>
     public double ParriedAgo { get; private set; } = double.PositiveInfinity;
 
+    /// <summary>Seconds since the pet last blocked a hit by itself, and the enemy that made it. One of its parries blocks every hit of an attack.</summary>
+    public double BlockedAgo { get; private set; } = double.PositiveInfinity;
+    public Glitch? BlockedFrom { get; private set; }
+
     /// <summary>Seconds since the effect of a unique weapon last showed, and the enemy it touched. That of Supernova is <see cref="Heat"/>.</summary>
     public double UniqueAgo { get; private set; } = double.PositiveInfinity;
     public Glitch? UniqueTarget { get; private set; }
@@ -119,6 +123,7 @@ public sealed class Combat
         PinnedFor = Math.Max(0, PinnedFor - seconds);
         HelpedAgo += seconds;
         ParriedAgo += seconds;
+        BlockedAgo += seconds;
         UniqueAgo += seconds;
         ShieldHitAgo += seconds;
         ShieldGoneAgo += seconds;
@@ -131,6 +136,7 @@ public sealed class Combat
         {
             case Phase.Calm:
                 if ((!Held || WaveLeft > 0 || Challenged) && (_calmFor -= seconds) <= 0 && pet.Action is PetAction.Idle or PetAction.Walk) StartFight(pet, area);
+                else if (_calmFor <= 0 && pet.UpsideDown) pet.DropDown(); // fights are on its feet
                 break;
             case Phase.Fight:
                 Fight(seconds, pet, area);
@@ -562,9 +568,17 @@ public sealed class Combat
             case GlitchAction.WindUp when glitch.ActionTime > glitch.Attack.WindUp:
                 glitch.Begin(GlitchAction.Strike);
                 double chance = Math.Min(_tuning.MaxDodgeChance, _tuning.DodgeChance + Stats.Speed * _tuning.DodgePerSpeed) * glitch.Attack.DodgeEase;
-                if (!pet.Ready || PinnedFor > 0 || !Near(glitch, pet, StandoffOf(glitch) + _tuning.PetReach) || _random.NextDouble() >= chance) break;
-                pet.Dodge(glitch.X < pet.X ? -1 : 1);
-                _counterTarget = glitch;
+                bool near = Near(glitch, pet, StandoffOf(glitch) + _tuning.PetReach);
+                if (pet.Ready && PinnedFor <= 0 && near && _random.NextDouble() < chance)
+                {
+                    pet.Dodge(glitch.X < pet.X ? -1 : 1);
+                    _counterTarget = glitch;
+                    break;
+                }
+                // Even in the middle of its own blow, which goes on.
+                double block = _inventory.Abilities.ValueOf(Ability.Parry);
+                glitch.Blocked = block > 0 && near && _random.NextDouble() < block;
+                if (glitch.Blocked) pet.Block(glitch.X < pet.X ? -1 : 1);
                 break;
 
             case GlitchAction.Strike:
@@ -671,6 +685,11 @@ public sealed class Combat
 
     private void HitPet(Glitch glitch, Pet pet)
     {
+        if (glitch.Blocked)
+        {
+            (BlockedAgo, BlockedFrom) = (0, glitch);
+            return;
+        }
         double damage = _random.Next(_tuning.MinDamage, _tuning.MaxDamage + 1) * glitch.Attack.Power * glitch.Strength * DamageTaken(Stats.Defense);
         damage = Math.Max(1, Math.Round(damage));
         if (_shield > 0)

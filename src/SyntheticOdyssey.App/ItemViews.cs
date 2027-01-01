@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 using System.Windows.Threading;
 using SyntheticOdyssey.Core;
@@ -15,6 +16,9 @@ internal sealed class ItemViews
     private static readonly Brush Tile = Theme.Gradient("#465368", "#333D4E"), TileOver = Theme.Gradient("#55647C", "#3F4B5F");
 
     private readonly ItemPictures _pictures = new();
+
+    /// <summary>The picture of an ability, in a square.</summary>
+    public BitmapSource PictureOf(Ability ability) => _pictures[ability];
 
     /// <param name="size">In a grid, NaN takes the size of the cell.</param>
     /// <param name="click">Null for a tile that is not a button.</param>

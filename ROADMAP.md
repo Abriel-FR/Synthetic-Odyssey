@@ -2,7 +2,7 @@
 
 One sprint = one version that Abriel-FR can run and try. Their feedback shapes what comes next.
 
-**Where we are:** design done, sprints 1 to 10 finished and approved by Abriel-FR. Sprint 11, the movement abilities, comes next.
+**Where we are:** design done, sprints 1 to 11 finished and approved by Abriel-FR. Next: version 1.0.0, a single release for sprints 10 and 11. Abriel-FR put the assistant off until later, and no other sprint is planned yet.
 
 ## Overview
 
@@ -19,8 +19,8 @@ One sprint = one version that Abriel-FR can run and try. Their feedback shapes w
 | 8. Props | grab an object and throw it at an enemy | ✅ Done |
 | 9. Events | help it reach a place with your windows | ✅ Done |
 | 10. Merchant and rarities | buy, sell and hunt for unique items | ✅ Done |
-| 11. Movement abilities | spend your cores to teach the pet new moves | To do |
-| 12. Assistant | get your Windows notifications from the pet | To do |
+| 11. Movement abilities | spend your cores to teach the pet new moves | ✅ Done |
+| Later: Assistant | get your Windows notifications from the pet | Put off |
 
 The game becomes playable in sprint 3, and its starting content is complete in sprint 11.
 
@@ -388,31 +388,58 @@ The `.exe` goes from 19.9 to 36.7 MB: 16 more weapons, and 8 more moves drawn fo
 
 **Rule chosen by Abriel-FR:** the level of the pet makes an ability available, then cores unlock it and improve it, in 3 ranks. The player picks what comes first, and the pet uses its abilities on its own.
 
-- [ ] Rules: abilities, ranks and their cost in cores
-- [ ] Screen to unlock and improve an ability
-- [ ] The six abilities below, with their animations
+- [x] Rules: abilities, ranks and their cost in cores
+- [x] Models of the six animations, approved by Abriel-FR on 2027-01-01, who asks for rich effects: lightning, shock waves, particles
+- [x] Model of the screen, approved by Abriel-FR, who asks for richer icons
+- [x] Screen to unlock and improve an ability, with pictures of the pet as icons
+- [x] Pictures of the six abilities on every outfit and weapon, with their effects in the color of the weapon
+- [x] Abilities in the game, with their page in the gear panel
+- [x] Parry and double jump approved by Abriel-FR in video
+- [x] Dash, hook, jets and magnetic soles drawn again after the remarks of Abriel-FR: more depth, a hook in 3D, jets that follow the feet, soles that light up
+- [x] Smooth shadows, chosen by Abriel-FR, on the pet, its gear, the glitches, the bosses and the props
+- [x] RAM and CPU measured
+- [x] Tried by Abriel-FR: approved on 2027-01-01
 
-| Level | Ability | What it does | What the ranks improve |
-| --- | --- | --- | --- |
-| 5 | Dash | moves in a flash, useful to chase the thief glitch | shorter delay |
-| 8 | Parry | has a chance to block a blow | better chance |
-| 12 | Double jump | reaches higher windows | higher jump |
-| 16 | Grappling hook | climbs on windows | longer reach |
-| 20 | Thrusters | glide when a window slips away under the pet | longer flight |
-| 25 | Magnetic boots | walk upside down under a window (Abriel-FR's favorite) | faster walk under windows |
+**How the effects follow the feet:** `Soles.points` has the place of both soles in each picture of the glide and of the moves under a window. `Hook.png` is the head of the hook: six pictures as it turns in flight, then three as its claws open. Both come from the Blender model.
 
-The levels and their order are a proposal, to adjust while playing.
+**Measured result** (Ryzen 5 3600, 24 seconds per measurement, next to the sprint 10 version):
 
-### Sprint 12: Assistant
+| Action | Private RAM, sprint 10 | Private RAM, sprint 11 | CPU, sprint 10 | CPU, sprint 11 |
+| --- | --- | --- | --- | --- |
+| Rest | 15.9 MB | 16.0 MB | 1.4% | 1.2% |
+| Walk | 16.4 MB | 15.9 MB | 1.3% | 1.1% |
+| Fight | 23.1 MB | 23.2 MB | 3.2% | 3.4% |
+| Abilities used without a stop (`--abilities`) | | 33.2 MB | | 4.7% |
 
-- [ ] Read Windows notifications (needs a signed application)
-- [ ] Announce emails, appointments and system messages
-- [ ] Pet reactions that depend on the notification
+The CPU is in % of one core. The program goes from 44.4 to 51.5 MB, because of the pictures of the six abilities.
+
+| Level | Ability | What it does | Cores for ranks 1, 2, 3 | What the ranks change |
+| --- | --- | --- | --- | --- |
+| 5 | Dash | moves up to 420 pixels in a flash, and tackles the thief glitch | 4, 8, 12 | ready again after 9, 7, 5 s |
+| 8 | Parry | has a chance to block a whole attack | 5, 10, 15 | 12, 18, 25% of the attacks |
+| 12 | Double jump | jumps again in the air | 6, 12, 18 | windows up to 430, 490, 550 pixels high, instead of 360 |
+| 16 | Grappling hook | pulls itself up to the edge of a window | 8, 16, 24 | windows up to 600, 750, 900 pixels high |
+| 20 | Thrusters | glides down in every high fall | 10, 20, 30 | flies for 1.5, 2.5, 4 s |
+| 25 | Magnetic boots | walks upside down under a window (Abriel-FR's favorite) | 12, 24, 36 | 1, 1.4, 1.8 times its walking speed |
+
+The levels, their order and the prices are a proposal, to adjust while playing. They are all in one table, in `Ability.cs`. The distances are in `PetTuning.cs`.
+
+**Rules chosen:**
+
+- Everything costs 270 cores. An active player earns about 10 a day in simulation, so all the ranks take about 4 weeks, like the rest of the content. The last rank of an ability can be taken back at any time, with all its cores, to use them for another one (Abriel-FR's idea).
+- **Dash:** during a chase the pet runs after the thief and tackles it, which counts as a click. In simulation that makes 1.7, 2.1 then 2.6 tackles in a chase, out of the 6 clicks it takes. It also dashes now and then on its walk, and on a long way to a cache.
+- **Parry:** the pet tries it when it did not dodge, even during its own blow. In simulation, without any help, it raises the ordinary fights won from 91 to 95%, and those against a boss or a rival from about 10% to 35 or 45% at rank 3.
+- **High windows:** the pet gets onto a window that only its abilities can reach one time in three, so that it still lives mostly on the taskbar.
+- **Thrusters:** they start after 0.2 s in every fall of 200 pixels or more, the falls that would daze it: its window goes away, its owner lets go of it, it jumps down from an edge, or it lets go of a ceiling. They steer to a window nearby, or straight down when its owner let go of it or when it comes down for a fight. It does not use them to come down after a thief, because it is in a hurry. The boots come first close under a window.
+- **Put down by its owner:** for 15 seconds, no chance decides. Under a window within reach, its boots take it there at once, even from the hand when its head is close to the window. Otherwise, it walks to the nearest edge of a high window, up to 600 pixels away, and uses its double jump or its hook. In simulation at rank 3, next to one well-placed window, it always does within 30 seconds, instead of 61% of the time for the boots and 21% for the hook. The chances still count for its own walks.
+- **Windows behind the one it hangs from** do not stop its boots any more: it passes in front of them.
+- **Magnetic boots:** under a window 180 to 460 pixels above its feet, for 10 to 25 seconds, then nothing for 40 seconds. It follows the window when it moves slowly, and comes down for a fight or a thief.
 
 ## Backlog
 
 Ideas and requests not yet placed in a sprint. Add them here, sort them between two sprints.
 
+- **Assistant**, put off by Abriel-FR on 2027-01-01: read Windows notifications (needs a signed application), announce emails, appointments and system messages, with reactions of the pet that depend on the notification
 - Combat balance: check with Abriel-FR whether the pet still loses often (left from sprint 10)
 - New gear sets after the first 4
 - Larger pictures for screens set above 100%: the 150-pixel ones are enlarged there, so slightly blurry
