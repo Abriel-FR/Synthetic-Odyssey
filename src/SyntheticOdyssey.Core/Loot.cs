@@ -13,6 +13,9 @@ public sealed record LootTuning
     public double ItemChance { get; init; } = 0.35;
     public double CoreChance { get; init; } = 0.015;
 
+    /// <summary>Chance that an item found in a search is a unique weapon. The events give them more often.</summary>
+    public double UniqueChance { get; init; } = 0.0003;
+
     /// <summary>Part added to the chance of an item by each point of luck, and to the weight of each rarity.</summary>
     public double ItemsPerLuck { get; init; } = 0.005;
     public IReadOnlyList<double> RarityWeights { get; init; } = [73, 21, 5, 1];
@@ -30,11 +33,13 @@ public sealed record LootTuning
     /// <summary>Time without the pet.</summary>
     public double AwayScrapPerHour { get; init; } = 8;
     public double AwayItemsPerHour { get; init; } = 1;
+    public double AwayCreditsPerHour { get; init; } = 20;
 }
 
 /// <summary>What an event gives when it goes well.</summary>
 /// <param name="ExtraLuck">Added to the luck of the pet for the rarity of the item.</param>
-public sealed record Reward(int MinScrap, int MaxScrap, double ItemChance, double CoreChance, int ExtraLuck);
+/// <param name="UniqueChance">Chance of a unique weapon instead of the item.</param>
+public sealed record Reward(int MinScrap, int MaxScrap, double ItemChance, double CoreChance, int ExtraLuck, int MinCredits = 0, int MaxCredits = 0, double UniqueChance = 0);
 
 /// <summary>Finds treasures: the pet searches the remains of the glitches it beats.</summary>
 public sealed class Loot
@@ -62,7 +67,7 @@ public sealed class Loot
             if (_found || pet.ActionTime < Pet.DigFindTime) return;
             _found = true;
             _winsLeft = NextWins();
-            var item = Lucky(_tuning.ItemChance) ? Roll() : null;
+            var item = !Lucky(_tuning.ItemChance) ? null : Lucky(_tuning.UniqueChance) ? RollUnique() : Roll();
             Found?.Invoke(_inventory.Receive(_random.Next(_tuning.MinScrap, _tuning.MaxScrap + 1), _random.NextDouble() < _tuning.CoreChance ? 1 : 0, item));
             return;
         }
@@ -79,8 +84,10 @@ public sealed class Loot
     public Find Give(Reward reward, double share = 1)
     {
         int scrap = Math.Max(1, (int)Math.Round(_random.Next(reward.MinScrap, reward.MaxScrap + 1) * share));
-        var item = _random.NextDouble() < reward.ItemChance * share ? Roll((int)(reward.ExtraLuck * share)) : null;
-        var find = _inventory.Receive(scrap, _random.NextDouble() < reward.CoreChance * share ? 1 : 0, item);
+        int credits = (int)Math.Round(_random.Next(reward.MinCredits, reward.MaxCredits + 1) * share);
+        var item = _random.NextDouble() < reward.UniqueChance * share ? RollUnique()
+            : _random.NextDouble() < reward.ItemChance * share ? Roll((int)(reward.ExtraLuck * share)) : null;
+        var find = _inventory.Receive(scrap, _random.NextDouble() < reward.CoreChance * share ? 1 : 0, item, credits);
         Found?.Invoke(find);
         return find;
     }
@@ -90,7 +97,8 @@ public sealed class Loot
     public IReadOnlyList<Find> ComeBack(TimeSpan counted)
     {
         var finds = new List<Find>();
-        if (Whole(_tuning.AwayScrapPerHour) is > 0 and var scrap) finds.Add(_inventory.Receive(scrap, 0));
+        int scrap = Whole(_tuning.AwayScrapPerHour), credits = Whole(_tuning.AwayCreditsPerHour);
+        if (scrap + credits > 0) finds.Add(_inventory.Receive(scrap, 0, credits: credits));
         for (int items = Whole(_tuning.AwayItemsPerHour); items > 0; items--) finds.Add(_inventory.Receive(0, 0, Roll()));
         return finds;
 
@@ -102,11 +110,29 @@ public sealed class Loot
 
     private bool Lucky(double chance) => _random.NextDouble() < chance * (1 + Luck * _tuning.ItemsPerLuck);
 
+    /// <summary>One that the pet does not have yet, as long as there is one.</summary>
+    private Item RollUnique()
+    {
+        var owned = _inventory.Worn.Concat(_inventory.Bag).Select(item => item.Look).ToHashSet();
+        var looks = Looks.Uniques.Where(look => !owned.Contains(look)).ToList();
+        if (looks.Count == 0) looks.AddRange(Looks.Uniques);
+        return new Item(_inventory.Tuning, Slot.Weapon, looks[_random.Next(looks.Count)], Rarity.Unique);
+    }
+
+    /// <summary>Something for the merchant to sell.</summary>
+    /// <param name="weights">Chance of each rarity compared with the others. Luck does not change it.</param>
+    internal Item RollFor(IReadOnlyList<double> weights) =>
+        (Rarity)Pick([.. weights]) is var rarity && rarity == Rarity.Unique ? RollUnique() : Roll(rarity);
+
     private Item Roll(int extraLuck = 0)
     {
-        var slot = (Slot)_random.Next(5);
         int luck = Luck + extraLuck;
-        var rarity = (Rarity)Pick([.. _tuning.RarityWeights.Select((weight, i) => weight * (1 + luck * _tuning.RarityPerLuck[i]))]);
+        return Roll((Rarity)Pick([.. _tuning.RarityWeights.Select((weight, i) => weight * (1 + luck * _tuning.RarityPerLuck[i]))]));
+    }
+
+    private Item Roll(Rarity rarity)
+    {
+        var slot = (Slot)_random.Next(5);
         int look = Pick([.. Looks.All.Select(l => WeightOf(l, slot))]);
         return new Item(_inventory.Tuning, slot, Looks.All[look], rarity, 0, (WeaponType)_random.Next(Weapon.All.Count), (Skill)_random.Next(Enum.GetValues<Skill>().Length));
     }

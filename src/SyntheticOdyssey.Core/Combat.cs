@@ -24,6 +24,11 @@ public sealed class Combat
     private (double X, double Y)? _rift;
     private Challenge _challenge;
     private Outfit? _rival;
+    private double _relief;
+    private readonly List<(double In, Blow Blow, double Stun)> _echoes = [];
+    private Glitch? _heated;
+    private int _attacks, _punches;
+    private bool _echoing;
     private double _spotIn;
     private int _lastSpot = -1;
 
@@ -95,6 +100,13 @@ public sealed class Combat
     /// <summary>Seconds since the owner last parried a blow.</summary>
     public double ParriedAgo { get; private set; } = double.PositiveInfinity;
 
+    /// <summary>Seconds since the effect of a unique weapon last showed, and the enemy it touched. That of Supernova is <see cref="Heat"/>.</summary>
+    public double UniqueAgo { get; private set; } = double.PositiveInfinity;
+    public Glitch? UniqueTarget { get; private set; }
+
+    /// <summary>How hot Supernova is, from 0 to 1.</summary>
+    public double Heat { get; private set; }
+
     /// <summary>From 0 when the pet switches off to 1 when it starts again.</summary>
     public double RebootProgress => _phase == Phase.Rebooting ? Math.Clamp(1 - _rebootIn / _rebootLength, 0, 1) : 1;
 
@@ -105,6 +117,7 @@ public sealed class Combat
         PinnedFor = Math.Max(0, PinnedFor - seconds);
         HelpedAgo += seconds;
         ParriedAgo += seconds;
+        UniqueAgo += seconds;
         ShieldHitAgo += seconds;
         ShieldGoneAgo += seconds;
         _skillIn -= Fighting ? seconds : seconds * _tuning.CalmRecharge;
@@ -235,7 +248,7 @@ public sealed class Combat
         // stronger, so that fights stay a challenge, but never as much as it helps the pet.
         var tuning = _progress.Tuning;
         int level = _progress.Level;
-        PetStats first = tuning.FirstLevel, plain = _plain.Total(tuning.StatsAt(level)), worn = Stats;
+        PetStats first = tuning.FirstLevel, plain = _plain.Total(tuning.StatsAt(level)), worn = _inventory.WithoutBoosts(_progress.Stats);
         double gear = Math.Max(1, Offense(worn) * Endurance(worn) / (Offense(plain) * Endurance(plain)));
         double toughness = Offense(plain) / Offense(first) * Math.Pow(gear, _tuning.HealthPerGear);
         double strength = Endurance(plain) / Endurance(first) * Math.Pow(gear, _tuning.DamagePerGear);
@@ -251,6 +264,7 @@ public sealed class Combat
             AddChallenger();
             return;
         }
+        if (!wave) (toughness, strength, skill) = (toughness * (1 - _relief), strength * (1 - _relief), skill * (1 - _relief));
         int side = HasRoom(pet.Facing, _tuning.SpawnDistance, pet, area) ? pet.Facing : -pet.Facing;
         // On a window, only those that fly: there may be no floor under the others. The two biggest come alone.
         int kinds = pet.SupportWindow != 0 ? 2 : pair ? 4 : 6;
@@ -277,7 +291,10 @@ public sealed class Combat
         {
             int health = pair ? _random.Next(_tuning.MinPairHealth, _tuning.MaxPairHealth + 1) : _random.Next(_tuning.MinHealth, _tuning.MaxHealth + 1);
             double x = Math.Clamp(pet.X + at * _tuning.SpawnDistance, area.Left, area.Right);
-            var glitch = new Glitch(kind, x, pet.Y, at, (int)Math.Round(health * toughness + (pair ? skill / 2 : skill)), pair ? strength * _tuning.PairDamage : strength, pair ? tuning.PairXp : tuning.GlitchXp);
+            var glitch = new Glitch(kind, x, pet.Y, at, (int)Math.Round(health * toughness + (pair ? skill / 2 : skill)), pair ? strength * _tuning.PairDamage : strength, pair ? tuning.PairXp : tuning.GlitchXp)
+            {
+                Credits = pair ? _tuning.PairCredits : _random.Next(_tuning.MinCredits, _tuning.MaxCredits + 1),
+            };
             glitch.AttackIn = NextAttack();
             glitch.OwnNext = _random.Next(2) == 0;
             if (wave && _rift is { } rift) (glitch.X, glitch.Y) = rift;
@@ -304,6 +321,7 @@ public sealed class Combat
             if (_phase != Phase.Fight) return; // that blow switched the pet off
         }
         if (LastSkill is { Over: false } skill) ApplySkill(skill, seconds, pet);
+        if (_phase == Phase.Fight) StepEchoes(seconds, pet);
         if (_phase == Phase.Fight) MovePet(seconds, pet);
     }
 
@@ -327,6 +345,7 @@ public sealed class Combat
             double rate = StrikeRate(Stats.Speed) * weapon.Rate;
             _blow = ChooseBlow(weapon, target);
             _hitsLanded = 0;
+            _echoing = _inventory.Weapon.Type == WeaponType.Blade && Unique && ++_attacks % _tuning.EchoEvery == 0;
             _strikeIn = (_blow.Length + Between(_tuning.MinStrikeRest, _tuning.MaxStrikeRest)) / rate;
             pet.Strike(_blow, rate);
         }
@@ -357,13 +376,68 @@ public sealed class Combat
         while (_blow is { } blow && _hitsLanded < blow.Hits.Count && time >= blow.Hits[_hitsLanded])
         {
             double stun = ++_hitsLanded == blow.Hits.Count ? blow.Stun : 0;
-            if (blow.HitsAll)
-            {
-                foreach (var glitch in _glitches)
-                    if (InReach(glitch, pet)) HitGlitch(glitch, pet, blow.Power, stun);
-            }
-            // When its enemy is already beaten, the rest is for another one on the same side.
-            else if (Nearest(pet, pet.Facing) is { } glitch && InReach(glitch, pet)) HitGlitch(glitch, pet, blow.Power, stun);
+            if (_echoing) _echoes.Add((_tuning.EchoDelay, blow, stun));
+            Land(blow, stun, pet);
+        }
+    }
+
+    private void Land(Blow blow, double stun, Pet pet)
+    {
+        if (blow.HitsAll)
+        {
+            foreach (var glitch in _glitches)
+                if (InReach(glitch, pet)) HitWithWeapon(glitch, pet, blow.Power, stun);
+        }
+        // When its enemy is already beaten, the rest is for another one on the same side.
+        else if (Nearest(pet, pet.Facing) is { } glitch && InReach(glitch, pet)) HitWithWeapon(glitch, pet, blow.Power, stun);
+    }
+
+    /// <summary>The weapon has an effect of its own.</summary>
+    private bool Unique => _inventory[Slot.Weapon].Look.Unique is not null;
+
+    /// <summary>One hit of the weapon, with what a unique one adds to it.</summary>
+    private void HitWithWeapon(Glitch glitch, Pet pet, double power, double stun)
+    {
+        if (_phase != Phase.Fight || !glitch.Active || glitch.BlinkTime is not null) return;
+        switch (Unique ? _inventory.Weapon.Type : (WeaponType?)null)
+        {
+            case WeaponType.Cannon:
+                if (_heated != glitch) (_heated, Heat) = (glitch, 0);
+                power *= 1 + Heat * _tuning.MaxHeat;
+                Heat = Math.Min(1, Heat + _tuning.HeatPerHit / _tuning.MaxHeat);
+                break;
+            case WeaponType.Fists when ++_punches % _tuning.ThunderEvery == 0:
+                stun = Math.Max(stun, _tuning.ThunderStun);
+                foreach (var other in _glitches)
+                    if (InReach(other, pet)) other.Stun(_tuning.ThunderStun);
+                ShowUnique(glitch);
+                break;
+            case WeaponType.Axe:
+                double left = glitch.Health - DamageOf(power), limit = glitch.Boss || glitch.Outfit is not null ? _tuning.FinishBigBelow : _tuning.FinishBelow;
+                if (left <= 0 || left > glitch.MaxHealth * limit) break;
+                power = (glitch.Health + 1.0) / Stats.Attack;
+                ShowUnique(glitch);
+                break;
+            case WeaponType.Daggers:
+                _health = Math.Min(PetMaxHealth, _health + PetMaxHealth * _tuning.LeechPart);
+                ShowUnique(glitch);
+                break;
+        }
+        HitGlitch(glitch, pet, power, stun);
+    }
+
+    private void ShowUnique(Glitch target) => (UniqueAgo, UniqueTarget) = (0, target);
+
+    /// <summary>The second strikes of Afterimage. They land even when the pet does something else.</summary>
+    private void StepEchoes(double seconds, Pet pet)
+    {
+        for (int i = 0; i < _echoes.Count; i++) _echoes[i] = _echoes[i] with { In = _echoes[i].In - seconds };
+        while (_echoes.Count > 0 && _echoes[0].In <= 0)
+        {
+            var (_, blow, stun) = _echoes[0];
+            _echoes.RemoveAt(0);
+            if (Nearest(pet) is { } target) ShowUnique(target);
+            Land(blow, stun, pet); // the end of the fight clears the others
         }
     }
 
@@ -430,7 +504,8 @@ public sealed class Combat
 
     private void EndFight()
     {
-        (_blow, _counterTarget) = (null, null);
+        (_blow, _counterTarget, _heated, Heat) = (null, null, null, 0);
+        _echoes.Clear();
         (_challenge, _rival, WeakSpot) = (Challenge.None, null, null);
         PinnedFor = 0;
         if (_shield > 0) DropShield();
@@ -568,16 +643,23 @@ public sealed class Combat
     private void HitGlitch(Glitch glitch, Pet pet, double power, double stun = 0)
     {
         if (_phase != Phase.Fight || !glitch.Active || glitch.BlinkTime is not null) return;
-        glitch.TakeHit(Math.Max(1, (int)Math.Round(Stats.Attack * power, MidpointRounding.AwayFromZero)));
+        glitch.TakeHit(DamageOf(power));
         if (stun > 0) glitch.Stun(stun);
-        if (!glitch.Active) _progress.Gain(glitch.Xp);
+        if (!glitch.Active)
+        {
+            _progress.Gain((int)Math.Round(glitch.Xp * _inventory.Learning, MidpointRounding.AwayFromZero));
+            if (glitch.Credits > 0) _inventory.Receive(0, 0, credits: glitch.Credits);
+        }
         if (Nearest(pet) is not null) return;
         pet.Celebrate();
+        _relief = Math.Max(0, _relief - _tuning.ReliefLostPerWin);
         Won?.Invoke();
         if (WaveLeft > 0) WaveWon = --WaveLeft == 0;
         ChallengeWon = Challenged;
         BeCalm();
     }
+
+    private int DamageOf(double power) => Math.Max(1, (int)Math.Round(Stats.Attack * power, MidpointRounding.AwayFromZero));
 
     private void HitPet(Glitch glitch, Pet pet)
     {
@@ -600,6 +682,7 @@ public sealed class Combat
         SendGlitchesAway();
         WaveLeft = 0;
         pet.PowerOff();
+        _relief = Math.Min(_tuning.MaxRelief, _relief + _tuning.ReliefPerDefeat);
         EndFight();
         _phase = Phase.Rebooting;
         _rebootIn = _rebootLength = Between(_tuning.MinReboot, _tuning.MaxReboot);

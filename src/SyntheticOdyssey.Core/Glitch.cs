@@ -40,6 +40,9 @@ public sealed class Glitch(GlitchKind kind, double x, double y, int side, int he
     /// <summary>How much harder it hits than a lone glitch of level 1.</summary>
     internal double Strength { get; } = strength;
     internal int Xp { get; } = xp;
+
+    /// <summary>Credits it drops when it is beaten.</summary>
+    public int Credits { get; init; }
     internal double AttackIn { get; set; }
 
     /// <summary>The attack it is making, or the last one it made.</summary>

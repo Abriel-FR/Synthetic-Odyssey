@@ -3,7 +3,7 @@ using static SyntheticOdyssey.App.NativeMethods;
 
 namespace SyntheticOdyssey.App;
 
-/// <summary>Shows the thing of an event: the cache, the rift, the chest or the thief. It lives as long as the event.</summary>
+/// <summary>Shows the thing of an event: the cache, the rift, the chest, the thief or the merchant. It lives as long as the event.</summary>
 internal sealed class EventWindow : SpriteWindow
 {
     private const double Rate = 24;
@@ -16,6 +16,11 @@ internal sealed class EventWindow : SpriteWindow
     private bool _placed;
     private double _petX;
 
+    // The module of the merchant opens and closes with its shop.
+    private const int ArriveFrames = 44, OpenFrames = 9;
+    private bool _open;
+    private double _toggledAt = double.NegativeInfinity;
+
     /// <param name="rival">Gives the pictures of the rival of a duel, once they are ready.</param>
     /// <param name="pet">The window of the pet. The thief runs in front of it, and the other things stand behind.</param>
     public EventWindow(GameEvent shown, nint pet, EventMarks marks, Action clicked, Func<SpriteSheet?>? rival) : base(null, 0, shown.Kind == EventKind.Thief ? pet : 0, takesClicks: shown.Kind != EventKind.Stairs)
@@ -27,6 +32,9 @@ internal sealed class EventWindow : SpriteWindow
     }
 
     public GameEvent Event { get; }
+
+    /// <summary>A short animation is running, even if nothing moves in the event.</summary>
+    public bool Fast { get; private set; }
 
     /// <param name="petX">A rival looks at the pet.</param>
     public void Update(double scale, double petX)
@@ -81,12 +89,18 @@ internal sealed class EventWindow : SpriteWindow
                     : !thief.Moving ? ("rest", slow % 24)
                     : Event.Phase == EventPhase.Running ? ("run", at % 14) : ("walk", at % 24);
                 break;
+            case MerchantEvent merchant:
+                bool here = Event.Phase is EventPhase.Waiting or EventPhase.Running;
+                (radius, middle) = (here ? 62 : 0, -66);
+                (name, frame) = Merchant(merchant, time);
+                if (here && !_open && name == "rest") over = _marks.Bubble(scale);
+                break;
         }
         switch (Event.Phase)
         {
             case not EventPhase.Won when Event is ThiefEvent: break; // its pictures already do it
-            case EventPhase.Appear: Fade(time / GameEvent.AppearLength); break;
-            case EventPhase.Leave: Fade(1 - time / GameEvent.LeaveLength); break;
+            case EventPhase.Appear: Fade(time / (Event is MerchantEvent ? 0.15 : Event.AppearTime)); break;
+            case EventPhase.Leave: Fade((Event.LeaveTime - time) / (Event is MerchantEvent ? 0.2 : Event.LeaveTime)); break;
             case EventPhase.Won: Fade((GameEvent.WonLength - time) / 0.4); break;
         }
 
@@ -105,6 +119,27 @@ internal sealed class EventWindow : SpriteWindow
             if (Event.Kind is EventKind.Wave or EventKind.Boss) stretch = Math.Max(0.05, Math.Round(part * 20) / 20); // the rift opens and closes
             else opacity = part;
         }
+    }
+
+    /// <summary>It lands, waits, shows what it sells, thanks for a trade, and flies away.</summary>
+    private (string, int) Merchant(MerchantEvent merchant, double time)
+    {
+        int at = (int)(time * Rate), slow = (int)(time * 12);
+        Fast = false;
+        if (merchant.Phase == EventPhase.Leave)
+        {
+            // It has just the time to close its module before it takes off.
+            return _open && at < OpenFrames ? ("open", OpenFrames - 1 - at) : ("leave", at);
+        }
+        if (merchant.Phase == EventPhase.Appear) return ("arrive", at);
+        int landed = at + (int)(merchant.AppearTime * Rate);
+        if (merchant.Phase == EventPhase.Waiting) return landed < ArriveFrames ? ("arrive", landed) : ("rest", (landed - ArriveFrames) / 2 % 24);
+
+        if (merchant.Browsing != _open) (_open, _toggledAt) = (merchant.Browsing, time);
+        int since = (int)((time - _toggledAt) * Rate), traded = (int)Math.Min(merchant.TradedAgo * Rate, 1000);
+        Fast = since < OpenFrames || traded < 25;
+        if (since < OpenFrames) return ("open", _open ? since : OpenFrames - 1 - since);
+        return _open ? traded < 25 ? ("trade", traded) : ("shop", slow % 12) : ("rest", slow % 24);
     }
 
     protected override bool OnMessage(uint message, nint wParam, nint lParam)

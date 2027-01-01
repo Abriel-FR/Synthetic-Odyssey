@@ -13,9 +13,14 @@ public sealed record EventTuning
 
     /// <summary>
     /// Chance of each kind compared with the others, in the order of the kinds. The same kind never comes twice in a row.
-    /// The merchant will take a place here.
+    /// The merchant is not one of them: it comes after a number of other events, so that no day goes by without it.
     /// </summary>
     public IReadOnlyList<double> Weights { get; init; } = [1, 1, 1, 1, 1, 1];
+
+    /// <summary>Other events between two merchants: that makes 4 or 5 of them in 8 hours.</summary>
+    public int MinBetweenMerchants { get; init; } = 2;
+    public int MaxBetweenMerchants { get; init; } = 3;
+    public ShopTuning Shop { get; init; } = new();
 
     /// <summary>The bubble that announces an event, then shorter reminders until the owner begins it.</summary>
     public double BubbleLength { get; init; } = 8;
@@ -23,7 +28,7 @@ public sealed record EventTuning
     public double ReminderEvery { get; init; } = 120;
 
     /// <summary>For an event that went well.</summary>
-    public Reward Reward { get; init; } = new(MinScrap: 8, MaxScrap: 15, ItemChance: 1, CoreChance: 0.1, ExtraLuck: 60);
+    public Reward Reward { get; init; } = new(MinScrap: 8, MaxScrap: 15, ItemChance: 1, CoreChance: 0.1, ExtraLuck: 60, MinCredits: 15, MaxCredits: 30, UniqueChance: 0.015);
 
     /// <summary>Free room around the things that stand on the taskbar, and between them and the pet.</summary>
     public double Gap { get; init; } = 30;
@@ -48,7 +53,7 @@ public sealed record EventTuning
     /// <summary>A click this long before or after a beat still counts.</summary>
     public double BeatTolerance { get; init; } = 0.16;
     /// <summary>Better odds than the others for a perfect rhythm, because each mistake lowers them.</summary>
-    public Reward ChestReward { get; init; } = new(MinScrap: 8, MaxScrap: 15, ItemChance: 1, CoreChance: 0.1, ExtraLuck: 120);
+    public Reward ChestReward { get; init; } = new(MinScrap: 8, MaxScrap: 15, ItemChance: 1, CoreChance: 0.1, ExtraLuck: 120, MinCredits: 30, MaxCredits: 50, UniqueChance: 0.03);
     /// <summary>
     /// Part of the reward after 0, 1, 2... mistakes: the scrap, the chances of an item and of a core, and the better
     /// odds for the high rarities. One more mistake and the lock jams.
@@ -66,7 +71,7 @@ public sealed record EventTuning
     public double DashLength { get; init; } = 0.35;
 
     /// <summary>The boss is the hardest one. Its numbers and those of the duel are in <see cref="CombatTuning"/>.</summary>
-    public Reward BossReward { get; init; } = new(MinScrap: 12, MaxScrap: 20, ItemChance: 1, CoreChance: 0.25, ExtraLuck: 120);
+    public Reward BossReward { get; init; } = new(MinScrap: 12, MaxScrap: 20, ItemChance: 1, CoreChance: 0.25, ExtraLuck: 120, MinCredits: 40, MaxCredits: 60, UniqueChance: 0.04);
 
     public EventTuning ScaledBy(double scale) => this with
     {

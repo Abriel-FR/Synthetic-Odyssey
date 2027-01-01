@@ -93,7 +93,8 @@ public class EventsTests
         }
         Assert.All(waits, wait => Assert.InRange(wait, 20 * 60, 42 * 60)); // the pet may be walking when the time comes
         Assert.InRange(waits.Average(), 28 * 60, 32 * 60);
-        Assert.All(Enum.GetValues<EventKind>(), kind => Assert.InRange(kinds.Count(k => k == kind), 10, 32));
+        Assert.All(Enum.GetValues<EventKind>().Where(kind => kind != EventKind.Merchant), kind => Assert.InRange(kinds.Count(k => k == kind), 8, 28));
+        Assert.InRange(kinds.Count(kind => kind == EventKind.Merchant) / (waits.Sum() / (8 * 3600)), 4, 5); // in 8 hours
     }
 
     [Fact]
@@ -358,7 +359,7 @@ public class EventsTests
         var world = new World();
         var high = tuning.ChestShares.Select(share =>
         {
-            var items = Enumerable.Range(0, 30000).Select(_ => world.Loot.Give(tuning.ChestReward, share).Item).OfType<Item>().ToList();
+            var items = Enumerable.Range(0, 30000).Select(_ => world.Loot.Give(tuning.ChestReward, share).Item).OfType<Item>().Where(item => item.Rarity != Rarity.Unique).ToList();
             return items.Count(item => item.Rarity >= Rarity.VeryRare) / (double)items.Count;
         }).ToList();
         Assert.InRange(high[0], 0.10, 0.13);
@@ -549,12 +550,13 @@ public class EventsTests
 
     /// <summary>An owner who does everything well earns more, but the fights and searches stay the heart of the game.</summary>
     [Fact]
-    public void Events_that_all_go_well_give_about_16_items_in_8_hours()
+    public void Events_that_all_go_well_give_about_11_items_in_8_hours()
     {
         var tuning = new EventTuning();
-        double events = 8 * 3600 / ((tuning.MinWait + tuning.MaxWait) / 2);
-        Assert.InRange(events * tuning.Reward.ItemChance, 14, 18);
-        Assert.InRange(events * (tuning.Reward.MinScrap + tuning.Reward.MaxScrap) / 2, 150, 200);
+        double each = (tuning.MinBetweenMerchants + tuning.MaxBetweenMerchants) / 2.0;
+        double events = 8 * 3600 / ((tuning.MinWait + tuning.MaxWait) / 2) * each / (each + 1);
+        Assert.InRange(events * tuning.Reward.ItemChance, 10, 13);
+        Assert.InRange(events * (tuning.Reward.MinScrap + tuning.Reward.MaxScrap) / 2, 110, 150);
     }
 
     [Fact]

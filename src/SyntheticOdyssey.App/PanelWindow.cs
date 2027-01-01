@@ -24,9 +24,9 @@ internal abstract class PanelWindow : OverlayWindow
         SizeChanged += (_, _) => { if (Handle != 0 && _area != default) MoveInside(Corner.X, Corner.Y); };
     }
 
-    /// <summary>Opens at the chosen place, or else above the pet, or beside it when there is no room above.</summary>
-    /// <param name="petHeight">In screen pixels, like the position of the pet.</param>
-    public void ShowNear(Pet pet, double petHeight, Screen screen, SavedPlace? place)
+    /// <summary>Opens at the chosen place, or else above a character, or beside it when there is no room above.</summary>
+    /// <param name="x">The ground point of the character, in screen pixels like its height.</param>
+    public void ShowNear(double x, double y, double height, Screen screen, SavedPlace? place)
     {
         Show();
         _area = screen.Area;
@@ -36,13 +36,13 @@ internal abstract class PanelWindow : OverlayWindow
             MoveInside(place.Left, place.Top);
             return;
         }
-        double width = ActualWidth * screen.Scale, height = ActualHeight * screen.Scale, gap = Gap * screen.Scale;
-        double left = pet.X - width / 2, top = pet.Y - petHeight - gap - height;
+        double width = ActualWidth * screen.Scale, gap = Gap * screen.Scale;
+        double left = x - width / 2, top = y - height - gap - ActualHeight * screen.Scale;
         if (top < screen.Area.Top)
         {
             top = screen.Area.Top + gap;
-            left = pet.X + petHeight / 2 + gap;
-            if (left + width > screen.Area.Right) left = pet.X - petHeight / 2 - gap - width;
+            left = x + height / 2 + gap;
+            if (left + width > screen.Area.Right) left = x - height / 2 - gap - width;
         }
         MoveInside(left, top);
     }
