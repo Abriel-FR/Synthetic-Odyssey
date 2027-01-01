@@ -23,7 +23,7 @@ public sealed record AbilityInfo(Ability Ability, string Name, int Level, int Co
         new(Ability.Parry, "Parry", 8, 5, [0.12, 0.18, 0.25], "Has a chance to block the whole attack of an enemy.", "Blocks {0:P0} of the attacks"),
         new(Ability.DoubleJump, "Double Jump", 12, 6, [430, 490, 550], "Jumps again in the air, to get onto higher windows.", "Reaches windows {0} px high"),
         new(Ability.GrapplingHook, "Grappling Hook", 16, 8, [600, 750, 900], "Throws a cable to the edge of a high window and pulls itself up.", "Reaches windows {0} px high"),
-        new(Ability.Thrusters, "Thrusters", 20, 10, [1.5, 2.5, 4], "Glides down when a window slips away under its feet.", "Flies for {0} s"),
+        new(Ability.Thrusters, "Thrusters", 20, 10, [1.5, 2.5, 4], "Glides down instead of falling from high up.", "Flies for {0} s"),
         new(Ability.MagneticBoots, "Magnetic Boots", 25, 12, [1, 1.4, 1.8], "Walks upside down under the windows.", "Walks at {0:P0} of its speed"),
     ];
 

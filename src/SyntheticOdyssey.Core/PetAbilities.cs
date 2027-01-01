@@ -138,22 +138,23 @@ public sealed partial class Pet
 
     // ---- Thrusters ----
 
-    /// <summary>Falls because its window went away, and not because it wanted to.</summary>
-    private void Slip()
-    {
-        StartFalling();
-        _slipped = _abilities.Has(Ability.Thrusters) && Powered;
-    }
-
+    /// <summary>Lights its thrusters in any high fall, unless it hurries after a thief.</summary>
     private void StartGliding(DesktopMap map)
     {
-        _slipped = false;
-        if (map.Ground - Y < tuning.GlideMinHeight || !_abilities.Has(Ability.Thrusters)) return;
+        _canGlide = false;
+        if (!Powered || !_abilities.Has(Ability.Thrusters) || _dropping && Chase is not null) return;
+        double floor = map.Ground;
+        foreach (var solid in map.Solids)
+            if (solid.IsWindowTop && solid.Bounds.Top > Y && IsOver(solid.Bounds) && !Ignores(solid)) floor = Math.Min(floor, solid.Bounds.Top);
+        if (floor - _highestY < tuning.GlideMinHeight) return;
         _fuel = _fullFuel = _abilities.ValueOf(Ability.Thrusters);
-        _glideTo = null;
+        // Straight down where its owner let go of it, or to come down for a fight.
+        bool straight = _placedFor > 0 || _dropping;
+        _glideTo = straight ? X : null;
         double nearest = double.MaxValue;
         foreach (var solid in map.Solids)
         {
+            if (straight) break;
             // The nearest window that it can land on before its fuel runs out.
             double fall = solid.Bounds.Top - Y, room = Math.Min(tuning.HalfWidth, solid.Bounds.Width / 2);
             double to = Math.Clamp(X, solid.Bounds.Left + room, solid.Bounds.Right - room), across = Math.Abs(to - X);
@@ -271,7 +272,7 @@ public sealed partial class Pet
         _hangFor -= seconds;
         if (!HoldsCeiling(map) || Y + tuning.Height > map.Ground)
         {
-            Slip();
+            StartFalling();
             Y = Math.Min(Y, map.Ground);
             return;
         }

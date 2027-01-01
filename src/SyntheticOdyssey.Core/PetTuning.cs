@@ -71,9 +71,12 @@ public sealed record PetTuning
     public double HighWindowChance { get; init; } = 0.35;
     public double ReelSpeed { get; init; } = 750;
 
-    /// <summary>Thrusters: how long it falls before they start, how high it must be, and its speeds while it glides.</summary>
+    /// <summary>
+    /// Thrusters: how long it falls before they start, how high the whole fall must be, and its speeds while it glides.
+    /// They start in the falls that would daze it, and not in its small jumps.
+    /// </summary>
     public double GlideDelay { get; init; } = 0.2;
-    public double GlideMinHeight { get; init; } = 150;
+    public double GlideMinHeight { get; init; } = 200;
     public double GlideFallSpeed { get; init; } = 120;
     public double GlideAirSpeed { get; init; } = 110;
     public double GlideBrake { get; init; } = 3500;

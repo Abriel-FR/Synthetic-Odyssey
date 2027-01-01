@@ -372,15 +372,66 @@ public class AbilityTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Equal((600, 2), (pet.Y, (int)pet.SupportWindow));
     }
 
-    [Fact]
-    public void Does_not_glide_when_its_owner_drops_it()
+    [Theory]
+    [InlineData(300, true)] [InlineData(800, true)] [InlineData(850, false)] [InlineData(1000, false)]
+    public void Glides_straight_down_when_its_owner_lets_go_of_it_high_enough(double y, bool glides)
     {
-        var pet = NewPet(500, 1032, With(Ability.Thrusters));
-        RunUntil(pet, Map(), () => false, 1);
-        pet.PickUp();
-        pet.CarryTo(500, 300);
-        pet.Release();
-        Assert.False(RunUntil(pet, Map(), () => pet.Action == PetAction.Glide, 5));
+        var map = Map(Win(1, 700, 900, 1100, 1032)); // it does not steer to this one
+        var pet = PutDown(600, y, With(Ability.Thrusters), map);
+        bool glided = false;
+        Assert.True(RunUntil(pet, map, () => { glided |= pet.Action == PetAction.Glide; return pet.Action == PetAction.Land; }, 10));
+        Assert.Equal((glides, 600, 1032), (glided, pet.X, pet.Y));
+        // The height counts down to what it lands on.
+        var above = PutDown(900, 750, With(Ability.Thrusters), map);
+        Assert.False(RunUntil(above, map, () => above.Action == PetAction.Glide, 3));
+        Assert.Equal(900, above.Y);
+    }
+
+    [Theory]
+    [InlineData(500, true)] [InlineData(150, false)]
+    public void Glides_when_it_jumps_down_from_a_high_edge(double height, bool glides)
+    {
+        var map = Map(Win(1, 700, 1032 - height, 1100, 1032));
+        for (int seed = 1; seed <= 5; seed++)
+        {
+            var pet = NewPet(900, 1032 - height, With(Ability.Thrusters, 3), Walker with { EdgeHopChance = 1 }, seed);
+            Assert.True(RunUntil(pet, map, () => pet.Action == PetAction.Jump));
+            bool glided = false;
+            Assert.True(RunUntil(pet, map, () => { glided |= pet.Action == PetAction.Glide; return pet.Action == PetAction.Land; }, 10));
+            Assert.Equal((glides, 1032, false), (glided, pet.Y, pet.Tumbling));
+        }
+    }
+
+    [Fact]
+    public void Does_not_glide_in_its_jumps_on_windows()
+    {
+        var map = Map(Win(1, 700, 900, 1000, 1032), Win(2, 1000, 600, 1300, 1032));
+        var pet = NewPet(400, 1032, With(Ability.Thrusters, 3), Walker);
+        bool jumped = false;
+        Assert.False(RunUntil(pet, map, () => { jumped |= pet.Action == PetAction.Climb; return pet.Action == PetAction.Glide; }, 120));
+        Assert.True(jumped);
+    }
+
+    [Fact]
+    public void Its_boots_come_before_its_thrusters_close_under_a_window()
+    {
+        var map = Map(Win(1, 500, 100, 1300, 300));
+        var abilities = new Abilities([0, 0, 0, 0, 3, 3]);
+        var pet = PutDown(900, 480, abilities, map);
+        Assert.True(RunUntil(pet, map, () => { Assert.NotEqual(PetAction.Glide, pet.Action); return pet.UpsideDown; }, 1));
+        Assert.True(RunUntil(pet, map, () => pet.Action == PetAction.Glide, 60)); // and then it comes down
+        Assert.True(RunUntil(pet, map, () => pet.Action == PetAction.Land, 8));
+    }
+
+    [Fact]
+    public void Hurries_down_after_a_thief()
+    {
+        var map = Map(Win(1, 700, 400, 1100, 700));
+        var pet = NewPet(900, 400, new Abilities([1, 0, 0, 0, 3, 0]));
+        RunUntil(pet, map, () => false, 3);
+        pet.Chase = 1500;
+        Assert.True(RunUntil(pet, map, () => { Assert.NotEqual(PetAction.Glide, pet.Action); return pet.Action == PetAction.Land; }, 8));
+        Assert.Equal(1032, pet.Y);
     }
 
     // ---- Magnetic boots ----
