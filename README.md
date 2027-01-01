@@ -44,6 +44,14 @@ The five others are yours to discover. One of them makes the top of a window loo
 
 The others can protect, repair, or clear some space.
 
+## Its gear
+
+Click the pet to open its page. It puts on what is stronger by itself, but you have the last word: compare a piece with the one it wears, equip it, and the pet changes at once.
+
+![The page of the pet: a better helmet, then a cannon, are picked in the bag and equipped](docs/images/inventory.webp)
+
+The bag has 20 places. Scrap upgrades a piece up to +5, a lock keeps it safe, and what you no longer want gets recycled. Five pieces of the same set give a small bonus.
+
 ## What will yours become?
 
 It starts in white armor with a simple blade. The rest is for you to find: other armor sets, five types of weapons, and a few unique weapons that do something no other can. Every piece you equip shows on the pet.
