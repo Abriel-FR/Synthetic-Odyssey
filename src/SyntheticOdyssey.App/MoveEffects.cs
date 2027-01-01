@@ -284,7 +284,7 @@ internal sealed class MoveEffects(nint pet) : IDisposable
     {
         // The soles, from the first picture of the glide to its loop.
         double settled = Out(Math.Min(1, since * Rate / 6));
-        var soles = facing > 0 ? new[] { (new Point(21, -23), new Point(9, -8)), (new Point(-34, -28), new Point(-22, -13)) } : [(new Point(-8, -22), new Point(3, -7)), (new Point(20, -29), new Point(10, -14))];
+        var soles = facing > 0 ? new[] { (new Point(21, -23), new Point(9, -8)), (new Point(-34, -28), new Point(-22, -13)) } : [(new Point(-14, -22), new Point(-5, -7)), (new Point(14, -29), new Point(4, -14))];
         for (int i = 0; i < 2; i++)
         {
             var random = new Random(step * 2 + i);
@@ -407,7 +407,7 @@ internal sealed class MoveEffects(nint pet) : IDisposable
                 {
                     // On the ring itself.
                     double angle = 0.3 + i + jump.NextDouble() * 0.5, radius = 16 + 66 * Out(part);
-                    if (left > 0.25) Bolt(dc, jump, new Point(radius * Math.Cos(angle), radius * 0.3 * Math.Sin(angle)), new Point(radius * Math.Cos(angle + 0.7), radius * 0.3 * Math.Sin(angle + 0.7)), 2.3 * left + 0.5, colors);
+                    if (part > 0.12 && left > 0.25) Bolt(dc, jump, new Point(radius * Math.Cos(angle), radius * 0.3 * Math.Sin(angle)), new Point(radius * Math.Cos(angle + 0.7), radius * 0.3 * Math.Sin(angle + 0.7)), 2.3 * left + 0.5, colors);
                 }
                 Falling(dc, shape, at, part, 14, 48, 74, colors);
                 break;

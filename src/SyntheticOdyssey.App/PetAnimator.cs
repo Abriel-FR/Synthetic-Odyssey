@@ -111,7 +111,7 @@ internal sealed class PetAnimator
             case PetAction.Dash:
                 return Of("dash", Math.Min(at, 17));
             case PetAction.Grapple:
-                return Of("throw", Math.Min(at, 9));
+                return Of("throw", Math.Clamp(at, 2, 9)); // it is already crouched
             case PetAction.Reel:
                 return Of("reel", at % 12);
             case PetAction.Glide:
