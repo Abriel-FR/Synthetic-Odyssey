@@ -41,6 +41,8 @@ public static class Program
 
         var combat = new CombatTuning();
         if (args.Contains("--fight")) combat = combat with { MinCalm = 0, MaxCalm = 0.5, MinReboot = 3, MaxReboot = 3 };
+        bool uniques = args.Contains("--uniques");
+        if (uniques) combat = combat with { MinCalm = 8, MaxCalm = 10, MinReboot = 3, MaxReboot = 3 }; // time to open the bag between two fights
         var progress = new ProgressTuning();
         if (args.Contains("--lose"))
             progress = progress with { FirstLevel = progress.FirstLevel with { Health = 1 }, PerLevel = progress.PerLevel with { Health = 0 } };
@@ -56,7 +58,6 @@ public static class Program
         if (place >= 0)
             props = props with { PlaceLevels = [.. props.PlaceLevels.Select((_, i) => i <= place ? 1 : int.MaxValue)], MinReplace = 3, MaxReplace = 6, MinPetBreak = 10, MaxPetBreak = 20 };
         EventKind? tried = Enum.GetValues<EventKind>().Cast<EventKind?>().FirstOrDefault(kind => args.Contains("--" + kind.ToString()!.ToLowerInvariant()));
-        bool uniques = args.Contains("--uniques");
         bool trial = uniques || abilities || place >= 0 || tried is not null || args.Contains("--loot") || args.Contains("--fight") || args.Contains("--lose");
         if (args.Contains("--idle") || args.Contains("--walk")) combat = combat with { MinCalm = 1e9, MaxCalm = 1e9 };
 
