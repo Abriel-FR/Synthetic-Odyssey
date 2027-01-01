@@ -2,7 +2,7 @@
 
 One sprint = one version that Abriel-FR can run and try. Their feedback shapes what comes next.
 
-**Where we are:** design done, sprints 1 to 11 finished and approved by Abriel-FR. Sprint 12, the assistant, comes next.
+**Where we are:** design done, sprints 1 to 11 finished and approved by Abriel-FR. Next: version 1.0.0, a single release for sprints 10 and 11. Abriel-FR put the assistant off until later, and no other sprint is planned yet.
 
 ## Overview
 
@@ -20,7 +20,7 @@ One sprint = one version that Abriel-FR can run and try. Their feedback shapes w
 | 9. Events | help it reach a place with your windows | ✅ Done |
 | 10. Merchant and rarities | buy, sell and hunt for unique items | ✅ Done |
 | 11. Movement abilities | spend your cores to teach the pet new moves | ✅ Done |
-| 12. Assistant | get your Windows notifications from the pet | To do |
+| Later: Assistant | get your Windows notifications from the pet | Put off |
 
 The game becomes playable in sprint 3, and its starting content is complete in sprint 11.
 
@@ -435,16 +435,11 @@ The levels, their order and the prices are a proposal, to adjust while playing. 
 - **Windows behind the one it hangs from** do not stop its boots any more: it passes in front of them.
 - **Magnetic boots:** under a window 180 to 460 pixels above its feet, for 10 to 25 seconds, then nothing for 40 seconds. It follows the window when it moves slowly, and comes down for a fight or a thief.
 
-### Sprint 12: Assistant
-
-- [ ] Read Windows notifications (needs a signed application)
-- [ ] Announce emails, appointments and system messages
-- [ ] Pet reactions that depend on the notification
-
 ## Backlog
 
 Ideas and requests not yet placed in a sprint. Add them here, sort them between two sprints.
 
+- **Assistant**, put off by Abriel-FR on 2027-01-01: read Windows notifications (needs a signed application), announce emails, appointments and system messages, with reactions of the pet that depend on the notification
 - Combat balance: check with Abriel-FR whether the pet still loses often (left from sprint 10)
 - New gear sets after the first 4
 - Larger pictures for screens set above 100%: the 150-pixel ones are enlarged there, so slightly blurry
