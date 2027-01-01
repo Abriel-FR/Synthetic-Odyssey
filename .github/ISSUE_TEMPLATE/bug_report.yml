@@ -1,0 +1,55 @@
+name: Bug report
+description: Something is broken, or your pet does something it should not.
+title: "[Bug] "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping! Please check first that the bug is still there in the [latest version](https://github.com/Abriel-FR/Synthetic-Odyssey/releases/latest). This page is public: hide anything private in your pictures.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you saw, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we see it too?
+      description: What you were doing, step by step. If it happened only once, say so.
+      placeholder: |
+        1. Open a window
+        2. Drag the pet on top of it
+        3. ...
+  - type: input
+    id: version
+    attributes:
+      label: Version of the game
+      description: Right-click SyntheticOdyssey.exe, then Properties, then Details.
+      placeholder: 1.0.0
+    validations:
+      required: true
+  - type: dropdown
+    id: windows
+    attributes:
+      label: Windows
+      options:
+        - Windows 11
+        - Windows 10
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: screens
+    attributes:
+      label: Screens
+      description: How many, and the scale of each one (Settings, System, Display).
+      placeholder: 2 screens, 100% and 150%
+  - type: textarea
+    id: more
+    attributes:
+      label: Pictures and save
+      description: |
+        Drop a picture or a short video here. If the bug is about progress or equipment, `%APPDATA%\SyntheticOdyssey\save.json` helps a lot: put it in a .zip first. It holds the name of your pet, its progress and your settings.

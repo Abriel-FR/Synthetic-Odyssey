@@ -90,6 +90,8 @@ To update, quit the pet and replace the file. Your progress is kept elsewhere an
 - **While you are away:** it still earns a little when it is closed, paused or the PC is off, for 8 hours at most.
 - **Save:** `%APPDATA%\SyntheticOdyssey\save.json`. "Reset progress" in the menu starts again from level 1 and keeps the settings. The save from before stays next to it as `save.before-reset.json`. `save.backup.json` is the save before the last one, and the game uses it by itself when the save is damaged.
 
+**Something broken, or an idea?** [Open an issue](https://github.com/Abriel-FR/Synthetic-Odyssey/issues/new/choose). For a security problem, [report it in private](SECURITY.md).
+
 The animations on this page come from the rules and the pictures of the game, played on a staged desktop.
 
 ---

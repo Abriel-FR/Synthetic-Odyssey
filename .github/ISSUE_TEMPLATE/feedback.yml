@@ -1,0 +1,39 @@
+name: Suggestion or feedback
+description: An idea for the game, or what you think of it.
+title: "[Feedback] "
+labels: [enhancement]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What is it?
+      options:
+        - A suggestion
+        - General feedback
+    validations:
+      required: true
+  - type: dropdown
+    id: topic
+    attributes:
+      label: What is it about?
+      multiple: true
+      options:
+        - The pet and its moves
+        - Fights and enemies
+        - Equipment, skills and abilities
+        - Events and merchant
+        - Look and animations
+        - Settings, install or performance
+        - Something else
+  - type: textarea
+    id: idea
+    attributes:
+      label: Tell us
+      description: For a suggestion, say what it would change for you. For feedback, say what you like and what bothers you.
+    validations:
+      required: true
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything to add?
+      description: A picture, a sketch, or another game that does it well.
