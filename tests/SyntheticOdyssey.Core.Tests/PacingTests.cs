@@ -32,6 +32,9 @@ public class PacingTests
         Assert.InRange(Average(pet => pet.Merchants / days), 4, 5);
         Assert.InRange(Average(pet => pet.Credits / days), 700, 1600);
         Assert.InRange(Average(pet => pet.Cores / days), 8, 20);
+        // Every rank of every ability takes about as long.
+        double allRanks = AbilityInfo.All.Sum(info => Enumerable.Range(1, AbilityInfo.MaxRank).Sum(info.CostOf)) / Average(pet => pet.Cores / days);
+        Assert.InRange(allRanks, 21, 32);
     }
 
     private sealed record Month(double AllUniques, double FirstUnique, double Uniques, double Credits, double Cores, double Merchants, double Legendaries);
