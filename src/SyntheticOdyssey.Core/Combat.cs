@@ -25,10 +25,9 @@ public sealed class Combat
     private Challenge _challenge;
     private Outfit? _rival;
     private double _relief;
-    private readonly List<(double In, Blow Blow, double Stun)> _echoes = [];
+    private readonly List<(double In, Blow Blow)> _ghosts = [];
     private Glitch? _heated;
-    private int _attacks, _punches;
-    private bool _echoing;
+    private int _punches;
     private double _spotIn;
     private int _lastSpot = -1;
 
@@ -107,6 +106,9 @@ public sealed class Combat
     /// <summary>Seconds since the effect of a unique weapon last showed, and the enemy it touched. That of Supernova is <see cref="Heat"/>.</summary>
     public double UniqueAgo { get; private set; } = double.PositiveInfinity;
     public Glitch? UniqueTarget { get; private set; }
+
+    /// <summary>Seconds before the next ghost blade of Afterimage hits, or null. It sets off <see cref="CombatTuning.GhostDelay"/> before.</summary>
+    public double? GhostIn => _ghosts.Count > 0 ? _ghosts[0].In : null;
 
     /// <summary>How hot Supernova is, from 0 to 1.</summary>
     public double Heat { get; private set; }
@@ -327,7 +329,7 @@ public sealed class Combat
             if (_phase != Phase.Fight) return; // that blow switched the pet off
         }
         if (LastSkill is { Over: false } skill) ApplySkill(skill, seconds, pet);
-        if (_phase == Phase.Fight) StepEchoes(seconds, pet);
+        if (_phase == Phase.Fight) StepGhosts(seconds, pet);
         if (_phase == Phase.Fight) MovePet(seconds, pet);
     }
 
@@ -351,7 +353,6 @@ public sealed class Combat
             double rate = StrikeRate(Stats.Speed) * weapon.Rate;
             _blow = ChooseBlow(weapon, target);
             _hitsLanded = 0;
-            _echoing = _inventory.Weapon.Type == WeaponType.Blade && Unique && ++_attacks % _tuning.EchoEvery == 0;
             _strikeIn = (_blow.Length + Between(_tuning.MinStrikeRest, _tuning.MaxStrikeRest)) / rate;
             pet.Strike(_blow, rate);
         }
@@ -382,20 +383,20 @@ public sealed class Combat
         while (_blow is { } blow && _hitsLanded < blow.Hits.Count && time >= blow.Hits[_hitsLanded])
         {
             double stun = ++_hitsLanded == blow.Hits.Count ? blow.Stun : 0;
-            if (_echoing) _echoes.Add((_tuning.EchoDelay, blow, stun));
-            Land(blow, stun, pet);
+            if (Unique && _inventory.Weapon.Type == WeaponType.Blade) _ghosts.Add((_tuning.GhostDelay, blow));
+            Land(blow, pet, glitch => HitWithWeapon(glitch, pet, blow.Power, stun));
         }
     }
 
-    private void Land(Blow blow, double stun, Pet pet)
+    private void Land(Blow blow, Pet pet, Action<Glitch> hit)
     {
         if (blow.HitsAll)
         {
             foreach (var glitch in _glitches)
-                if (InReach(glitch, pet)) HitWithWeapon(glitch, pet, blow.Power, stun);
+                if (InReach(glitch, pet)) hit(glitch);
         }
         // When its enemy is already beaten, the rest is for another one on the same side.
-        else if (Nearest(pet, pet.Facing) is { } glitch && InReach(glitch, pet)) HitWithWeapon(glitch, pet, blow.Power, stun);
+        else if (Nearest(pet, pet.Facing) is { } glitch && InReach(glitch, pet)) hit(glitch);
     }
 
     /// <summary>The weapon has an effect of its own.</summary>
@@ -434,16 +435,23 @@ public sealed class Combat
 
     private void ShowUnique(Glitch target) => (UniqueAgo, UniqueTarget) = (0, target);
 
-    /// <summary>The second strikes of Afterimage. They land even when the pet does something else.</summary>
-    private void StepEchoes(double seconds, Pet pet)
+    /// <summary>
+    /// The ghost blades of Afterimage. Each one hits what is then in reach, like the hit it follows: another enemy when that hit beat
+    /// its own, and nothing when there is none. They land even when the pet does something else, but never outlive the fight.
+    /// </summary>
+    private void StepGhosts(double seconds, Pet pet)
     {
-        for (int i = 0; i < _echoes.Count; i++) _echoes[i] = _echoes[i] with { In = _echoes[i].In - seconds };
-        while (_echoes.Count > 0 && _echoes[0].In <= 0)
+        for (int i = 0; i < _ghosts.Count; i++) _ghosts[i] = _ghosts[i] with { In = _ghosts[i].In - seconds };
+        while (_ghosts.Count > 0 && _ghosts[0].In <= 0)
         {
-            var (_, blow, stun) = _echoes[0];
-            _echoes.RemoveAt(0);
-            if (Nearest(pet) is { } target) ShowUnique(target);
-            Land(blow, stun, pet); // the end of the fight clears the others
+            var blow = _ghosts[0].Blow;
+            _ghosts.RemoveAt(0);
+            Land(blow, pet, glitch =>
+            {
+                if (_phase != Phase.Fight || !glitch.Active || glitch.BlinkTime is not null) return;
+                ShowUnique(glitch);
+                HitGlitch(glitch, pet, blow.Power * _tuning.GhostPower);
+            });
         }
     }
 
@@ -511,7 +519,7 @@ public sealed class Combat
     private void EndFight()
     {
         (_blow, _counterTarget, _heated, Heat) = (null, null, null, 0);
-        _echoes.Clear();
+        _ghosts.Clear();
         (_challenge, _rival, WeakSpot) = (Challenge.None, null, null);
         PinnedFor = 0;
         if (_shield > 0) DropShield();
