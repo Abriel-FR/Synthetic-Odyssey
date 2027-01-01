@@ -145,7 +145,7 @@ internal sealed class ShopPanel : PanelWindow
     private ScrollViewer MakeBag()
     {
         var bag = _inventory.Bag;
-        if (_item is null || !bag.Contains(_item)) _item = bag.FirstOrDefault(item => !item.Locked) ?? bag.FirstOrDefault();
+        if (_item is null || !bag.Contains(_item)) (_item, _confirmSale) = (bag.FirstOrDefault(item => !item.Locked) ?? bag.FirstOrDefault(), false); // never confirms the sale of another one
         var grid = new UniformGrid { Columns = Columns };
         foreach (var item in bag)
         {

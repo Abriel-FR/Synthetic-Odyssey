@@ -24,11 +24,31 @@ public class PicturesTests
         foreach (var skill in Enum.GetValues<Skill>())
             names.AddRange(Enum.GetValues<Rarity>().Where(rarity => rarity != Rarity.Unique).Select(rarity => $"Skills/skill.{skill}.{(int)rarity}"));
 
-        string root = AppContext.BaseDirectory;
-        while (!Directory.Exists(Path.Combine(root, "src"))) root = Path.GetDirectoryName(root)!;
-        string sprites = Path.Combine(root, "src", "SyntheticOdyssey.App", "Sprites");
+        string sprites = Sprites();
 
         Assert.All(names, name => Assert.True(File.Exists(Path.Combine(sprites, name.ToLowerInvariant().Replace("pet/", "Pet/").Replace("skills/", "Skills/").Replace("events/", "Events/") + ".layers")), name));
+    }
+
+    /// <summary>The pieces are read together, one animation after the other: another order stops the game when the pet puts the piece on.</summary>
+    [Fact]
+    public void Every_piece_has_its_animations_in_the_same_order()
+    {
+        string folder = Path.Combine(Sprites(), "Pet");
+        string[] order = Clips(Path.Combine(folder, "helmet.base.layers"));
+        Assert.All(Directory.GetFiles(folder, "*.layers"), file =>
+        {
+            string[] clips = Clips(file);
+            Assert.True(clips.SequenceEqual(order.Where(clips.Contains)), Path.GetFileName(file));
+        });
+
+        static string[] Clips(string file) => [.. new Layer(File.ReadAllBytes(file)).Clips];
+    }
+
+    private static string Sprites()
+    {
+        string root = AppContext.BaseDirectory;
+        while (!Directory.Exists(Path.Combine(root, "src"))) root = Path.GetDirectoryName(root)!;
+        return Path.Combine(root, "src", "SyntheticOdyssey.App", "Sprites");
     }
 
     [Fact]
