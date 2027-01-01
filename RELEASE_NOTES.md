@@ -15,7 +15,7 @@ Synthetic Odyssey 1.0 is here: a small android lives on your taskbar, walks on y
 - Credits, the merchant and its shop, with boosts that last one hour.
 - Unique weapons, each with its own effect.
 - Six movement abilities, with their own tab in the page of the pet.
-- Smooth shadows, and a fairer balance after a defeat.
+- A smoother walk, smooth shadows, and a fairer balance after a defeat.
 
 Updating from 0.9.0 keeps your pet and everything it owns.
 
