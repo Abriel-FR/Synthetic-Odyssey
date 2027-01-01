@@ -128,3 +128,11 @@ To build the same `.exe` by hand: `dotnet publish src/SyntheticOdyssey.App -c Re
 - `src/SyntheticOdyssey.App/Menu`: the pictures of the page of the pet, and its font, [Saira](https://github.com/Omnibus-Type/Saira), under the SIL Open Font License. `GearPanel.cs` draws the page, `Doll.cs` puts the pieces on the pet.
 - `tests/SyntheticOdyssey.Core.Tests`: run with `dotnet test`.
 - `tools/measure.ps1`: RAM, CPU and GPU use.
+
+## License
+
+You can play, share and change Synthetic Odyssey, as long as it is not for a commercial purpose and you credit Abriel-FR.
+
+- **Code:** [PolyForm Noncommercial 1.0.0](LICENSE.md).
+- **Pictures:** [CC BY-NC 4.0](LICENSE-IMAGES.txt).
+- **Saira font:** [SIL Open Font License](src/SyntheticOdyssey.App/Menu/Saira-OFL.txt).
