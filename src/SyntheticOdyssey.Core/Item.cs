@@ -4,11 +4,18 @@ namespace SyntheticOdyssey.Core;
 public enum Slot { Helmet = 0, Torso = 1, Legs = 2, Weapon = 3, Module = 4 }
 
 /// <summary>The numbers are in the save: never change them.</summary>
-public enum Rarity { Common = 0, Rare = 1, VeryRare = 2, Legendary = 3 }
+public enum Rarity
+{
+    Common = 0, Rare = 1, VeryRare = 2, Legendary = 3,
+    /// <summary>Only the pieces of <see cref="Looks.Uniques"/>, and they have no other rarity.</summary>
+    Unique = 4,
+}
 
 /// <summary>Every piece that exists, and what it is worth.</summary>
 /// <param name="Set">False for the mismatched pieces, which only exist for one slot.</param>
-public sealed record Look(string Id, string Name, bool Set, Slot? Only, PetStats Stats, double Strength);
+/// <param name="Unique">The type of a unique weapon, or null for all the other pieces.</param>
+/// <param name="Effect">What a unique weapon does in a fight, for the page of the pet.</param>
+public sealed record Look(string Id, string Name, bool Set, Slot? Only, PetStats Stats, double Strength, WeaponType? Unique = null, string Effect = "");
 
 /// <summary>Numbers of the equipment: what each piece gives, and what it costs to upgrade.</summary>
 public sealed record ItemTuning
@@ -28,9 +35,13 @@ public sealed record ItemTuning
     public int UpgradeCost { get; init; } = 10;
 
     /// <summary>In the order of the rarities.</summary>
-    public IReadOnlyList<double> RarityStrength { get; init; } = [1, 1.4, 1.9, 2.6];
-    public IReadOnlyList<int> RecycledScrap { get; init; } = [6, 14, 0, 0];
-    public IReadOnlyList<int> RecycledCores { get; init; } = [0, 0, 1, 3];
+    public IReadOnlyList<double> RarityStrength { get; init; } = [1, 1.4, 1.9, 2.6, 1]; // the stats of a unique piece are its own
+    public IReadOnlyList<int> RecycledScrap { get; init; } = [6, 14, 0, 0, 0];
+    public IReadOnlyList<int> RecycledCores { get; init; } = [0, 0, 1, 3, 8];
+
+    /// <summary>Credits that the merchant pays, and the part that each upgrade adds.</summary>
+    public IReadOnlyList<int> SellPrices { get; init; } = [4, 10, 35, 110, 400];
+    public double SellPerUpgrade { get; init; } = 0.1;
 }
 
 /// <summary>The catalogue of the pieces.</summary>
@@ -64,8 +75,20 @@ public static class Looks
         new("duelist", "Duelist Sash", false, Slot.Legs, new(4, 3, 1, 4, 0), 1.25),
     ];
 
+    /// <summary>One for each type of weapon, in their order. About the stats of a legendary weapon, each with its own mix, and an effect.</summary>
+    public static readonly IReadOnlyList<Look> Uniques =
+    [
+        Unique("afterimage", "Afterimage", WeaponType.Blade, new(0, 34, 0, 16, 5), "A ghost blade follows each attack and hits for 25% of its damage"),
+        Unique("supernova", "Supernova", WeaponType.Cannon, new(0, 36, 0, 0, 12), "Each shot on the same enemy hits harder, up to +50%"),
+        Unique("thunderclap", "Thunderclap", WeaponType.Fists, new(14, 33, 6, 0, 0), "Every sixth punch stuns the enemies around"),
+        Unique("lastword", "Last Word", WeaponType.Axe, new(8, 37, 0, 0, 0), "Finishes off an enemy that is almost beaten"),
+        Unique("twinleeches", "Twin Leeches", WeaponType.Daggers, new(0, 30, 0, 24, 8), "Every cut repairs the pet"),
+    ];
+
+    private static Look Unique(string id, string name, WeaponType type, PetStats stats, string effect) => new(id, name, false, Slot.Weapon, stats, 1, type, effect);
+
     /// <summary>The look with this name when it exists for this slot.</summary>
-    public static Look? Find(string? id, Slot slot) => All.FirstOrDefault(look => look.Id == id && (look.Only is null || look.Only == slot));
+    public static Look? Find(string? id, Slot slot) => All.Concat(Uniques).FirstOrDefault(look => look.Id == id && (look.Only is null || look.Only == slot));
 
     internal static PetStats StatsOf(Look look, Slot slot) => look.Set && slot != Slot.Module ? SetPieces[(int)slot] : look.Stats;
 }
@@ -75,15 +98,16 @@ public sealed class Item
 {
     private readonly ItemTuning _tuning;
 
-    /// <param name="look">One of <see cref="Looks.All"/> that exists for this slot.</param>
-    /// <param name="weaponType">Only counts for a weapon.</param>
+    /// <param name="look">One of <see cref="Looks.All"/> or <see cref="Looks.Uniques"/> that exists for this slot.</param>
+    /// <param name="weaponType">Only counts for a weapon. A unique one has its own.</param>
     /// <param name="skill">Only counts for a module.</param>
     public Item(ItemTuning tuning, Slot slot, Look look, Rarity rarity, int upgrade = 0, WeaponType weaponType = WeaponType.Blade, Skill skill = default)
     {
         if (look.Only is { } only && only != slot) throw new ArgumentException($"There is no {slot} \"{look.Id}\".");
+        if (look.Unique is null == (rarity == Rarity.Unique)) throw new ArgumentException($"\"{look.Id}\" cannot be {rarity}.");
         _tuning = tuning;
         (Slot, Look, Rarity, Upgrade) = (slot, look, rarity, upgrade);
-        if (slot == Slot.Weapon) Weapon = Weapon.Of(weaponType);
+        if (slot == Slot.Weapon) Weapon = Weapon.Of(look.Unique ?? weaponType);
         if (slot == Slot.Module) Skill = skill;
         Stats = StatsAt(upgrade);
     }
@@ -124,6 +148,9 @@ public sealed class Item
     public int UpgradeCost => _tuning.UpgradeCost * ((int)Rarity + 1) * (Upgrade + 1);
     public int RecycledScrap => _tuning.RecycledScrap[(int)Rarity];
     public int RecycledCores => _tuning.RecycledCores[(int)Rarity];
+
+    /// <summary>Credits that the merchant pays for it.</summary>
+    public int SellPrice => (int)Math.Round(_tuning.SellPrices[(int)Rarity] * (1 + _tuning.SellPerUpgrade * Upgrade));
 
     public PetStats StatsAt(int upgrade)
     {

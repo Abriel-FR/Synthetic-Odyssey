@@ -24,12 +24,14 @@ public static class EmoteBubble
         Crate = Shape("M0,-22 L20,-12 L20,12 L0,22 L-20,12 L-20,-12 Z"), CrateEdges = Shape("M-20,-12 L0,-2 L20,-12 M0,-2 L0,22"),
         Zs = Shape("M-20,-4 L-3,-4 L-20,18 L-3,18 M5,-22 L18,-22 L5,-6 L18,-6");
 
-    // The five events, in the order of their kinds.
+    // The events, in the order of their kinds.
     private static readonly Geometry Steps = Shape("M-26,22 L-10,22 L-10,8 L6,8 L6,-6 L22,-6"), Cache = Shape("M6,-28 L24,-28 L24,-16 L6,-16 Z"),
         Rift = Shape("M4,-30 L15,-10 L7,-4 L17,12 L0,30 L-13,10 L-5,3 L-16,-12 Z"), RiftHeart = Shape("M3,-17 L7,-9 L0,-3 L8,11 L0,19 L-5,9 L2,3 L-7,-10 Z"),
         Chest = Shape("M-25,-4 L-19,-21 L19,-21 L25,-4 Z M-25,0 L25,0 L25,21 L-25,21 Z"), Bars = Shape("M-14,16 L-14,9 M-5,16 L-5,4 M5,16 L5,11 M14,16 L14,6"),
         Thief = Shape("M-24,-32 L-9,-13 L9,-13 L24,-32 L21,4 L8,24 L-8,24 L-21,4 Z"), Eyes = Shape("M-16,-4 L-3,4 L-13,7 Z M16,-4 L3,4 L13,7 Z");
 
+    private static readonly Geometry Coin = Shape("M0,-28 L24,-14 L24,14 L0,28 L-24,14 L-24,-14 Z"), CoinLetter = Shape("M-9,-14 L11,-14 L11,-6 L-1,-6 L-1,6 L11,6 L11,14 L-9,14 Z");
+    private static readonly Pen CoinPen = Stroke(Blue, 6);
     private static readonly Brush Violet = Frozen("#8B82AC"), Magenta = Frozen("#FF2BD6");
     private static readonly Geometry Horns = Shape("M-29,-26 L-16,-10 L16,-10 L29,-26 L25,6 L14,16 L12,26 L-12,26 L-14,16 L-25,6 Z"), BossEyes = Shape("M-17,-1 L-4,5 L-14,9 Z M17,-1 L4,5 L14,9 Z"), Teeth = Shape("M-5,18 L-5,26 M5,18 L5,26"),
         Blades = Shape("M-22,-24 L14,14 M22,-24 L-14,14"), Guards = Shape("M4,20 L20,4 M-4,20 L-20,4 M15,15 L23,23 M-15,15 L-23,23");
@@ -104,6 +106,9 @@ public static class EmoteBubble
                 dc.DrawGeometry(Violet, null, Thief);
                 dc.DrawGeometry(Magenta, null, Eyes);
                 break;
+            case EventKind.Merchant:
+                DrawCredit(dc);
+                break;
         }
         switch (emote)
         {
@@ -131,6 +136,13 @@ public static class EmoteBubble
         }
         dc.Pop();
         dc.Pop();
+    }
+
+    /// <summary>The sign of the credits, about 60 wide.</summary>
+    internal static void DrawCredit(DrawingContext dc)
+    {
+        dc.DrawGeometry(null, CoinPen, Coin);
+        dc.DrawGeometry(Ink, null, CoinLetter);
     }
 
     private static Geometry Shape(string path)

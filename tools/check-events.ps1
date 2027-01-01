@@ -1,5 +1,5 @@
 <#
-Plays every event of sprint 9 for a minute, one pet for each, and fails when one of them stops or shows no event.
+Plays every event for a minute, one pet for each, and fails when one of them stops or shows no event.
 It clicks everything a pet shows, twice a second: that breaks the props, begins the event, then fights it.
 It does not look at the pictures, nor try to win: the tests of the rules do that.
 #>
@@ -13,7 +13,7 @@ param(
 
 # How many windows that take clicks must come after the 3 props: the event, then its glitches or the next event.
 # The cache of the stairs takes no click, so it is found by how long it stays: a piece of scrap is gone in 3 seconds.
-$expected = [ordered]@{ stairs = 0; wave = 7; chest = 2; thief = 2; boss = 2; duel = 2 }
+$expected = [ordered]@{ stairs = 0; wave = 7; chest = 2; thief = 2; boss = 2; duel = 2; merchant = 1 }
 
 $data = Join-Path ([IO.Path]::GetTempPath()) "SyntheticOdyssey-events-$PID"
 $runs = foreach ($kind in $expected.Keys) {

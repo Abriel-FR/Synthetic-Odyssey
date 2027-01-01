@@ -137,7 +137,7 @@ internal abstract unsafe class SpriteWindow : IDisposable
         for (int row = 0; row < height; row++) new Span<uint>(_bits + row * _capacityX, width).Clear();
         if (scene.ClickRadius > 0) DrawDisc(disc, box);
         if (scene.Fringe) DrawFringe(frame, sprite, box);
-        DrawSprite(frame, sprite, box);
+        if (frame.Width > 0) DrawSprite(frame, sprite, box);
         if (scene.Bar >= 0) DrawBar(bar, box, scene.Bar);
         if (scene.Overlay is { } top) DrawOverlay(top, box);
 

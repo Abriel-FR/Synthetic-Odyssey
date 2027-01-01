@@ -5,7 +5,7 @@ using static SyntheticOdyssey.App.OverlayCanvas;
 
 namespace SyntheticOdyssey.App;
 
-/// <summary>What the code draws for the events: the rings of the chest.</summary>
+/// <summary>What the code draws for the events: the rings of the chest and the bubble of the merchant.</summary>
 internal sealed class EventMarks
 {
     /// <summary>The ring touches the chest exactly on the beat, and shows up this long before.</summary>
@@ -20,6 +20,24 @@ internal sealed class EventMarks
     private (int, int, int, double) _ringsDrawn;
     private int _results;
     private double _resultAt;
+
+    private readonly OverlayCanvas _bubbleCanvas = new(78, 186, 0);
+    private SpriteOverlay? _bubble;
+    private double _bubbleScale;
+
+    /// <summary>The bubble of a merchant that waits for the owner.</summary>
+    public SpriteOverlay Bubble(double scale)
+    {
+        if (_bubble is not null && scale == _bubbleScale) return _bubble;
+        _bubbleScale = scale;
+        return _bubble = _bubbleCanvas.Draw(scale, dc =>
+        {
+            dc.DrawGeometry(new SolidColorBrush(Dark), Line(Cyan, 2.5), Geometry.Parse("M31,-181 L67,-181 L74,-174 L74,-143 L47,-143 L37,-133 L38,-143 L31,-143 Z"));
+            dc.PushTransform(new MatrixTransform(0.5, 0, 0, 0.5, 52.5, -162));
+            EmoteBubble.DrawCredit(dc);
+            dc.Pop();
+        });
+    }
 
     /// <summary>A light for each beat above the chest, a cross for each mistake that jams its lock, and the rings that close on it.</summary>
     public SpriteOverlay Rings(ChestEvent chest, double scale)

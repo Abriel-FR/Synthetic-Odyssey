@@ -13,12 +13,14 @@ public sealed class Events
     private readonly Random _random;
     private EventKind? _last, _called;
     private double _nextIn, _age;
+    private int _beforeMerchant; // events to come before the next one
 
     /// <param name="scale">Display scale of the screen: the tuning is for 100 %.</param>
     public Events(EventTuning tuning, double scale, Loot loot, Inventory inventory, Random random)
     {
         (_tuning, _scale, _loot, _inventory, _random) = (tuning.ScaledBy(scale), scale, loot, inventory, random);
         _nextIn = Between(tuning.MinWait, tuning.MaxWait);
+        _beforeMerchant = random.Next(tuning.MaxBetweenMerchants + 1);
     }
 
     /// <summary>The event to draw, also while it goes away, or null.</summary>
@@ -38,6 +40,7 @@ public sealed class Events
     public bool Moving => Current switch
     {
         null => false,
+        MerchantEvent merchant => merchant.Phase is EventPhase.Appear or EventPhase.Leave || merchant.TradedAgo < MerchantEvent.TradeLength,
         { Phase: not EventPhase.Waiting } => true,
         ThiefEvent thief => thief.Moving,
         _ => false,
@@ -54,6 +57,7 @@ public sealed class Events
     public void Step(double seconds, Pet pet, Combat combat, Props props, DesktopMap map)
     {
         if (seconds <= 0) return;
+        _inventory.PassTime(seconds);
         _nextIn -= seconds;
         _age += seconds;
         if (Current is { } current)
@@ -65,7 +69,7 @@ public sealed class Events
 
         combat.Held = Current is { Busy: true };
         // Only what stands still on the taskbar needs its place.
-        props.Reserved = Current is { Kind: EventKind.Wave or EventKind.Chest or EventKind.Boss or EventKind.Duel } thing && GameEvent.SizeOf(thing.Kind).Width * _scale / 2 is var half
+        props.Reserved = Current is { Kind: EventKind.Wave or EventKind.Chest or EventKind.Boss or EventKind.Duel or EventKind.Merchant } thing && GameEvent.SizeOf(thing.Kind).Width * _scale / 2 is var half
             ? (thing.X - half, thing.X + half) : null;
     }
 
@@ -75,15 +79,21 @@ public sealed class Events
     private void Start(Pet pet, Props props, DesktopMap map)
     {
         // When there is no room for the one it chose, another one comes instead.
-        var kinds = _called is { } called ? [called] : Enum.GetValues<EventKind>().Where(kind => kind != _last && _tuning.Weights[(int)kind] > 0).ToList();
+        var kinds = _called is { } called ? [called] : Enum.GetValues<EventKind>().Where(kind => kind != EventKind.Merchant && kind != _last && _tuning.Weights[(int)kind] > 0).ToList();
+        if (_called is null && _beforeMerchant <= 0) kinds.Insert(0, EventKind.Merchant);
         while (kinds.Count > 0 && Current is null)
         {
-            var kind = Pick(kinds);
+            var kind = kinds[0] == EventKind.Merchant ? EventKind.Merchant : Pick(kinds);
             kinds.Remove(kind);
             Current = Create(kind, pet, props, map);
         }
         if (Current is not { } started) return;
-        _last = started.Kind;
+        if (started.Kind == EventKind.Merchant) _beforeMerchant = _random.Next(_tuning.MinBetweenMerchants, _tuning.MaxBetweenMerchants + 1);
+        else
+        {
+            _last = started.Kind;
+            _beforeMerchant--;
+        }
         _called = null;
         _age = 0;
         _nextIn = Between(_tuning.MinWait, _tuning.MaxWait);
@@ -115,6 +125,8 @@ public sealed class Events
                 return new ThiefEvent(_tuning, _loot, _inventory, _random, Between(map.Area.Left + width / 2, map.Area.Right - width / 2), map.Ground, width / 2, stay);
             case EventKind.Boss:
                 return FindRoom(width, height, pet, props, map) is { } big ? new BossEvent(_tuning, _loot, big, map.Ground, stay) : null;
+            case EventKind.Merchant:
+                return FindRoom(width, height, pet, props, map) is { } stall ? new MerchantEvent(_tuning.Shop, _loot, _inventory, _random, stall, map.Ground) : null;
             default:
                 return FindRoom(width, height, pet, props, map) is { } place ? new DuelEvent(_tuning, _loot, _random, place, map.Ground, stay) : null;
         }

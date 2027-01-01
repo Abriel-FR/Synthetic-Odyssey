@@ -27,7 +27,7 @@ public class InventoryTests
             foreach (var look in Looks.All.Where(l => Looks.Find(l.Id, slot) is not null))
                 for (int upgrade = 0; upgrade <= ItemTuning.MaxUpgrade; upgrade++)
                 {
-                    var powers = Enum.GetValues<Rarity>().Select(rarity => Make(slot, look.Id, rarity, upgrade).Power).ToList();
+                    var powers = Enum.GetValues<Rarity>().Where(rarity => rarity != Rarity.Unique).Select(rarity => Make(slot, look.Id, rarity, upgrade).Power).ToList();
                     Assert.Equal(powers.Distinct().Order(), powers);
                     if (upgrade > 0) Assert.True(powers[0] >= Make(slot, look.Id, Rarity.Common, upgrade - 1).Power);
                 }
