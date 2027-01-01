@@ -1,17 +1,23 @@
-Sprint 9 is complete: every 20 to 40 minutes, something happens on your desktop, and your pet can use a hand.
+Synthetic Odyssey 1.0 is here: a small android lives on your taskbar, walks on your windows, hunts glitches and gets stronger while you work.
 
-## What's new
+## What your pet does
 
-A silent bubble above the pet announces each event. You lose nothing if you ignore it.
+- **It lives on your desktop.** It walks along the taskbar, climbs on your windows, holds on when you move them, and can be picked up with the mouse.
+- **It fights glitches** in short fights. It manages alone, and each click gives it a hand.
+- **It collects equipment:** helmets, armor, five types of weapons, and modules that each bring a skill. Everything it wears shows on it. Some pieces are very rare, and we let you find out which ones.
+- **It grows.** Levels, upgrades, and six abilities to unlock in the order you like, up to walking upside down under your windows.
+- **Things happen.** A few times a day, an event comes: a cache to reach, a chest to open in rhythm, a thief to chase, a boss, a rival. A traveling merchant also passes by.
+- **Its surroundings change** as it levels up, with small props that you can break, grab and throw.
+- **It stays out of your way.** It needs little memory and processor time, and pauses when a game or a video fills the screen. While your PC is off, it still earns a little.
 
-- **Stairs:** a cache floats out of reach. Place your windows like stairs, and the pet climbs to it.
-- **Wave:** click the rift to let out 3 pairs of weak glitches, one after the other.
-- **Chest:** click in rhythm when the rings close. Each mistake leaves less inside, and the third one jams the lock.
-- **Thief:** it runs away with a stolen bag. Six clicks catch it.
-- **Boss:** a giant glitch. Click its weak spots when they light up.
-- **Duel:** a rival pet with a random look. Click at the last moment to parry its blows.
+## New since 0.9.0
 
-Winning an event gives scrap and an item, with better odds for the high rarities, and sometimes a core.
+- Credits, the merchant and its shop, with boosts that last one hour.
+- Unique weapons, each with its own effect.
+- Six movement abilities, with their own tab in the page of the pet.
+- Smooth shadows, and a fairer balance after a defeat.
+
+Updating from 0.9.0 keeps your pet and everything it owns.
 
 ## Install
 
