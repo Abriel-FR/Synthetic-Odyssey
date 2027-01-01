@@ -393,8 +393,11 @@ public class AbilityTests(Xunit.Abstractions.ITestOutputHelper output)
             Assert.Equal((700, 1, -facing), (pet.Y, (int)pet.SupportWindow, pet.Facing));
 
             double x = pet.X, time = 0;
+            var before = pet.Action;
             Assert.True(RunUntil(pet, map, () =>
             {
+                if (before == PetAction.HangWalk && pet.Action != before) Assert.InRange(pet.Stride, 0, 0.07); // left foot in front
+                before = pet.Action;
                 if (pet.UpsideDown)
                 {
                     Assert.InRange(Math.Abs(pet.X - x), 0, Tuning.WalkSpeed * AbilityInfo.Of(Ability.MagneticBoots).Values[rank - 1] * Tick + 0.001);
