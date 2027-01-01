@@ -21,6 +21,8 @@ internal sealed class ReportCard : PanelWindow
 
         int scrap = finds.Sum(find => find.Scrap + (find.Recycled?.RecycledScrap ?? 0));
         if (scrap > 0) lines.Children.Add(Theme.Write($"+{scrap} scrap"));
+        int credits = finds.Sum(find => find.Credits);
+        if (credits > 0) lines.Children.Add(Theme.Write($"+{credits} credits"));
         foreach (var find in finds)
             if (find.Item is { } item) lines.Children.Add(Theme.Write(item.Name + (find.Equipped ? ", equipped" : ""), Theme.Of(item.Rarity), bold: true));
         Content = new Border { Background = Theme.Dark, BorderBrush = Theme.Glow, BorderThickness = new Thickness(0, 0, 0, 3), Child = lines };

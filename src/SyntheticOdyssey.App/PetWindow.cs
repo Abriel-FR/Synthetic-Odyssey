@@ -31,6 +31,7 @@ internal sealed class PetWindow : SpriteWindow
     private readonly GameTuning _tuning;
     private readonly List<GlitchWindow> _glitchWindows = [];
     private readonly SkillEffects _effects;
+    private readonly UniqueEffects _uniqueEffects;
     private readonly PropWindows _propWindows;
     private readonly EventMarks _eventMarks = new();
     private readonly EventKind? _tried;
@@ -82,6 +83,7 @@ internal sealed class PetWindow : SpriteWindow
         _trial = trial;
         _tried = tried;
         _effects = new SkillEffects(Handle);
+        _uniqueEffects = new UniqueEffects(Handle);
         _propWindows = new PropWindows(Handle);
         StartGame();
         _pausedByOwner = paused;
@@ -135,6 +137,7 @@ internal sealed class PetWindow : SpriteWindow
         Remember();
         foreach (var window in _glitchWindows) window.Dispose();
         _effects.Dispose();
+        _uniqueEffects.Dispose();
         _propWindows.Dispose();
         _eventWindow?.Dispose();
         Dispose();
@@ -177,6 +180,7 @@ internal sealed class PetWindow : SpriteWindow
             foreach (var window in _glitchWindows) window.Dispose();
             _glitchWindows.Clear();
             _effects.Dispose();
+            _uniqueEffects.Dispose();
             _propWindows.Dispose();
             _eventWindow?.Dispose();
             _eventWindow = null;
@@ -275,8 +279,15 @@ internal sealed class PetWindow : SpriteWindow
         ShowPet(pet, _combat);
         ShowGlitches(real);
         _effects.Update(pet, _combat, _inventory[Slot.Module], _screen.Scale);
+        _uniqueEffects.Update(seconds, pet, _combat, _inventory.Weapon.Type, _screen.Scale);
         _propWindows.Update(seconds, _props, pet, map.Ground, _screen.Scale);
         ShowEvent();
+        if (_panel is ShopPanel shop)
+        {
+            if (_events!.Current == shop.Merchant && shop.Merchant.Phase == EventPhase.Running) shop.Update();
+            else shop.Close();
+        }
+        else (_panel as GearPanel)?.Update();
 
         // Only as many frames as the current action needs.
         double framesPerSecond = pet.Action switch
@@ -284,6 +295,7 @@ internal sealed class PetWindow : SpriteWindow
             _ when _impactAgo < 0.4 => 60,
             _ when _propWindows.Fast || _events!.Current is ChestEvent { Phase: EventPhase.Running } or ThiefEvent { Phase: EventPhase.Running } => 60,
             PetAction.Off when pet.Riding => 60,
+            _ when _eventWindow?.Fast == true => 30,
             PetAction.Idle or PetAction.Off when _combat.Glitches.Count == 0 && !_props.Moving && !_events!.Moving && pet.ActionTime > 1.5 => 12,
             PetAction.Jump or PetAction.Fall or PetAction.HoldOn or PetAction.Carried => 60,
             _ => 30,
@@ -330,10 +342,10 @@ internal sealed class PetWindow : SpriteWindow
             _showLoot = false;
             _mood.Show(Emote.Loot, 3);
         }
-        if (_report is var (report, finds) && _panel is not GearPanel)
+        if (_report is var (report, finds) && _panel is not (GearPanel or ShopPanel))
         {
             _report = null;
-            Open(new ReportCard(_data.Settings.PetName, report, finds));
+            Open(new ReportCard(_data.Settings.PetName, report, finds), pet.X, pet.Y);
             _reportUntil = DateTimeOffset.UtcNow + ReportLength;
         }
     }
@@ -358,7 +370,7 @@ internal sealed class PetWindow : SpriteWindow
             _data = _data with { StatsPlace = place };
             Remember();
         };
-        Open(panel, _data.StatsPlace);
+        Open(panel, _pet!.X, _pet.Y, _data.StatsPlace);
     }
 
     private void TogglePause()
@@ -367,14 +379,14 @@ internal sealed class PetWindow : SpriteWindow
         ApplyPause();
     }
 
-    private void Open(PanelWindow panel, SavedPlace? place = null)
+    private void Open(PanelWindow panel, double x, double y, SavedPlace? place = null)
     {
         _panel?.Close();
         _reportUntil = DateTimeOffset.MaxValue;
         _panel = panel;
         new WindowInteropHelper(panel).Owner = Handle;
         panel.Closed += (_, _) => { if (_panel == panel) _panel = null; };
-        panel.ShowNear(_pet!, _tuning.Pet.Height * 1.1 * _screen.Scale, _screen, place);
+        panel.ShowNear(x, y, _tuning.Pet.Height * 1.1 * _screen.Scale, _screen, place);
     }
 
     /// <summary>They are put together as soon as the rival comes, and forgotten when it is gone.</summary>
@@ -417,10 +429,19 @@ internal sealed class PetWindow : SpriteWindow
             _eventWindow.Dispose();
             _eventWindow = null;
         }
-        if (shown is not null) (_eventWindow ??= new EventWindow(shown, Handle, _eventMarks, () => _events.Click(_pet!), RivalPictures)).Update(_screen.Scale, _pet!.X);
+        if (shown is not null) (_eventWindow ??= new EventWindow(shown, Handle, _eventMarks, ClickEvent, RivalPictures)).Update(_screen.Scale, _pet!.X);
         if (shown is DuelEvent || _rival is null) return;
         _rival.Dispose();
         _rival = null;
+    }
+
+    /// <summary>Each click on the merchant opens or closes its shop.</summary>
+    private void ClickEvent()
+    {
+        _events!.Click(_pet!);
+        if (_events.Current is not MerchantEvent { Phase: EventPhase.Running } merchant) return;
+        if (_panel is ShopPanel) _panel.Close();
+        else Open(new ShopPanel(merchant, _inventory), merchant.X, merchant.Y);
     }
 
     private void FollowMouse(Pet pet, NativeMethods.Point start)
