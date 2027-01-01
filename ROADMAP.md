@@ -432,6 +432,8 @@ The levels, their order and the prices are a proposal, to adjust while playing. 
 - **Parry:** the pet tries it when it did not dodge, even during its own blow. In simulation, without any help, it raises the ordinary fights won from 91 to 95%, and those against a boss or a rival from about 10% to 35 or 45% at rank 3.
 - **High windows:** the pet gets onto a window that only its abilities can reach one time in three, so that it still lives mostly on the taskbar.
 - **Thrusters:** they start after 0.2 s of fall, only when the window went away by itself, and steer to a window nearby. A pet dropped by its owner still falls.
+- **Put down by its owner:** for 15 seconds, no chance decides. Under a window within reach, its boots take it there at once, even from the hand when its head is close to the window. Otherwise, it walks to the nearest edge of a high window, up to 600 pixels away, and uses its double jump or its hook. In simulation at rank 3, next to one well-placed window, it always does within 30 seconds, instead of 61% of the time for the boots and 21% for the hook. The chances still count for its own walks.
+- **Windows behind the one it hangs from** do not stop its boots any more: it passes in front of them.
 - **Magnetic boots:** under a window 180 to 460 pixels above its feet, for 10 to 25 seconds, then nothing for 40 seconds. It follows the window when it moves slowly, and comes down for a fight or a thief.
 
 ### Sprint 12: Assistant

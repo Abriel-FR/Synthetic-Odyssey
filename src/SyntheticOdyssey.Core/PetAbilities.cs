@@ -51,6 +51,51 @@ public sealed partial class Pet
         if (ActionTime > DashLength) Rest();
     }
 
+    // ---- Put down by its owner ----
+
+    private void ForgetPlace() => (_placedFor, _aim) = (0, 0);
+
+    /// <summary>
+    /// Its owner put it down near a window that only its double jump or its hook can reach: it goes to the nearest edge
+    /// and gets onto it. A window to walk under comes first.
+    /// </summary>
+    private void FollowAim(double seconds, DesktopMap map)
+    {
+        _routeIn -= seconds;
+        if (Airborne || _routeIn > 0 && _routeFrom == SupportWindow) return;
+        _route = null;
+        if (UpsideDown || _covering.Count > 0 || !Powered || Action is not (PetAction.Idle or PetAction.Walk or PetAction.Turn or PetAction.Dash or PetAction.Crouch)) return;
+        _routeIn = tuning.RouteRefresh;
+        _routeFrom = SupportWindow;
+        if (_aim == 0 && CeilingAbove(map) is not null || FloorUnder(map) is not { } floor) return;
+
+        double nearest = _aim == 0 ? tuning.PlacedReach : double.MaxValue;
+        foreach (var solid in map.Solids)
+        {
+            if (!solid.IsWindowTop || Y - solid.Bounds.Top <= tuning.ClimbReach || _aim != 0 && solid.WindowId != _aim) continue;
+            for (int direction = -1; direction <= 1; direction += 2)
+            {
+                if (JumpStart(solid, direction, X, floor, map) is not { } start || Math.Abs(start - X) >= nearest) continue;
+                nearest = Math.Abs(start - X);
+                _route = new RouteStep(start, solid.WindowId, direction);
+            }
+        }
+        _aim = _route?.Window ?? 0;
+    }
+
+    /// <summary>Its owner let go of it with its head close to the bottom of a window: it hangs on without falling first.</summary>
+    private void CatchCeiling(DesktopMap map)
+    {
+        if (_goal is not null || !Powered || !_abilities.Has(Ability.MagneticBoots)) return;
+        foreach (var window in map.Windows)
+        {
+            if (FindCeiling(window.Id, map, tuning.Height / 2, tuning.Height * 1.5) is null) continue;
+            _target = window.Id;
+            StartFlip();
+            return;
+        }
+    }
+
     // ---- Double jump and grappling hook ----
 
     private void JumpAgain()
@@ -134,31 +179,61 @@ public sealed partial class Pet
     /// <summary>A window over its head whose bottom it wants to walk under.</summary>
     private Solid? CeilingAbove(DesktopMap map)
     {
-        if (_hangIn > 0 || _goal is not null || _covering.Count > 0 || !_abilities.Has(Ability.MagneticBoots)) return null;
+        bool placed = _placedFor > 0;
+        if (_hangIn > 0 && !placed || _goal is not null || !_abilities.Has(Ability.MagneticBoots)) return null;
         foreach (var solid in map.Solids)
         {
-            if (!IsCeiling(solid, map) || _ceilingChoices.TryGetValue(solid.WindowId, out bool no) && !no) continue;
+            if (!IsCeiling(solid, map) || !placed && _ceilingChoices.TryGetValue(solid.WindowId, out bool no) && !no) continue;
             if (FindCeiling(solid.WindowId, map) is not { } ceiling) continue;
+            if (placed) return ceiling;
             if (!_ceilingChoices.TryGetValue(solid.WindowId, out bool yes)) _ceilingChoices[solid.WindowId] = yes = random.NextDouble() < tuning.CeilingChance;
             if (yes) return ceiling;
         }
         return null;
     }
 
-    /// <summary>The part of the bottom of this window that is right above it, within reach and with nothing in between.</summary>
-    private Solid? FindCeiling(nint window, DesktopMap map)
+    private void JumpUnder(Solid ceiling)
+    {
+        _toCeiling = true;
+        Crouch(ceiling.WindowId);
+    }
+
+    private void StartFlip()
+    {
+        ForgetPlace();
+        SupportWindow = 0;
+        _flipFrom = Y;
+        Begin(PetAction.Flip);
+    }
+
+    private Solid? FindCeiling(nint window, DesktopMap map) => FindCeiling(window, map, tuning.MinCeiling, tuning.MaxCeiling);
+
+    /// <summary>
+    /// The part of the bottom of this window that is right above it, within reach and with nothing in between.
+    /// It passes in front of the windows that are behind that one.
+    /// </summary>
+    private Solid? FindCeiling(nint window, DesktopMap map, double min, double max)
     {
         foreach (var solid in map.Solids)
         {
             var box = solid.Bounds;
             double rise = Y - box.Bottom;
-            if (solid.WindowId != window || !IsCeiling(solid, map) || rise < tuning.MinCeiling || rise > tuning.MaxCeiling) continue;
+            if (solid.WindowId != window || !IsCeiling(solid, map) || rise < min || rise > max) continue;
             double room = tuning.HalfWidth + tuning.CeilingRoom / 2;
+            if (box.Width < 2 * room) continue;
+            if (_placedFor > 0) room = tuning.HalfWidth; // exactly where its owner wants it
             if (X - room < box.Left || X + room > box.Right) continue;
             var way = new Box(X - tuning.HalfWidth, box.Bottom, X + tuning.HalfWidth, Y);
-            if (!map.Solids.Any(other => other.Bounds.Overlaps(way, 0.5))) return solid;
+            if (!map.Solids.Any(other => !_covering.Contains(other.WindowId) && !IsBehind(other.WindowId, window, map) && other.Bounds.Overlaps(way, 0.5))) return solid;
         }
         return null;
+    }
+
+    private static bool IsBehind(nint window, nint other, DesktopMap map)
+    {
+        foreach (var one in map.Windows) // from front to back
+            if (one.Id == other || one.Id == window) return one.Id == other && window != other;
+        return false;
     }
 
     private static bool IsCeiling(Solid solid, DesktopMap map) => map.FindWindow(solid.WindowId) is { } window && window.Bottom == solid.Bounds.Bottom;
@@ -170,9 +245,11 @@ public sealed partial class Pet
         foreach (var solid in map.Solids)
             if (solid.WindowId == _target && IsCeiling(solid, map) && X >= solid.Bounds.Left && X <= solid.Bounds.Right) found = solid;
         double part = Math.Min(1, ActionTime / FlipLength);
-        if (found is not { } ceiling || ceiling.Bounds.Bottom + tuning.Height > _flipFrom) { StartFalling(); return; }
+        if (found is not { } ceiling || ceiling.Bounds.Bottom + tuning.Height is var end && end > Math.Min(_flipFrom + tuning.Height / 2, map.Ground)) { StartFalling(); return; }
 
         Y = _flipFrom + (ceiling.Bounds.Bottom + tuning.Height - _flipFrom) * part * (2 - part);
+        foreach (var solid in map.Solids)
+            if (IsBehind(solid.WindowId, _target, map) && solid.Bounds.Overlaps(Body, 0.5)) _covering.Add(solid.WindowId);
         if (map.Solids.Any(solid => !_covering.Contains(solid.WindowId) && solid.Bounds.Overlaps(Body, 0.5)))
         {
             foreach (var solid in map.Solids)
@@ -257,7 +334,7 @@ public sealed partial class Pet
         foreach (var solid in map.Solids)
         {
             double distance = (Side(solid, direction) - X) * direction - tuning.HalfWidth;
-            if (distance >= -0.001 && distance < free && !_covering.Contains(solid.WindowId) && solid.Bounds.Overlaps(Body with { Left = double.MinValue, Right = double.MaxValue }, 0.5)) free = distance;
+            if (distance >= -0.001 && distance < free && !_covering.Contains(solid.WindowId) && !IsBehind(solid.WindowId, SupportWindow, map) && solid.Bounds.Overlaps(Body with { Left = double.MinValue, Right = double.MaxValue }, 0.5)) free = distance;
         }
         return free;
     }

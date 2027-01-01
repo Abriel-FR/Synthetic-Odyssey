@@ -40,6 +40,8 @@ public sealed partial class Pet(PetTuning tuning, Random random, double x, doubl
     private readonly Dictionary<nint, bool> _ceilingChoices = [];
     private double _dashIn, _strollDashIn = tuning.MinStrollDash, _dashFor, _dashed, _secondJump, _fuel, _fullFuel, _hangIn, _hangFor, _flipFrom;
     private double? _glideTo;
+    private double _placedFor;
+    private nint _aim;
     private bool _slipped, _softly, _toCeiling;
     private Box? _dashSweep;
 
@@ -145,6 +147,7 @@ public sealed partial class Pet(PetTuning tuning, Random random, double x, doubl
     /// <summary>Gets down from its window, in front of the ones below, when it has nothing else to do.</summary>
     public void DropDown()
     {
+        ForgetPlace();
         if (UpsideDown) LetGo();
         if (SupportWindow == 0 || !CanFight) return;
         StartFalling();
@@ -153,6 +156,7 @@ public sealed partial class Pet(PetTuning tuning, Random random, double x, doubl
 
     public void PickUp()
     {
+        ForgetPlace();
         SupportWindow = 0;
         Tumbling = _dropping = _slipped = _softly = _toCeiling = FromCeiling = UpsideDown = false;
         Hook = null;
@@ -169,11 +173,13 @@ public sealed partial class Pet(PetTuning tuning, Random random, double x, doubl
         if (Action != PetAction.Carried) return;
         _map = null; // look again at which windows are around the pet
         StartFalling();
+        _placedFor = tuning.PlacedFor;
     }
 
     /// <summary>Stops, draws its weapon, then faces an enemy.</summary>
     public void Guard(int facing)
     {
+        ForgetPlace();
         if (!CanFight) return;
         if (Action == PetAction.Walk)
         {
@@ -248,6 +254,7 @@ public sealed partial class Pet(PetTuning tuning, Random random, double x, doubl
     public void PowerOff()
     {
         Powered = false;
+        ForgetPlace();
         if (CanFight || InFight) Rest();
     }
 
@@ -265,6 +272,7 @@ public sealed partial class Pet(PetTuning tuning, Random random, double x, doubl
         _dashIn -= seconds;
         _strollDashIn -= seconds;
         _hangIn -= seconds;
+        _placedFor -= seconds;
         SecondJumpAgo += seconds;
         _dashSweep = null;
         if (Action == PetAction.Carried) return;
@@ -273,6 +281,7 @@ public sealed partial class Pet(PetTuning tuning, Random random, double x, doubl
         if (!Airborne) FollowSupport(seconds, map);
         NoticeCoveringWindows(map);
         FollowRoute(seconds, map);
+        if (_placedFor > 0 && Action == PetAction.Fall && ActionTime <= seconds) CatchCeiling(map);
 
         if (Airborne) Fly(seconds, map);
         else if (UpsideDown) Hang(seconds, map);
@@ -331,6 +340,9 @@ public sealed partial class Pet(PetTuning tuning, Random random, double x, doubl
             foreach (var solid in map.Solids)
                 if (solid.Bounds.Overlaps(body, 0.5)) _covering.Add(solid.WindowId);
         }
+        if (UpsideDown)
+            foreach (var solid in map.Solids) // it walks in front of them
+                if (IsBehind(solid.WindowId, SupportWindow, map) && solid.Bounds.Overlaps(body, 0.5)) _covering.Add(solid.WindowId);
         if (_covering.Count > 0)
             _covering.RemoveWhere(id => !map.Solids.Any(s => s.WindowId == id && s.Bounds.Overlaps(body, 0.5)));
     }
@@ -373,6 +385,9 @@ public sealed partial class Pet(PetTuning tuning, Random random, double x, doubl
                 Facing = -Facing;
                 StartWalking(firstStep: _pivoting);
                 break;
+            case PetAction.Idle when _placedFor > 0 && CeilingAbove(map) is { } ceiling:
+                JumpUnder(ceiling);
+                break;
             case PetAction.Idle when _covering.Count > 0 && ExitDirection(map) is var exit and not 0:
                 Go(exit);
                 break;
@@ -407,8 +422,7 @@ public sealed partial class Pet(PetTuning tuning, Random random, double x, doubl
         if (StartsDash(map)) return;
         if (!_stopping && _route is null && CeilingAbove(map) is { } ceiling)
         {
-            _toCeiling = true;
-            Crouch(ceiling.WindowId);
+            JumpUnder(ceiling);
             return;
         }
         double step = tuning.WalkSpeed * seconds;
@@ -549,6 +563,8 @@ public sealed partial class Pet(PetTuning tuning, Random random, double x, doubl
             // It runs after a thief as it goes to a goal.
             bool chases = Chase is not null && _abilities.Has(Ability.Dash) && Powered;
             if (chases && (UpsideDown || SupportWindow != 0 && Action is PetAction.Idle or PetAction.Walk)) DropDown();
+            if (chases) ForgetPlace();
+            else if (_placedFor > 0 || _aim != 0) { FollowAim(seconds, map); return; }
             _route = chases && SupportWindow == 0 && !Airborne ? new RouteStep(Chase!.Value, 0, 0) : null;
             return;
         }
@@ -562,11 +578,7 @@ public sealed partial class Pet(PetTuning tuning, Random random, double x, doubl
     /// <summary>The first step of the way with the fewest jumps, only upwards, or null when there is none.</summary>
     private RouteStep? FindRoute((double X, double Y) goal, DesktopMap map)
     {
-        var ground = new Box(map.Area.Left + tuning.HalfWidth, map.Ground, map.Area.Right - tuning.HalfWidth, map.Ground);
-        Box? under = SupportWindow == 0 ? ground : null;
-        foreach (var solid in map.Solids)
-            if (SupportWindow != 0 && solid.WindowId == SupportWindow && solid.IsWindowTop && IsOver(solid.Bounds)) under = solid.Bounds;
-        if (under is not { } from) return null;
+        if (FloorUnder(map) is not { } from) return null;
 
         var seen = new HashSet<Box> { from };
         var next = new Queue<(Box Floor, double X, RouteStep? First)>([(from, X, null)]);
@@ -581,20 +593,36 @@ public sealed partial class Pet(PetTuning tuning, Random random, double x, doubl
                 if (!solid.IsWindowTop || seen.Contains(solid.Bounds)) continue;
                 for (int direction = -1; direction <= 1; direction += 2)
                 {
-                    double edge = Side(solid, direction);
-                    // Where it is when it can already jump from there, otherwise as far from the edge as it can jump.
-                    double start = (edge - place.X) * direction is var now && now >= tuning.HalfWidth && now <= tuning.LeapDistance
-                        ? place.X : Math.Clamp(edge - direction * tuning.LeapDistance * 0.9, place.Floor.Left, place.Floor.Right);
-                    double distance = (edge - start) * direction;
-                    if (distance < tuning.HalfWidth || distance > tuning.LeapDistance) continue;
-                    if (!CanGetOnto(solid, map, start, y, direction) || !IsFree(place.X, start, y, map)) continue;
+                    if (JumpStart(solid, direction, place.X, place.Floor, map) is not { } start) continue;
                     seen.Add(solid.Bounds);
-                    next.Enqueue((solid.Bounds, edge + direction * tuning.LandingRoom, place.First ?? new RouteStep(start, solid.WindowId, direction)));
+                    next.Enqueue((solid.Bounds, Side(solid, direction) + direction * tuning.LandingRoom, place.First ?? new RouteStep(start, solid.WindowId, direction)));
                     break;
                 }
             }
         }
         return null;
+    }
+
+    /// <summary>What it stands on, as wide as it can walk, or null.</summary>
+    private Box? FloorUnder(DesktopMap map)
+    {
+        if (SupportWindow == 0) return new Box(map.Area.Left + tuning.HalfWidth, map.Ground, map.Area.Right - tuning.HalfWidth, map.Ground);
+        Box? under = null;
+        foreach (var solid in map.Solids)
+            if (solid.WindowId == SupportWindow && solid.IsWindowTop && IsOver(solid.Bounds)) under = solid.Bounds;
+        return under;
+    }
+
+    /// <summary>Where it can jump on this window in this direction when it walks on this floor from X, or null.</summary>
+    private double? JumpStart(Solid window, int direction, double x, Box floor, DesktopMap map)
+    {
+        double edge = Side(window, direction);
+        // Where it is when it can already jump from there, otherwise as far from the edge as it can jump.
+        double start = (edge - x) * direction is var now && now >= tuning.HalfWidth && now <= tuning.LeapDistance
+            ? x : Math.Clamp(edge - direction * tuning.LeapDistance * 0.9, floor.Left, floor.Right);
+        double distance = (edge - start) * direction;
+        if (distance < tuning.HalfWidth || distance > tuning.LeapDistance) return null;
+        return CanGetOnto(window, map, start, floor.Top, direction) && IsFree(x, start, floor.Top, map) ? start : null;
     }
 
     /// <summary>Nothing blocks its way between two places at this height.</summary>
@@ -752,9 +780,7 @@ public sealed partial class Pet(PetTuning tuning, Random random, double x, doubl
         {
             _toCeiling = false;
             if (FindCeiling(_target, map) is null) { Rest(); return; }
-            SupportWindow = 0;
-            _flipFrom = Y;
-            Begin(PetAction.Flip);
+            StartFlip();
             return;
         }
         if (_target != 0)
@@ -763,6 +789,7 @@ public sealed partial class Pet(PetTuning tuning, Random random, double x, doubl
             foreach (var solid in map.Solids)
                 if (solid.WindowId == _target && (Side(solid, Facing) - X) * Facing >= 0 && CanGetOnto(solid, map)) found = solid;
             if (found is not { } window) { Rest(); return; }
+            ForgetPlace();
 
             double rise = Y - window.Bounds.Top, edge = Side(window, Facing);
             if (rise > Math.Max(tuning.ClimbReach, _abilities.ValueOf(Ability.DoubleJump) * tuning.Pixel))

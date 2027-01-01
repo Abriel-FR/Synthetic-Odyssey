@@ -89,6 +89,13 @@ public sealed record PetTuning
     public double MaxHang { get; init; } = 25;
     public double HangEvery { get; init; } = 40;
 
+    /// <summary>
+    /// After its owner puts it down, how long it uses its boots, double jump or hook at the first occasion, without any chance.
+    /// And how far it goes for a high window.
+    /// </summary>
+    public double PlacedFor { get; init; } = 15;
+    public double PlacedReach { get; init; } = 600;
+
     /// <summary>One pixel at 100 % display scale.</summary>
     internal double Pixel { get; init; } = 1;
 
@@ -124,6 +131,7 @@ public sealed record PetTuning
         MinCeiling = MinCeiling * scale,
         MaxCeiling = MaxCeiling * scale,
         CeilingRoom = CeilingRoom * scale,
+        PlacedReach = PlacedReach * scale,
         Pixel = Pixel * scale,
     };
 }
