@@ -128,7 +128,7 @@ internal sealed class MoveEffects(nint pet) : IDisposable
             if (begins)
             {
                 _flipFrom = y;
-                Add(Kind.TakeOff, x, y, facing);
+                if (_action == PetAction.Crouch) Add(Kind.TakeOff, x, y, facing); // from the hand of its owner, there is no ground under it
             }
         }
         if (owner.UpsideDown && _action == PetAction.Flip) Add(Kind.Stick, x, y, facing);
