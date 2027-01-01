@@ -20,6 +20,8 @@ Click a glitch to hit it too. Or grab something lying on the taskbar and throw i
 
 ![The mouse picks up an old robot head, then a crate, and throws them at a flying glitch](docs/images/throw.webp)
 
+It can lose a fight, but nothing else: it switches off, then starts again by itself after 2 to 3 minutes. Each click on it saves 15 seconds.
+
 ## Things happen
 
 Every 20 to 40 minutes, a silent bubble announces an event. A thief runs away with a bag that is not its own. A chest opens only to a good sense of rhythm. A cache floats out of reach, unless you place your windows like stairs. And now and then, someone comes by with things to sell.
@@ -102,7 +104,6 @@ To update, quit the pet and replace the file. Your progress is kept elsewhere an
 - **Menu:** right-click the pet, or click its icon next to the clock, to open the menu, pause it or quit. Windows may keep that icon behind the `^` arrow.
 - **Equipment:** it searches the remains after every 2 or 3 wins, and puts on what is stronger by itself. Equip a piece yourself and it gets locked, so it stays on.
 - **Full bag:** it recycles its weakest piece, never a locked, legendary or unique one.
-- **Defeat:** it switches off for 2 to 3 minutes and loses nothing. Click it to start it again sooner.
 - **Save:** `%APPDATA%\SyntheticOdyssey\save.json`. "Reset progress" in the menu starts again from level 1 and keeps the settings. The save from before stays next to it as `save.before-reset.json`. `save.backup.json` is the save before the last one, and the game uses it by itself when the save is damaged.
 
 **Something broken, or an idea?** [Open an issue](https://github.com/Abriel-FR/Synthetic-Odyssey/issues/new/choose). For a security problem, [report it in private](SECURITY.md).
