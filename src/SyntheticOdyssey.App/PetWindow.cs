@@ -484,16 +484,19 @@ internal sealed class PetWindow : SpriteWindow
         _pet?.Release();
     }
 
-    /// <summary>Helps a pet that is switched off. Otherwise it is pleased, and shows or hides its page.</summary>
+    /// <summary>Helps a pet that is switched off. Otherwise it shows or hides its page, and is pleased when it is not busy with a fight.</summary>
     private void Click(Pet pet)
     {
         if (pet.Action == PetAction.Off) _combat!.HelpReboot();
+        // Quick clicks on an enemy can land on the pet when that enemy disappears: they change nothing.
+        else if (Environment.TickCount64 - GlitchWindow.LastClick < 700) return;
         else if (_panel is not null) _panel.Close();
         else if (pet.Action is PetAction.Idle or PetAction.Walk or PetAction.Dig or PetAction.Hang or PetAction.HangWalk)
         {
             _mood.Show(Emote.Heart, 2);
             OpenGear();
         }
+        else if (pet.InFight) OpenGear();
     }
 
     /// <summary>Same menu on the pet and on the icon next to the clock.</summary>

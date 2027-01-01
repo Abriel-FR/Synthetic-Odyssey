@@ -16,7 +16,7 @@ dotnet run --project src/SyntheticOdyssey.App -c Release
 
 The first launch asks for the name of your pet and a few settings. Then:
 
-- Drag the pet to move it. Click it to please it and see its page: level, stats, equipment, bag and menu. Click it again to hide the page. Drag the page where you like: it opens there from then on.
+- Drag the pet to move it. Click it to please it and see its page, even during a fight: level, stats, equipment, bag and menu. Click it again to hide the page. Drag the page where you like: it opens there from then on.
 - A glitch attacks 40 to 60 seconds after the last fight. Click it to help: one click is worth one blow of the pet.
 - It jumps on low windows, and climbs higher ones by the edge. On a window, only flying glitches attack.
 - When the pet loses, it switches off for 2 to 3 minutes and loses nothing. Click it to start it again sooner.
