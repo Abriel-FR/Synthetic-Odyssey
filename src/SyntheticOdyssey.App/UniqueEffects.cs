@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Media;
 using SyntheticOdyssey.Core;
+using static SyntheticOdyssey.App.EffectShapes;
 
 namespace SyntheticOdyssey.App;
 
@@ -12,13 +13,6 @@ namespace SyntheticOdyssey.App;
 internal sealed class UniqueEffects(nint pet) : IDisposable
 {
     private const double Rate = 24;
-
-    /// <summary>From the darkest to the lightest, in the order of the types of weapons.</summary>
-    private static readonly Color[][] Colors =
-    [
-        Shades(0x0B7F66, 0x24E0B0, 0x9CFFE6, 0xF0FFFA), Shades(0xB8330A, 0xFF7A1F, 0xFFC96B, 0xFFF8E6), Shades(0xB8860A, 0xFFDA1F, 0xFFF37A, 0xFFFFEE),
-        Shades(0x7A0018, 0xFF1E3C, 0xFF8C98, 0xFFF2F3), Shades(0x2F8A12, 0x7CF531, 0xC9FF96, 0xF8FFEE),
-    ];
 
     /// <summary>How long each one lasts, in seconds.</summary>
     private static readonly double[] Lengths = [0.36, 0.32, 0.45, 0.5, 0.5];
@@ -75,7 +69,7 @@ internal sealed class UniqueEffects(nint pet) : IDisposable
     private void Draw(DrawingContext dc, Effect effect)
     {
         double part = Math.Clamp((_time - effect.Start) / Lengths[(int)effect.Type], 0, 1);
-        var colors = Colors[(int)effect.Type];
+        var colors = UniqueColors[(int)effect.Type];
         int side = effect.Target.X < effect.Pet.X ? -1 : 1;
         // The same shape for the whole effect, except for the lightning that jumps from one picture to the next.
         var random = new Random(effect.Seed * 100 + (effect.Type == WeaponType.Fists ? (int)(part * 10) : 0));
@@ -139,121 +133,6 @@ internal sealed class UniqueEffects(nint pet) : IDisposable
                 break;
         }
     }
-
-    /// <summary>The same shape four times, thinner and lighter, over a wide and faint one that makes it glow.</summary>
-    private static (Color Color, double Width)[] Layers(Color[] colors, double width) =>
-        [(Faint(colors[1]), width * 2.1), (colors[0], width * 1.35), (colors[1], width), (colors[2], width * 0.62), (colors[3], width * 0.3)];
-
-    private static void Ring(DrawingContext dc, Point middle, double radius, double width, Color[] colors)
-    {
-        if (width < 0.4) return;
-        foreach (var (color, wide) in Layers(colors, width)) dc.DrawEllipse(null, new Pen(new SolidColorBrush(color), wide), middle, radius, radius);
-    }
-
-    private static void Crescent(DrawingContext dc, Point middle, double radius, int side, double part, Color[] colors, double strength)
-    {
-        double from = -2.1 + 2.2 * Math.Max(0, part * 1.3 - 0.45), to = -2.1 + 3.2 * Out(Math.Min(1, part * 2.2));
-        if (to - from < 0.1) return;
-        const int steps = 18;
-        foreach (var (color, width) in Layers(colors, 17 * strength * (1 - part * 0.6)))
-        {
-            var points = new Point[steps * 2];
-            for (int i = 0; i < steps; i++)
-            {
-                double along = i / (steps - 1.0), angle = from + (to - from) * along, half = width * Math.Sin(Math.PI * Math.Pow(along, 0.7)) / 2;
-                points[i] = On(radius + half * 0.5, angle);
-                points[^(i + 1)] = On(radius - half * 1.5, angle);
-            }
-            Fill(dc, points, color);
-        }
-
-        Point On(double far, double angle) => middle + new Vector(side * far * Math.Cos(angle), far * Math.Sin(angle));
-    }
-
-    /// <summary>Wide in the middle and pointed at both ends.</summary>
-    private static void Lens(DrawingContext dc, Point from, Point to, double width, Color color)
-    {
-        var way = to - from;
-        if (way.Length < 1 || width <= 0) return;
-        var across = new Vector(-way.Y, way.X) / way.Length * width / 2;
-        Fill(dc, [from, from + way * 0.42 + across, to, from + way * 0.58 - across], color);
-    }
-
-    private static void Bolt(DrawingContext dc, Random random, Point from, Point to, double width, Color[] colors)
-    {
-        var way = to - from;
-        int steps = Math.Max(4, (int)(way.Length / 16));
-        var across = new Vector(-way.Y, way.X) / Math.Max(1, way.Length);
-        var line = new StreamGeometry();
-        using (var path = line.Open())
-        {
-            path.BeginFigure(from, false, false);
-            for (int i = 1; i < steps; i++) path.LineTo(from + way * (i / (double)steps) + across * (i % 2 * 2 - 1) * (3 + random.NextDouble() * 9), true, false);
-            path.LineTo(to, true, false);
-        }
-        foreach (var (color, wide) in Layers(colors, width)) dc.DrawGeometry(null, new Pen(new SolidColorBrush(color), wide) { LineJoin = PenLineJoin.Miter }, line);
-    }
-
-    private static void Thread(DrawingContext dc, Point from, Point middle, Point to, double tail, double head, double width, Color[] colors)
-    {
-        const int steps = 14;
-        foreach (var (color, wide) in Layers(colors, width))
-        {
-            var points = new Point[steps * 2];
-            for (int i = 0; i < steps; i++)
-            {
-                double along = i / (steps - 1.0), t = tail + (head - tail) * along;
-                var at = On(t);
-                var way = On(Math.Min(1, t + 0.02)) - On(Math.Max(0, t - 0.02));
-                var across = way.Length < 0.01 ? default : new Vector(-way.Y, way.X) / way.Length * wide * Math.Sqrt(along) / 2;
-                points[i] = at + across;
-                points[^(i + 1)] = at - across;
-            }
-            Fill(dc, points, color);
-            dc.DrawEllipse(new SolidColorBrush(color), null, On(head), wide * 0.62, wide * 0.62);
-        }
-
-        Point On(double t) => new((1 - t) * (1 - t) * from.X + 2 * t * (1 - t) * middle.X + t * t * to.X, (1 - t) * (1 - t) * from.Y + 2 * t * (1 - t) * middle.Y + t * t * to.Y);
-    }
-
-    private static void Star(DrawingContext dc, Random random, Point middle, double radius, Color[] colors)
-    {
-        if (radius < 3) return;
-        double turn = random.NextDouble();
-        foreach (var (color, size) in Layers(colors, radius))
-            Fill(dc, [.. Enumerable.Range(0, 16).Select(i => (Angle: turn + i * Math.PI / 8, Far: size * (i % 2 == 1 ? 0.2 : i % 4 == 0 ? 1 : 0.55)))
-                .Select(point => middle + new Vector(Math.Cos(point.Angle), Math.Sin(point.Angle)) * point.Far)], color);
-    }
-
-    private static void Sparks(DrawingContext dc, Random random, Point from, double part, Color[] colors, int count, int side, double far)
-    {
-        for (int i = 0; i < count; i++)
-        {
-            double angle = (random.NextDouble() - 0.5) * 2.4 - 0.2, reach = far * (0.35 + random.NextDouble() * 0.65), length = (8 + random.NextDouble() * 12) * (1 - part);
-            var way = new Vector(side * Math.Cos(angle), Math.Sin(angle));
-            var at = from + way * (8 + reach * Out(part)) + new Vector(0, 34 * part * part);
-            if (length < 1.5) continue;
-            Lens(dc, at, at + way * length * 1.2, 5.5 * (1 - part * 0.5), colors[1]);
-            Lens(dc, at, at + way * length, 2.6 * (1 - part * 0.5), colors[3]);
-        }
-    }
-
-    private static void Fill(DrawingContext dc, Point[] points, Color color)
-    {
-        var shape = new StreamGeometry();
-        using (var path = shape.Open())
-        {
-            path.BeginFigure(points[0], isFilled: true, isClosed: true);
-            path.PolyLineTo(points[1..], false, false);
-        }
-        dc.DrawGeometry(new SolidColorBrush(color), null, shape);
-    }
-
-    /// <summary>Fast at first, then slower.</summary>
-    private static double Out(double part) => 1 - Math.Pow(1 - part, 3);
-
-    private static Color Faint(Color color) => Color.FromArgb(60, color.R, color.G, color.B);
-    private static Color[] Shades(params int[] colors) => Array.ConvertAll(colors, color => Color.FromRgb((byte)(color >> 16), (byte)(color >> 8), (byte)color));
 
     /// <summary>In front of the pet and of the enemies.</summary>
     private sealed class Window(nint pet) : SpriteWindow(null, 0, pet, takesClicks: false)

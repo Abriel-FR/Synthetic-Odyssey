@@ -13,6 +13,9 @@ internal sealed class PetAnimator
     /// <summary>First picture of the crash and of the landing after a jump, in the animations they belong to.</summary>
     private const int LandingFrame = 25, FallLoop = 6, FallPeriod = 16;
 
+    /// <summary>Length of the animations that come before another one.</summary>
+    private const int AgainFrames = 8, TurnOverFrames = 10, IgniteFrames = 6;
+
     private PetAction _action = PetAction.Fall, _before = PetAction.Fall;
     private static readonly PetTuning Tuning = new();
 
@@ -32,7 +35,7 @@ internal sealed class PetAnimator
         {
             // Its weapon is still out when it only had the time to land or to get up.
             _calm = _action == PetAction.Idle && (_calmFrom || _idleFor > 10 / Rate);
-            _calmFrom = _action is PetAction.Walk or PetAction.Celebrate or PetAction.Turn or PetAction.Dig;
+            _calmFrom = _action is PetAction.Walk or PetAction.Dash or PetAction.Celebrate or PetAction.Turn or PetAction.Dig;
             _before = _action;
             _action = pet.Action;
             _turnedFor = TurnLength;
@@ -85,11 +88,15 @@ internal sealed class PetAnimator
 
             case PetAction.Crouch:
                 return Of("jump", Math.Min(1 + at, 7));
+            case PetAction.Jump when pet.SecondJumpAgo * Rate < AgainFrames:
+                return Of("again", (int)(pet.SecondJumpAgo * Rate));
             case PetAction.Jump:
                 double speed = pet.RisingSpeed;
                 return Of("jump", speed > 0 ? Math.Min(8 + at, 14) : Math.Clamp(15 + (int)(-speed / 90), 15, LandingFrame - 1));
             case PetAction.Climb:
                 return Of("climb", Math.Min(at, 45)) with { ShiftX = -pet.Facing * 31.8 };
+            case PetAction.Fall when pet.FromCeiling:
+                return at < TurnOverFrames ? Of("turnover", at) : Of("fall", FallLoop + (at - TurnOverFrames) % FallPeriod);
             case PetAction.Fall:
                 return Of("fall", at < FallLoop ? at : FallLoop + (at - FallLoop) % FallPeriod);
             case PetAction.Land:
@@ -101,6 +108,26 @@ internal sealed class PetAnimator
             case PetAction.Carried:
                 return Of("carried", at % 32);
 
+            case PetAction.Dash:
+                return Of("dash", Math.Min(at, 17));
+            case PetAction.Grapple:
+                return Of("throw", Math.Min(at, 9));
+            case PetAction.Reel:
+                return Of("reel", at % 12);
+            case PetAction.Glide:
+                return at < IgniteFrames ? Of("ignite", at) : Of("glide", (at - IgniteFrames) % 16);
+            case PetAction.Flip:
+                return Of("flip", Math.Min(at, 15));
+            case PetAction.Hang:
+                return Of("hang", at % 24);
+            case PetAction.HangWalk: // like the walk
+                double under = pet.Stride * Rate;
+                return Of("hangwalk", (int)under % 24) with { ShiftX = -pet.Facing * (under - Math.Floor(under)) * 62.5 / Rate };
+            case PetAction.HangTurn:
+                return Of("hangturn", Math.Min(at, 13));
+
+            case PetAction.Block:
+                return Of("block", Math.Min(at, 11));
             case PetAction.Guard:
                 if (combat.PetHitAgo < HitLength) return Of("hit", (int)(combat.PetHitAgo * Rate));
                 if (_turnedFor < TurnLength) return Of("hop", (int)(_turnedFor * Rate), -pet.Facing);
@@ -133,7 +160,7 @@ internal sealed class PetAnimator
         {
             PetAction.Walk => 12,
             PetAction.HoldOn => 19,
-            PetAction.Celebrate or PetAction.Turn or PetAction.Dig => 0,
+            PetAction.Celebrate or PetAction.Turn or PetAction.Dig or PetAction.Dash => 0,
             _ => 10,
         };
         if (at < back - 10) return Of("jump", 32 + at);

@@ -11,6 +11,7 @@ namespace SyntheticOdyssey.App;
 /// To see fights: --fight (one after another, with a short reboot), --lose (the pet loses the first time it is hit).
 /// To see loot: --loot (short pauses between fights, an item after each one, of any set).
 /// To see an event again and again: its name, such as --merchant, which also gives credits. --uniques puts the five unique weapons in the bag.
+/// To see the abilities: --abilities gives them all, and the pet uses them often.
 /// With all of these, nothing the pet earns is saved.
 /// For measuring: --idle (never walks), --walk (never rests), --paused (starts paused).
 /// </summary>
@@ -34,6 +35,10 @@ public static class Program
         if (args.Contains("--idle")) tuning = tuning with { MinRest = 1e9, MaxRest = 1e9 };
         if (args.Contains("--walk")) tuning = tuning with { MinRest = 0, MaxRest = 0.05, MinWalk = 1e9, MaxWalk = 1e9 };
 
+        bool abilities = args.Contains("--abilities");
+        if (abilities)
+            tuning = tuning with { MinStrollDash = 6, MaxStrollDash = 12, HighWindowChance = 1, CeilingChance = 1, MinHang = 8, MaxHang = 14, HangEvery = 12 };
+
         var combat = new CombatTuning();
         if (args.Contains("--fight")) combat = combat with { MinCalm = 0, MaxCalm = 0.5, MinReboot = 3, MaxReboot = 3 };
         var progress = new ProgressTuning();
@@ -52,7 +57,7 @@ public static class Program
             props = props with { PlaceLevels = [.. props.PlaceLevels.Select((_, i) => i <= place ? 1 : int.MaxValue)], MinReplace = 3, MaxReplace = 6, MinPetBreak = 10, MaxPetBreak = 20 };
         EventKind? tried = Enum.GetValues<EventKind>().Cast<EventKind?>().FirstOrDefault(kind => args.Contains("--" + kind.ToString()!.ToLowerInvariant()));
         bool uniques = args.Contains("--uniques");
-        bool trial = uniques || place >= 0 || tried is not null || args.Contains("--loot") || args.Contains("--fight") || args.Contains("--lose");
+        bool trial = uniques || abilities || place >= 0 || tried is not null || args.Contains("--loot") || args.Contains("--fight") || args.Contains("--lose");
         if (args.Contains("--idle") || args.Contains("--walk")) combat = combat with { MinCalm = 1e9, MaxCalm = 1e9 };
 
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
@@ -66,6 +71,7 @@ public static class Program
             if (!welcome.Saved) return;
         }
         if (tried == EventKind.Merchant) data = data with { Gear = (data.Gear ?? new SavedGear()) with { Credits = 5000 } };
+        if (abilities) data = data with { Gear = (data.Gear ?? new SavedGear()) with { Abilities = [.. AbilityInfo.All.Select(_ => AbilityInfo.MaxRank)] } };
         if (uniques)
             data = data with { Gear = (data.Gear ?? new SavedGear()) with { Bag = [.. Looks.Uniques.Select(look => new SavedItem { Slot = (int)Slot.Weapon, Look = look.Id, Rarity = (int)Rarity.Unique, New = true }), .. data.Gear?.Bag ?? []] } };
         if (otherFolder is null) Autostart.Refresh();
