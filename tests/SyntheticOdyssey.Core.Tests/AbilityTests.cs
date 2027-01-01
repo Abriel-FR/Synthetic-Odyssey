@@ -180,6 +180,12 @@ public class AbilityTests(Xunit.Abstractions.ITestOutputHelper output)
                     windows[0] = new(id, new Box(box.Left + dx, box.Top + dy, box.Right + dx, box.Bottom + dy));
                 }
                 map = Map([.. windows]);
+                if (i % 900 == 899)
+                {
+                    pet.PickUp();
+                    pet.CarryTo(random.Next(40, 1880), random.Next(200, 1032));
+                    pet.Release();
+                }
                 pet.Step(Tick, map);
                 // A window can carry it out for a moment.
                 outside = pet.X is >= 0 and <= 1920 && pet.Y <= 1032 ? 0 : outside + 1;
@@ -460,5 +466,101 @@ public class AbilityTests(Xunit.Abstractions.ITestOutputHelper output)
         }
         Assert.True(hung);
         Assert.InRange(time, 29, 35);
+    }
+
+    // ---- Put down by its owner ----
+
+    /// <summary>The usual chances would say no to everything.</summary>
+    private static readonly PetTuning Never = Tuning with { HighWindowChance = 0, CeilingChance = 0 };
+
+    private static Pet PutDown(double x, double y, Abilities abilities, DesktopMap map, int seed = 1, PetTuning? tuning = null)
+    {
+        var pet = NewPet(100, 1032, abilities, tuning ?? Never, seed);
+        RunUntil(pet, map, () => false, 1);
+        pet.PickUp();
+        pet.CarryTo(x, y);
+        pet.Release();
+        return pet;
+    }
+
+    [Theory]
+    [InlineData(540)] [InlineData(900)] [InlineData(1260)]
+    public void Hangs_at_once_under_the_window_where_its_owner_puts_it(double x)
+    {
+        var map = Map(Win(1, 500, 300, 1300, 700));
+        for (int seed = 1; seed <= 10; seed++)
+        {
+            var pet = PutDown(x, 1000, With(Ability.MagneticBoots), map, seed);
+            Assert.True(RunUntil(pet, map, () => pet.UpsideDown, 2));
+            Assert.Equal(x, pet.X, 3);
+            // Once. Then its own walk goes on, with the usual wait.
+            Assert.True(RunUntil(pet, map, () => pet.Action == PetAction.Land, 60));
+            Assert.False(RunUntil(pet, map, () => pet.UpsideDown, 60));
+        }
+        var alone = NewPet(x, 1032, With(Ability.MagneticBoots), Never);
+        Assert.False(RunUntil(alone, map, () => alone.UpsideDown, 60));
+    }
+
+    [Theory]
+    [InlineData(450)] [InlineData(480)] [InlineData(390)]
+    public void Hangs_from_the_hand_of_its_owner_close_under_a_window(double y)
+    {
+        var map = Map(Win(1, 500, 100, 1300, 300)); // too high from the taskbar
+        var pet = PutDown(900, y, With(Ability.MagneticBoots), map);
+        Assert.True(RunUntil(pet, map, () => { Assert.NotEqual(PetAction.Land, pet.Action); return pet.UpsideDown; }, 1));
+        Assert.Equal(300, pet.Y);
+        var far = PutDown(900, 700, With(Ability.MagneticBoots), map);
+        Assert.False(RunUntil(far, map, () => far.UpsideDown, 30));
+    }
+
+    [Theory]
+    [InlineData(Ability.DoubleJump, 540, 500)] [InlineData(Ability.DoubleJump, 540, 800)] [InlineData(Ability.DoubleJump, 540, 1500)]
+    [InlineData(Ability.GrapplingHook, 850, 500)] [InlineData(Ability.GrapplingHook, 850, 800)] [InlineData(Ability.GrapplingHook, 850, 1500)]
+    public void Gets_onto_the_high_window_where_its_owner_puts_it(Ability ability, double height, double x)
+    {
+        var map = Map(Win(1, 700, 1032 - height, 1300, 1032 - height + 250));
+        for (int seed = 1; seed <= 10; seed++)
+        {
+            var pet = PutDown(x, 1000, With(ability, 3), map, seed);
+            Assert.True(RunUntil(pet, map, () => pet.Action == PetAction.Climb, 15));
+            Assert.Equal(x < 1000, pet.X < 1000); // by the nearest edge
+        }
+        var alone = NewPet(x, 1032, With(ability, 3), Never);
+        Assert.False(RunUntil(alone, map, () => alone.Y < 1000, 60));
+        var none = PutDown(x, 1000, new Abilities(), map);
+        Assert.False(RunUntil(none, map, () => none.Y < 1000 && none.Action != PetAction.Fall, 60));
+    }
+
+    [Fact]
+    public void Walks_under_a_window_in_front_of_the_ones_behind()
+    {
+        // The one behind shows under the first one, down to the taskbar for the second map.
+        foreach (double bottom in new[] { 740.0, 1032 })
+        {
+            var map = Map(Win(1, 500, 300, 1300, 650), Win(2, 700, 400, 1000, bottom));
+            var tuning = Never with { MinHang = 30, MaxHang = 30 };
+            var pet = PutDown(850, 1000, With(Ability.MagneticBoots, 3), map, tuning: tuning);
+            Assert.True(RunUntil(pet, map, () => pet.UpsideDown, 2));
+            double left = pet.X, right = pet.X;
+            RunUntil(pet, map, () => { (left, right) = (Math.Min(left, pet.X), Math.Max(right, pet.X)); return !pet.UpsideDown; });
+            Assert.True(right - left > 300, $"Only from {left:F0} to {right:F0}.");
+            Assert.True(RunUntil(pet, map, () => pet.Action == PetAction.Walk && pet.Y == 1032, 15));
+        }
+        // But never through one that is in front of it.
+        var hidden = Map(Win(2, 700, 700, 1000, 800), Win(1, 500, 300, 1300, 650));
+        var under = PutDown(850, 1000, With(Ability.MagneticBoots, 3), hidden);
+        Assert.True(RunUntil(under, hidden, () => under.UpsideDown || under.Action == PetAction.Walk, 30));
+        Assert.NotEqual(650, under.Y);
+    }
+
+    [Fact]
+    public void Forgets_where_it_was_put_when_a_fight_begins()
+    {
+        var map = Map(Win(1, 700, 300, 1300, 500));
+        var pet = PutDown(500, 1000, With(Ability.GrapplingHook, 3), map);
+        RunUntil(pet, map, () => pet.Action == PetAction.Walk, 10);
+        Assert.True(RunUntil(pet, map, () => { pet.Guard(1); return pet.Ready; }, 5));
+        pet.StandDown();
+        Assert.False(RunUntil(pet, map, () => pet.Y < 1000, 60));
     }
 }
