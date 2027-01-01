@@ -393,8 +393,21 @@ The `.exe` goes from 19.9 to 36.7 MB: 16 more weapons, and 8 more moves drawn fo
 - [x] Models of the six animations, approved by Abriel-FR on 2027-01-01, who asks for rich effects: lightning, shock waves, particles
 - [ ] Model of the screen, approved by Abriel-FR
 - [ ] Screen to unlock and improve an ability
-- [ ] Pictures of the six abilities, and abilities in the game
-- [ ] RAM and CPU measured
+- [x] Pictures of the six abilities on every outfit and weapon, with their effects in the color of the weapon
+- [x] Abilities in the game, with their page in the gear panel
+- [x] RAM and CPU measured
+- [ ] Approved by Abriel-FR
+
+**Measured result** (Ryzen 5 3600, 24 seconds per measurement, next to the sprint 10 version):
+
+| Action | Private RAM, sprint 10 | Private RAM, sprint 11 | CPU, sprint 10 | CPU, sprint 11 |
+| --- | --- | --- | --- | --- |
+| Rest | 15.9 MB | 15.8 MB | 1.4% | 1.0% |
+| Walk | 16.4 MB | 15.9 MB | 1.3% | 1.1% |
+| Fight | 23.1 MB | 23.7 MB | 3.2% | 3.6% |
+| Abilities used without a stop (`--abilities`) | | 27.6 MB | | 2.8% |
+
+The CPU is in % of one core. The program goes from 44.4 to 51.4 MB, because of the pictures of the six abilities.
 
 | Level | Ability | What it does | Cores for ranks 1, 2, 3 | What the ranks change |
 | --- | --- | --- | --- | --- |

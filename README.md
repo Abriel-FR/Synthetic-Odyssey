@@ -28,7 +28,7 @@ The first launch asks for the name of your pet and a few settings. Then:
 - Right-click it, or click its icon next to the clock, to open its page or its menu, pause it or quit. Windows may keep that icon behind the `^` arrow.
 - It hides by itself while a game, a video or a presentation is full screen.
 
-To see fights without waiting, quit your pet, then add options: `--fight` for one fight after another, `--lose` to see a defeat, `--loot` for a piece of equipment after each fight, and `--scrapyard`, `--alley` or `--laboratory` for the props of a place, which then come back after a few seconds, and `--stairs`, `--wave`, `--chest`, `--thief`, `--boss` or `--duel` for one event again and again. `--merchant` brings the merchant back after each visit and gives 5,000 credits, and `--uniques` puts the five unique weapons in the bag. What the pet earns with them is not saved.
+To see fights without waiting, quit your pet, then add options: `--fight` for one fight after another, `--lose` to see a defeat, `--loot` for a piece of equipment after each fight, and `--scrapyard`, `--alley` or `--laboratory` for the props of a place, which then come back after a few seconds, and `--stairs`, `--wave`, `--chest`, `--thief`, `--boss` or `--duel` for one event again and again. `--merchant` brings the merchant back after each visit and gives 5,000 credits, `--uniques` puts the five unique weapons in the bag, and `--abilities` gives the six abilities at their last rank. What the pet earns with them is not saved.
 
 ```powershell
 dotnet run --project src/SyntheticOdyssey.App -c Release -- --fight
