@@ -306,7 +306,9 @@ internal sealed class PetWindow : SpriteWindow
             PetAction.Dash or PetAction.Reel or PetAction.Glide or PetAction.Flip => 60,
             _ => 30,
         };
-        var interval = TimeSpan.FromSeconds(1 / framesPerSecond);
+        // Windows makes a wait of 33 ms last 47 ms, which skips pictures: a walk waits for its next picture instead.
+        bool paced = framesPerSecond == 30 && _combat.Glitches.Count == 0 && _eventWindow?.Fast != true;
+        var interval = TimeSpan.FromSeconds(paced ? _animator.NextPicture(pet) + 0.001 : 1 / framesPerSecond);
         if (_timer.Interval != interval) _timer.Interval = interval;
     }
 

@@ -447,6 +447,8 @@ Ideas and requests not yet placed in a sprint. Add them here, sort them between 
 - Game sounds (off by default)
 - Possible public release
 
+**After version 1.0.0:** the walk no longer skips pictures. It has 24 a second, and Windows only woke the game 21 times: about one picture in eight was missing. The game now wakes up for each picture of a walk. While the pet walks, the processor goes from 1.9 to 2.3% of one core.
+
 ## Keeping this up to date
 
 - **New idea:** one line in the backlog.
