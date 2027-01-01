@@ -102,10 +102,13 @@ public sealed class Glitch(GlitchKind kind, double x, double y, int side, int he
     /// <summary>The owner clicked too early on this attack, and cannot parry it any more.</summary>
     public bool ParryMissed { get; internal set; }
 
+    /// <summary>The pet blocks every hit of this attack.</summary>
+    internal bool Blocked { get; set; }
+
     /// <param name="attack">Instead of one of its kind.</param>
     internal void WindUp(GlitchAttack? attack = null)
     {
-        ParryMissed = false;
+        ParryMissed = Blocked = false;
         Attack = attack ?? (OwnNext ? GlitchAttack.Of(Kind) : GlitchAttack.Plain);
         OwnNext = !OwnNext;
         HitsMade = 0;

@@ -32,6 +32,7 @@ internal sealed class PetWindow : SpriteWindow
     private readonly List<GlitchWindow> _glitchWindows = [];
     private readonly SkillEffects _effects;
     private readonly UniqueEffects _uniqueEffects;
+    private readonly MoveEffects _moveEffects;
     private readonly PropWindows _propWindows;
     private readonly EventMarks _eventMarks = new();
     private readonly EventKind? _tried;
@@ -84,6 +85,7 @@ internal sealed class PetWindow : SpriteWindow
         _tried = tried;
         _effects = new SkillEffects(Handle);
         _uniqueEffects = new UniqueEffects(Handle);
+        _moveEffects = new MoveEffects(Handle);
         _propWindows = new PropWindows(Handle);
         StartGame();
         _pausedByOwner = paused;
@@ -138,6 +140,7 @@ internal sealed class PetWindow : SpriteWindow
         foreach (var window in _glitchWindows) window.Dispose();
         _effects.Dispose();
         _uniqueEffects.Dispose();
+        _moveEffects.Dispose();
         _propWindows.Dispose();
         _eventWindow?.Dispose();
         Dispose();
@@ -160,7 +163,7 @@ internal sealed class PetWindow : SpriteWindow
         if (sameScreen) return;
 
         _panel?.Close();
-        _pet = new Pet(tuning, Random.Shared, screen.Area.Left + screen.Area.Width * _data.PetPosition, screen.Area.Top + tuning.Height);
+        _pet = new Pet(tuning, Random.Shared, screen.Area.Left + screen.Area.Width * _data.PetPosition, screen.Area.Top + tuning.Height, _inventory.Abilities);
         _combat = new Combat(_tuning.Combat.ScaledBy(screen.Scale), _progress, _inventory, Random.Shared);
         _combat.Won += _loot.FightWon;
         _props = new Props(_tuning.Props, screen.Scale, _progress, _inventory, Random.Shared);
@@ -181,6 +184,7 @@ internal sealed class PetWindow : SpriteWindow
             _glitchWindows.Clear();
             _effects.Dispose();
             _uniqueEffects.Dispose();
+            _moveEffects.Dispose();
             _propWindows.Dispose();
             _eventWindow?.Dispose();
             _eventWindow = null;
@@ -280,6 +284,7 @@ internal sealed class PetWindow : SpriteWindow
         ShowGlitches(real);
         _effects.Update(pet, _combat, _inventory[Slot.Module], _screen.Scale);
         _uniqueEffects.Update(seconds, pet, _combat, _inventory.Weapon.Type, _screen.Scale);
+        _moveEffects.Update(seconds, pet, _combat, _events!.Current as ThiefEvent, _inventory.Outfit, Sheet, _animator.PictureOf(pet, _combat, _mood.Emote), _screen.Scale);
         _propWindows.Update(seconds, _props, pet, map.Ground, _screen.Scale);
         ShowEvent();
         if (_panel is ShopPanel shop)
@@ -298,6 +303,7 @@ internal sealed class PetWindow : SpriteWindow
             _ when _eventWindow?.Fast == true => 30,
             PetAction.Idle or PetAction.Off when _combat.Glitches.Count == 0 && !_props.Moving && !_events!.Moving && pet.ActionTime > 1.5 => 12,
             PetAction.Jump or PetAction.Fall or PetAction.HoldOn or PetAction.Carried => 60,
+            PetAction.Dash or PetAction.Reel or PetAction.Glide or PetAction.Flip => 60,
             _ => 30,
         };
         var interval = TimeSpan.FromSeconds(1 / framesPerSecond);
@@ -354,7 +360,8 @@ internal sealed class PetWindow : SpriteWindow
     {
         double scale = _screen.Scale;
         var picture = _animator.PictureOf(pet, combat, _mood.Emote);
-        var over = combat.PinnedFor > 0 ? StatusMarks.Arcs(combat.PinnedFor, scale) : _mood.Emote != Emote.None ? EmoteBubble.Picture(_mood.Emote, null, _mood.EmoteTime, pet.Facing, scale)
+        // No bubble while it is upside down: it would be over the window.
+        var over = pet.UpsideDown || pet.Action == PetAction.Flip ? null : combat.PinnedFor > 0 ? StatusMarks.Arcs(combat.PinnedFor, scale) : _mood.Emote != Emote.None ? EmoteBubble.Picture(_mood.Emote, null, _mood.EmoteTime, pet.Facing, scale)
             : EmoteBubble.Picture(Emote.None, _events!.Announcing ? _events.Current!.Kind : null, _newsTime, pet.Facing, scale);
         Show(new Scene(Sheet![picture.Clip], picture.Frame, picture.Facing, combat.Fighting ? combat.PetHealth / (double)combat.PetMaxHealth : -1, BarY, 0, over),
             pet.X + picture.ShiftX * scale, pet.Y, scale);
@@ -477,16 +484,19 @@ internal sealed class PetWindow : SpriteWindow
         _pet?.Release();
     }
 
-    /// <summary>Helps a pet that is switched off. Otherwise it is pleased, and shows or hides its page.</summary>
+    /// <summary>Helps a pet that is switched off. Otherwise it shows or hides its page, and is pleased when it is not busy with a fight.</summary>
     private void Click(Pet pet)
     {
         if (pet.Action == PetAction.Off) _combat!.HelpReboot();
+        // Quick clicks on an enemy can land on the pet when that enemy disappears: they change nothing.
+        else if (Environment.TickCount64 - GlitchWindow.LastClick < 700) return;
         else if (_panel is not null) _panel.Close();
-        else if (pet.Action is PetAction.Idle or PetAction.Walk or PetAction.Dig)
+        else if (pet.Action is PetAction.Idle or PetAction.Walk or PetAction.Dig or PetAction.Hang or PetAction.HangWalk)
         {
             _mood.Show(Emote.Heart, 2);
             OpenGear();
         }
+        else if (pet.InFight) OpenGear();
     }
 
     /// <summary>Same menu on the pet and on the icon next to the clock.</summary>

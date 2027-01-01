@@ -34,6 +34,9 @@ public sealed record SavedGear
 
     /// <summary>Seconds left of each boost. Null in a save from before the merchant.</summary>
     public List<double>? Boosts { get; set; }
+
+    /// <summary>Rank of each ability. Null in a save from before them.</summary>
+    public List<int>? Abilities { get; set; }
     public List<SavedItem?>? Worn { get; set; }
     public List<SavedItem?>? Bag { get; set; }
 }

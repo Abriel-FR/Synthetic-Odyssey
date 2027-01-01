@@ -290,6 +290,9 @@ public sealed class ThiefEvent : GameEvent
     /// <summary>Seconds since the last click that touched it. Each one makes it drop a piece of scrap, which the pet already has.</summary>
     public double HitAgo { get; private set; } = double.PositiveInfinity;
 
+    /// <summary>Seconds since the pet last tackled it with its dash, which counts as a click.</summary>
+    public double TackledAgo { get; private set; } = double.PositiveInfinity;
+
     /// <summary>It runs away from a click, too fast to be clicked again.</summary>
     public bool Dashing => HitAgo < _tuning.DashLength;
 
@@ -299,6 +302,13 @@ public sealed class ThiefEvent : GameEvent
     {
         if (Phase is not (EventPhase.Waiting or EventPhase.Running) || Dashing) return;
         if (Phase == EventPhase.Waiting) Begin(EventPhase.Running);
+        TakeHit();
+    }
+
+    private protected override void Leave(Pet pet) => pet.Chase = null;
+
+    private void TakeHit()
+    {
         HitAgo = 0;
         Health--;
         _inventory.Receive(1, 0);
@@ -314,7 +324,13 @@ public sealed class ThiefEvent : GameEvent
     private protected override void Update(double seconds, Pet pet, Combat combat, DesktopMap map)
     {
         HitAgo += seconds;
+        TackledAgo += seconds;
         Y = map.Ground;
+        if (Phase == EventPhase.Running && !Dashing && pet.Tackles(X, _halfWidth))
+        {
+            TackledAgo = 0;
+            TakeHit();
+        }
         if (Phase == EventPhase.Running && PhaseTime > _tuning.ChaseLength) Begin(EventPhase.Leave);
         if (Phase is not (EventPhase.Waiting or EventPhase.Running))
         {
@@ -333,6 +349,7 @@ public sealed class ThiefEvent : GameEvent
         double left = map.Area.Left + _halfWidth, right = map.Area.Right - _halfWidth;
         if (X <= left) (X, Facing) = (left, 1);
         else if (X >= right) (X, Facing) = (right, -1);
+        if (runs) pet.Chase = X;
     }
 
     private double Between(double min, double max) => min + _random.NextDouble() * (max - min);
