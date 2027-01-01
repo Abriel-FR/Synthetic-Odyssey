@@ -37,6 +37,8 @@ public static class Sprites
     /// <summary>False for what is only a picture: a piece of scrap, the cache or an effect.</summary>
     public static bool TakesClicks(IntPtr window) { return (GetWindowLongW(window, -20) & 0x20) == 0; }
 
+    public static int Top(IntPtr window) { Rect rect; return GetWindowRect(window, out rect) ? rect.Top : 0; }
+
     private static void Post(IntPtr window, uint message) { PostMessageW(window, message, IntPtr.Zero, IntPtr.Zero); }
 
     public static void Click(IntPtr window) { Post(window, 0x201); Post(window, 0x202); }
