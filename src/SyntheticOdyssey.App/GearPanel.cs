@@ -7,7 +7,6 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
-using System.Windows.Threading;
 using SyntheticOdyssey.Core;
 
 namespace SyntheticOdyssey.App;
@@ -21,19 +20,18 @@ internal sealed record MenuActions(Func<Settings> Settings, Action<Settings> App
 /// </summary>
 internal sealed class GearPanel : PanelWindow
 {
-    private const double StatsWidth = 324, SideWidth = 452, Cut = 18;
-    private static readonly string[] StatNames = ["Health", "Attack", "Defense", "Speed", "Luck"];
-    private static readonly Brush Tile = Theme.Gradient("#465368", "#333D4E"), TileOver = Theme.Gradient("#55647C", "#3F4B5F"), Stage = Theme.Gradient("#232B37", "#12161D");
+    private const double StatsWidth = 324, SideWidth = 452;
+    private static readonly Brush Stage = Theme.Gradient("#232B37", "#12161D");
 
     private readonly Progress _progress;
     private readonly Inventory _inventory;
     private readonly MenuActions _menu;
-    private readonly ItemPictures _pictures = new();
+    private readonly ItemViews _views = new();
     private readonly Border _stats, _side;
-    private readonly Border _message = new() { Background = Theme.Dark, BorderThickness = new Thickness(4, 0, 0, 0), Padding = new Thickness(12, 5, 14, 6), CornerRadius = new CornerRadius(4), HorizontalAlignment = HorizontalAlignment.Center, Visibility = Visibility.Hidden, MinHeight = 34 };
-    private readonly DispatcherTimer _messageTimer = new() { Interval = TimeSpan.FromSeconds(5) };
+    private readonly Message _message = new();
 
     private Item? _selected;
+    private int _boostMinutes;
     private bool _confirmRecycle, _confirmStartOver, _menuShown, _sideShown = true;
     private BitmapSource? _doll;
     private Outfit? _dollOutfit;
@@ -49,19 +47,14 @@ internal sealed class GearPanel : PanelWindow
         Typography.SetNumeralAlignment(this, FontNumeralAlignment.Tabular);
 
         _stats = new Border { Width = StatsWidth, Background = Theme.Dark, Padding = new Thickness(16, 12, 16, 16) };
-        _stats.SizeChanged += (_, e) => _stats.Clip = Corners(e.NewSize, bottomLeft: true);
+        _stats.SizeChanged += (_, e) => _stats.Clip = Theme.Corners(e.NewSize, bottomLeft: true);
         _side = new Border { Width = SideWidth, Background = Theme.Side, BorderBrush = Theme.Color("#050709"), BorderThickness = new Thickness(2, 0, 0, 0) };
-        _side.SizeChanged += (_, e) => _side.Clip = Corners(e.NewSize, bottomLeft: false);
+        _side.SizeChanged += (_, e) => _side.Clip = Theme.Corners(e.NewSize, topRight: true);
         Content = new StackPanel
         {
             Children = { new StackPanel { Orientation = Orientation.Horizontal, Children = { _stats, _side } }, _message.At(top: 8) },
         };
 
-        _messageTimer.Tick += (_, _) =>
-        {
-            _messageTimer.Stop();
-            _message.Visibility = Visibility.Hidden;
-        };
         KeyDown += (_, e) => { if (e.Key == Key.Escape) Close(); };
         Closing += (_, _) => KeepName();
         _selected = inventory.Bag.FirstOrDefault() ?? inventory[Slot.Weapon];
@@ -77,6 +70,12 @@ internal sealed class GearPanel : PanelWindow
         if (!_menuShown) DrawSide(); // the owner may be typing in the menu
     }
 
+    /// <summary>To call often: it only draws the time of the boosts again when it changed.</summary>
+    public void Update()
+    {
+        if (ItemViews.BoostMinutes(_inventory) != _boostMinutes) DrawStats();
+    }
+
     public void ShowMenu()
     {
         _sideShown = _menuShown = true;
@@ -89,7 +88,8 @@ internal sealed class GearPanel : PanelWindow
     {
         if (find.Item is not { } item)
         {
-            Say($"Found: {find.Scrap} scrap{(find.Cores > 0 ? $", {Cores(find.Cores)}" : "")}", Theme.Glow);
+            string[] parts = [find.Scrap > 0 ? $"{find.Scrap} scrap" : "", find.Cores > 0 ? ItemViews.Cores(find.Cores) : "", find.Credits > 0 ? ItemViews.Credits(find.Credits) : ""];
+            Say($"Found: {string.Join(", ", parts.Where(part => part.Length > 0))}", Theme.Glow);
             return;
         }
         string text = find.Equipped ? $"{item.Name} found and equipped" : $"Found: {item.Name}, {Theme.NameOf(item.Rarity)}";
@@ -97,28 +97,7 @@ internal sealed class GearPanel : PanelWindow
         Say(text, Theme.Of(item.Rarity));
     }
 
-    public void Say(string text, Brush color)
-    {
-        _message.Child = Theme.Write(text);
-        _message.BorderBrush = color;
-        _message.Visibility = Visibility.Visible;
-        _messageTimer.Stop();
-        _messageTimer.Start();
-    }
-
-    private static Geometry Corners(Size size, bool bottomLeft)
-    {
-        double w = size.Width, h = size.Height;
-        Point[] points = bottomLeft ? [new(0, 0), new(w, 0), new(w, h), new(Cut, h), new(0, h - Cut)] : [new(0, 0), new(w - Cut, 0), new(w, Cut), new(w, h), new(0, h)];
-        var shape = new StreamGeometry();
-        using (var context = shape.Open())
-        {
-            context.BeginFigure(points[0], isFilled: true, isClosed: true);
-            context.PolyLineTo(points[1..], isStroked: false, isSmoothJoin: false);
-        }
-        shape.Freeze();
-        return shape;
-    }
+    public void Say(string text, Brush color) => _message.Say(text, color);
 
     // The left side.
 
@@ -161,11 +140,9 @@ internal sealed class GearPanel : PanelWindow
                 Theme.Write($"+{_inventory.Tuning.SetBonus:0%} {Inventory.BonusStat(set)}{(complete ? "" : " when complete")}", complete ? Theme.Up : Theme.Quiet, 13)),
         });
 
-        int[] own = Values(_progress.Stats), total = Values(_inventory.Total(_progress.Stats));
-        var table = new Grid { ColumnDefinitions = { new ColumnDefinition(), new ColumnDefinition { Width = GridLength.Auto }, new ColumnDefinition { Width = new GridLength(62) } } }.At(top: 5, bottom: 10);
-        for (int i = 0; i < own.Length; i++)
-            AddRow(table, 1.5, Theme.Write(StatNames[i], Theme.Label), Theme.Write($"{total[i]}", bold: true), Theme.Write(total[i] > own[i] ? $"+{total[i] - own[i]}" : "", Theme.Up));
-        page.Children.Add(table);
+        page.Children.Add(ItemViews.Totals(_progress.Stats, _inventory.Total(_progress.Stats)));
+        _boostMinutes = ItemViews.BoostMinutes(_inventory);
+        if (ItemViews.Boosts(_inventory) is { } boosts) page.Children.Add(boosts.At(bottom: 6));
 
         page.Children.Add(new FlatButton(_sideShown ? "Hide inventory" : "Inventory and menu", () =>
         {
@@ -203,7 +180,7 @@ internal sealed class GearPanel : PanelWindow
     private UIElement MakeInventory()
     {
         var bag = _inventory.Bag;
-        var purse = new StackPanel { Orientation = Orientation.Horizontal, Children = { Amount(Theme.ScrapIcon(16), _inventory.Scrap, "Scrap"), Amount(Theme.CoreIcon(17), _inventory.Cores, "Cores") } };
+        var purse = new StackPanel { Orientation = Orientation.Horizontal, Children = { ItemViews.Amount(Theme.ScrapIcon(16), _inventory.Scrap, "Scrap"), ItemViews.Amount(Theme.CoreIcon(17), _inventory.Cores, "Cores").At(18), ItemViews.Amount(Theme.CreditIcon(18), _inventory.Credits, "Credits").At(18) } };
         var line = Theme.Ends(purse, Theme.Write($"{bag.Count} / {Inventory.Capacity}", bold: true)).At(16, 10, 16, 8);
 
         const int columns = 7;
@@ -228,12 +205,6 @@ internal sealed class GearPanel : PanelWindow
         var detail = new Border { Background = Theme.Dark, Padding = new Thickness(16, 12, 16, 16), Child = _selected is { } selected ? MakeDetail(selected) : Theme.Write("Pick an item to see what it does.", Theme.Quiet) }.At(top: 12);
         foreach (var part in new FrameworkElement[] { line, scroll }) DockPanel.SetDock(part, Dock.Top);
         return new DockPanel { Children = { line, scroll, detail } };
-
-        static StackPanel Amount(UIElement icon, int amount, string name) => new StackPanel
-        {
-            Orientation = Orientation.Horizontal,
-            Children = { icon, Theme.Write($"{amount}", bold: true).At(6, 0, 5), Theme.Write(name, Theme.Quiet) },
-        }.At(right: 18);
     }
 
     private UIElement MakeDetail(Item item)
@@ -241,30 +212,17 @@ internal sealed class GearPanel : PanelWindow
         bool worn = _inventory.Worn.Contains(item), max = item.FullyUpgraded;
         var now = _inventory[item.Slot];
 
-        var title = Theme.Write(Titled(item), size: 19);
-        title.FontWeight = FontWeights.Bold;
-        var rarity = new StackPanel { Orientation = Orientation.Horizontal, Children = { Theme.Pips(item.Rarity), Theme.Write(Theme.NameOf(item.Rarity), Theme.Of(item.Rarity), bold: true).At(5) } };
-        ((FrameworkElement)rarity.Children[0]).VerticalAlignment = VerticalAlignment.Center;
-        var about = new StackPanel { Children = { title, rarity, Theme.Write(worn ? "Equipped" : $"Replaces: {Titled(now)}", Theme.Quiet, 13) } }.At(14);
+        var about = ItemViews.MakeTitle(item, worn ? "Equipped" : $"Replaces: {ItemViews.Titled(now)}").At(14);
         if (item.Weapon is { } weapon) about.Children.Add(Theme.Write($"{weapon.SpecialName}: {weapon.SpecialText}", Theme.Label, 13));
         if (item.Skill is { } skill)
             about.Children.Add(Theme.Write($"{SkillInfo.Of(skill).Name}: {SkillInfo.Describe(skill, item.Rarity)}. Recharges in {SkillInfo.Of(skill).Delays[(int)item.Rarity]} s of fight", Theme.Label, 13));
         if (item.Locked) about.Children.Add(Theme.Write("Locked: kept until you unlock it", Theme.Quiet, 13));
-        var picture = MakeTile(item, 92, button: false);
+        var picture = _views.MakeTile(item, 92);
         DockPanel.SetDock(picture, Dock.Left);
         var head = new DockPanel { Children = { picture, about } };
 
         // For a worn piece, what the next upgrade gives. For another one, what changes with it.
-        int[] before = Values(now.Stats), after = Values(!worn ? item.Stats : max ? item.Stats : item.StatsAt(item.Upgrade + 1));
-        var table = new Grid { ColumnDefinitions = { new ColumnDefinition { Width = new GridLength(1.1, GridUnitType.Star) }, new ColumnDefinition { Width = new GridLength(0.7, GridUnitType.Star) }, new ColumnDefinition { Width = new GridLength(1.2, GridUnitType.Star) }, new ColumnDefinition { Width = new GridLength(0.9, GridUnitType.Star) } } }.At(top: 8);
-        AddRow(table, 1, Theme.Write(""), Theme.Write("Now", Theme.Quiet, 13), Theme.Write(worn ? max ? "Max level" : "Upgraded" : "With this item", Theme.Quiet, 13), Theme.Write("Change", Theme.Quiet, 13));
-        for (int i = 0; i < before.Length; i++)
-        {
-            if (before[i] == 0 && after[i] == 0) continue;
-            int change = after[i] - before[i];
-            AddRow(table, 1.5, Theme.Write(StatNames[i], Theme.Label), Theme.Write(Number(before[i]), bold: true), Theme.Write(worn && max ? "–" : Number(after[i]), bold: true),
-                Theme.Write(change > 0 ? $"▲ {change}" : change < 0 ? $"▼ {-change}" : "=", change > 0 ? Theme.Up : change < 0 ? Theme.Down : null, bold: true));
-        }
+        var table = ItemViews.Compare(now.Stats, !worn ? item.Stats : max ? null : item.StatsAt(item.Upgrade + 1), worn ? max ? "Max level" : "Upgraded" : "With this item");
 
         var actions = new WrapPanel { VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(-3, 0, -3, -3) };
         if (!worn) Add(new FlatButton("Equip", () => Equip(item), Theme.Glow, Theme.GlowOver) { Foreground = Theme.Ink });
@@ -277,7 +235,7 @@ internal sealed class GearPanel : PanelWindow
         }) { IsEnabled = _inventory.CanUpgrade(item) });
         if (!worn)
         {
-            string gain = item.RecycledCores > 0 ? $"+{Cores(item.RecycledCores)}" : $"+{item.RecycledScrap} scrap";
+            string gain = item.RecycledCores > 0 ? $"+{ItemViews.Cores(item.RecycledCores)}" : $"+{item.RecycledScrap} scrap";
             if (item.Locked) Add(new FlatButton("Recycle: locked", () => { }) { IsEnabled = false });
             else if (_confirmRecycle) Add(new FlatButton($"Confirm: {gain}", () => Recycle(item), Theme.Down, Theme.Color("#FFB0AA")) { Foreground = Theme.Color("#1A0806") });
             else Add(new FlatButton($"Recycle: {gain}", () => { _confirmRecycle = true; DrawSide(); }));
@@ -291,9 +249,6 @@ internal sealed class GearPanel : PanelWindow
             key.Margin = new Thickness(3);
             actions.Children.Add(key);
         }
-
-        static string Number(int value) => value == 0 ? "–" : $"{value}";
-        static string Titled(Item item) => item.Name + (item.Upgrade > 0 ? $" +{item.Upgrade}" : "");
     }
 
     /// <summary>Changes the inventory. The game sees it and saves it.</summary>
@@ -329,38 +284,7 @@ internal sealed class GearPanel : PanelWindow
         Do(() => _inventory.MarkSeen(item));
     }
 
-    /// <param name="size">In a grid, NaN takes the size of the cell.</param>
-    private ContentControl MakeTile(Item item, double size, bool button = true)
-    {
-        var picture = new Image { Source = _pictures[item], Margin = new Thickness(2) };
-        RenderOptions.SetBitmapScalingMode(picture, BitmapScalingMode.HighQuality);
-        var face = new Grid { Children = { picture, Theme.Pips(item.Rarity).At(4, 3) } };
-        face.Children.Add(new Border { Height = 4, Background = Theme.Of(item.Rarity), VerticalAlignment = VerticalAlignment.Bottom, CornerRadius = new CornerRadius(0, 0, 3, 3) });
-        if (item.Upgrade > 0)
-        {
-            var level = Theme.Write($"+{item.Upgrade}", size: 13, bold: true).At(right: 4);
-            level.HorizontalAlignment = HorizontalAlignment.Right;
-            level.VerticalAlignment = VerticalAlignment.Top;
-            face.Children.Add(level);
-        }
-        if (item.IsNew) face.Children.Add(new Ellipse { Width = 8, Height = 8, Fill = Theme.Glow, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Bottom }.At(4, bottom: 7));
-        if (item.Locked)
-        {
-            var mark = Theme.LockIcon(12).At(right: 4, bottom: 7);
-            mark.HorizontalAlignment = HorizontalAlignment.Right;
-            mark.VerticalAlignment = VerticalAlignment.Bottom;
-            face.Children.Add(mark);
-        }
-        if (!button) return new ContentControl { Width = size, Height = size, Focusable = false, Content = new Border { Background = Tile, CornerRadius = new CornerRadius(4), Child = face } };
-
-        var tile = new FlatButton(face, () => Select(item), Tile, TileOver)
-        {
-            Width = size, Height = size, MinHeight = 0, Padding = default, HorizontalContentAlignment = HorizontalAlignment.Stretch, VerticalContentAlignment = VerticalAlignment.Stretch,
-            BorderBrush = item == _selected && !_menuShown && _sideShown ? Theme.Text : null,
-        };
-        AutomationProperties.SetName(tile, $"{item.Name}, {Theme.NameOf(item.Rarity)}{(item.Locked ? ", locked" : "")}{(item.IsNew ? ", new" : "")}");
-        return tile;
-    }
+    private ContentControl MakeTile(Item item, double size) => _views.MakeTile(item, size, () => Select(item), item == _selected && !_menuShown && _sideShown);
 
     // The menu. Each choice applies at once.
 
@@ -439,7 +363,7 @@ internal sealed class GearPanel : PanelWindow
                 Children =
                 {
                     Theme.Write("Erase all progress?", size: 17, bold: true),
-                    Theme.Write($"{_menu.Settings().PetName} goes back to level 1 with its first equipment. Its {_progress.Level} levels, its {_inventory.Bag.Count + 5} items, its scrap and its cores are lost. This cannot be undone. Your settings stay.", Theme.Label).At(top: 4, bottom: 12),
+                    Theme.Write($"{_menu.Settings().PetName} goes back to level 1 with its first equipment. Its {_progress.Level} levels, its {_inventory.Bag.Count + 5} items, its scrap, its cores and its credits are lost. This cannot be undone. Your settings stay.", Theme.Label).At(top: 4, bottom: 12),
                     new UniformGrid { Rows = 1, Children = { cancel, reset } },
                 },
             },
@@ -458,24 +382,5 @@ internal sealed class GearPanel : PanelWindow
     {
         try { action(); }
         catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException) { Say($"This could not be saved. {e.Message}", Theme.Down); }
-    }
-
-    private static string Cores(int count) => count == 1 ? "1 core" : $"{count} cores";
-    private static int[] Values(PetStats stats) => [stats.Health, stats.Attack, stats.Defense, stats.Speed, stats.Luck];
-
-    /// <summary>The first cell is on the left, the others on the right of their column.</summary>
-    private static void AddRow(Grid grid, double space, params TextBlock[] cells)
-    {
-        int row = grid.RowDefinitions.Count;
-        grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        for (int i = 0; i < cells.Length; i++)
-        {
-            cells[i].Margin = new Thickness(0, space, 0, space);
-            cells[i].VerticalAlignment = VerticalAlignment.Bottom;
-            if (i > 0) cells[i].HorizontalAlignment = HorizontalAlignment.Right;
-            Grid.SetRow(cells[i], row);
-            Grid.SetColumn(cells[i], i);
-            grid.Children.Add(cells[i]);
-        }
     }
 }

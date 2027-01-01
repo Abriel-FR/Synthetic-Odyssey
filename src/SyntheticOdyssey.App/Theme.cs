@@ -20,7 +20,7 @@ internal static class Theme
         Text = Color("#F3F8F7"), Label = Color("#B3BFCF"), Quiet = Color("#9FADC0"), Glow = Color("#39D5FF"), Up = Color("#8ADFB0"), Down = Color("#FF8F86"),
         Key = Color("#2A3341"), KeyOver = Color("#364255"), GlowOver = Color("#7EE4FF"), Ink = Color("#07090D");
 
-    private static readonly Brush[] Rarities = [Color("#AAB4C0"), Color("#4C9BFF"), Color("#B57BFF"), Color("#FFAB3D")];
+    private static readonly Brush[] Rarities = [Color("#AAB4C0"), Color("#4C9BFF"), Color("#B57BFF"), Color("#FFAB3D"), Color("#FF5A6A")];
 
     public static Brush Of(Rarity rarity) => Rarities[(int)rarity];
     public static string NameOf(Rarity rarity) => rarity == Rarity.VeryRare ? "Very rare" : rarity.ToString();
@@ -50,6 +50,20 @@ internal static class Theme
         return element;
     }
 
+    /// <summary>The outline of a page with cut corners.</summary>
+    public static Geometry Corners(Size size, bool topRight = false, bool bottomLeft = false)
+    {
+        double w = size.Width, h = size.Height, right = topRight ? 18 : 0, left = bottomLeft ? 18 : 0;
+        var shape = new StreamGeometry();
+        using (var context = shape.Open())
+        {
+            context.BeginFigure(default, isFilled: true, isClosed: true);
+            context.PolyLineTo([new(w - right, 0), new(w, right), new(w, h), new(left, h), new(0, h - left)], isStroked: false, isSmoothJoin: false);
+        }
+        shape.Freeze();
+        return shape;
+    }
+
     /// <summary>One at each end of a line.</summary>
     public static DockPanel Ends(FrameworkElement left, FrameworkElement right)
     {
@@ -75,6 +89,30 @@ internal static class Theme
 
     public static Path ScrapIcon(double size) => Icon("F0 M8,1 L14,4.5 L14,11.5 L8,15 L2,11.5 L2,4.5 Z M8,5.2 A2.8,2.8 0 1 0 8,10.8 A2.8,2.8 0 1 0 8,5.2 Z", Color("#B9C2CC"), size);
     public static Path CoreIcon(double size) => Icon("F0 M8,0 L13,8 L8,16 L3,8 Z M8,3 L10,8 L8,13 Z", Of(Rarity.VeryRare), size);
+    public static Image CreditIcon(double size) => Drawing(size, 24, ("M12,1 L21.5,6.5 V17.5 L12,23 L2.5,17.5 V6.5 Z", "#39D5FF", 0), ("M12,4 L19,8 V16 L12,20 L5,16 V8 Z", "#0C2630", 0), ("M8.5,7.5 H16 V10.5 H11.5 V13.5 H16 V16.5 H8.5 Z", "#DFF9FF", 0));
+
+    public static Image BoostIcon(BoostKind kind, double size)
+    {
+        const string frame = "M22,1 L40,11.5 V32.5 L22,43 L4,32.5 V11.5 Z", dark = "#10141B";
+        return kind switch
+        {
+            BoostKind.Overclock => Drawing(size, 44, (frame, dark, 0), (frame, "#FF6A3C", 2), ("M22,6 L27,12 V25 H17 V12 Z", "#FF6A3C", 0), ("M22,6 V25 H17 V12 Z", "#FFE2D2", 0), ("M12,25 H32 V29 H12 Z", "#FF6A3C", 0), ("M20,29 H24 V37 H20 Z", "#FFE2D2", 0), ("M8.5,20 L11.5,16 L14.5,20 M29.5,20 L32.5,16 L35.5,20", "#FF6A3C", 2.5)),
+            BoostKind.Plating => Drawing(size, 44, (frame, dark, 0), (frame, "#FF5C9A", 2), ("M22,36 L9,23 V15 L14,10 H19 L22,13 L25,10 H30 L35,15 V23 Z", "#FF5C9A", 0), ("M22,36 L9,23 V15 L14,10 H19 L22,13 Z", "#FFD9E7", 0), ("M9,20 L22,25 L35,20 M22,13 V36", dark, 2)),
+            BoostKind.LuckySignal => Drawing(size, 44, (frame, dark, 0), (frame, "#FFD23F", 2), ("M20.5,22 H23.5 L27,37 H17 Z", "#FFD23F", 0), ("M22,9 L24.5,15 L30.5,17.5 L24.5,20 L22,26 L19.5,20 L13.5,17.5 L19.5,15 Z", "#FFF6D0", 0), ("M12,9 A12,12 0 0 0 12,26 M32,9 A12,12 0 0 1 32,26", "#FFD23F", 2.5)),
+            _ => Drawing(size, 44, (frame, dark, 0), (frame, "#39D5FF", 2), ("M9,27 H14 V34 H9 Z M16,22 H21 V34 H16 Z M23,17 H28 V34 H23 Z", "#39D5FF", 0), ("M9,20 L25,9 L24,6 L35,8 L30,18 L28,14 L12,24 Z", "#DFF9FF", 0)),
+        };
+    }
+
+    /// <param name="box">The parts are drawn in a square of this size.</param>
+    /// <param name="parts">With a width of 0 the shape is filled, otherwise it is a line.</param>
+    private static Image Drawing(double size, double box, params (string Path, string Color, double Width)[] parts)
+    {
+        var all = new DrawingGroup { Children = { new GeometryDrawing(Brushes.Transparent, null, new RectangleGeometry(new Rect(0, 0, box, box))) } };
+        foreach (var (path, color, width) in parts) all.Children.Add(new GeometryDrawing(width == 0 ? Color(color) : null, width == 0 ? null : new Pen(Color(color), width), Geometry.Parse(path)));
+        all.Freeze();
+        return new Image { Source = new DrawingImage(all), Width = size, Height = size };
+    }
+
     public static Path LockIcon(double size) => Icon("F0 M2,6 H12 V13 H2 Z M3.2,6 V4 A3.8,3.8 0 0 1 10.8,4 V6 H9 V4 A2,2 0 0 0 5,4 V6 Z", Text, size);
 }
 

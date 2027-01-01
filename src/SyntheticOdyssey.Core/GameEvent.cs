@@ -15,7 +15,7 @@ public enum EventKind
     Boss,
     /// <summary>A rival pet waits for a duel. The owner parries its blows with a click at the right time.</summary>
     Duel,
-    /// <summary>A small robot that buys and sells. A click opens its shop.</summary>
+    /// <summary>A smuggler in a long coat that buys and sells. A click opens its shop.</summary>
     Merchant,
 }
 
@@ -27,6 +27,10 @@ public abstract class GameEvent
 {
     // For pictures played at 24 a second.
     public const double AppearLength = 14 / 24.0, WonLength = 48 / 24.0, LeaveLength = 14 / 24.0;
+
+    /// <summary>How long this one takes to come and to go away.</summary>
+    public virtual double AppearTime => AppearLength;
+    public virtual double LeaveTime => LeaveLength;
 
     /// <summary>Size of each one at 100 % display scale, in the order of the kinds.</summary>
     private static readonly (double Width, double Height)[] Sizes = [(70, 70), (110, 150), (90, 75), (90, 105), (130, 170), (90, 150), (110, 140)];
@@ -52,7 +56,7 @@ public abstract class GameEvent
     /// <summary>The owner needs both hands: no new fight begins meanwhile.</summary>
     internal virtual bool Busy => false;
 
-    internal bool Gone => Phase == EventPhase.Won && PhaseTime > WonLength || Phase == EventPhase.Leave && PhaseTime > LeaveLength;
+    internal bool Gone => Phase == EventPhase.Won && PhaseTime > WonLength || Phase == EventPhase.Leave && PhaseTime > LeaveTime;
     private protected double StayFor { get; private set; }
 
     /// <summary>It has waited long enough.</summary>
@@ -62,7 +66,7 @@ public abstract class GameEvent
     {
         PhaseTime += seconds;
         StayFor -= seconds;
-        if (Phase == EventPhase.Appear && PhaseTime > AppearLength) Begin(EventPhase.Waiting);
+        if (Phase == EventPhase.Appear && PhaseTime > AppearTime) Begin(EventPhase.Waiting);
         if (Phase == EventPhase.Waiting && Expired) Begin(EventPhase.Leave);
         Update(seconds, pet, combat, map);
         if (Over) Leave(pet);

@@ -19,6 +19,8 @@ public class PicturesTests
             names.AddRange([$"Pet/back.{look.Id}", $"Pet/front.{look.Id}"]);
             names.AddRange(Enum.GetNames<WeaponType>().Select(type => $"Pet/{type}.{look.Id}"));
         }
+        foreach (var look in Looks.Uniques) names.AddRange([$"Pet/{look.Unique}.{look.Id}", $"Pet/back.{look.Id}", $"Pet/front.{look.Id}"]);
+        names.AddRange(["Events/event.merchant"]);
         foreach (var skill in Enum.GetValues<Skill>())
             names.AddRange(Enum.GetValues<Rarity>().Where(rarity => rarity != Rarity.Unique).Select(rarity => $"Skills/skill.{skill}.{(int)rarity}"));
 
@@ -26,7 +28,7 @@ public class PicturesTests
         while (!Directory.Exists(Path.Combine(root, "src"))) root = Path.GetDirectoryName(root)!;
         string sprites = Path.Combine(root, "src", "SyntheticOdyssey.App", "Sprites");
 
-        Assert.All(names, name => Assert.True(File.Exists(Path.Combine(sprites, name.ToLowerInvariant().Replace("pet/", "Pet/").Replace("skills/", "Skills/") + ".layers")), name));
+        Assert.All(names, name => Assert.True(File.Exists(Path.Combine(sprites, name.ToLowerInvariant().Replace("pet/", "Pet/").Replace("skills/", "Skills/").Replace("events/", "Events/") + ".layers")), name));
     }
 
     [Fact]

@@ -10,7 +10,11 @@ namespace SyntheticOdyssey.App;
 internal readonly record struct Frame(short X, short Y, short Width, short Height, int Offset, int Length);
 
 /// <param name="Palette">Up to 256 premultiplied BGRA colors. The first one is transparent.</param>
-internal sealed record Clip(string Name, uint[] Palette, Frame[] Frames);
+internal sealed record Clip(string Name, uint[] Palette, Frame[] Frames)
+{
+    /// <summary>One picture with nothing in it, for a window that only shows something drawn by the code.</summary>
+    public static readonly Clip Empty = new("", [0], [default]);
+}
 
 /// <summary>
 /// All the pictures of a character, rendered with Blender. They stay compressed inside the program:
