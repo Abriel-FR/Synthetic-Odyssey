@@ -199,8 +199,8 @@ public sealed partial class Pet
             return;
         }
         if (!_abilities.Has(Ability.MagneticBoots)) { LetGo(); return; } // its owner took them back
-        // It stops and turns only when its feet are at the place where a half stride ends.
-        double step = tuning.WalkSpeed * _abilities.ValueOf(Ability.MagneticBoots) * seconds, half = tuning.StrideLength / 2;
+        // It stops and turns only at the end of a whole stride: the left foot is in front in the pictures of its rest.
+        double step = tuning.WalkSpeed * _abilities.ValueOf(Ability.MagneticBoots) * seconds, stride = tuning.StrideLength;
         switch (Action)
         {
             case PetAction.Hang when Riding:
@@ -209,8 +209,8 @@ public sealed partial class Pet
                 LetGo();
                 break;
             case PetAction.Hang when ActionTime > _decisionIn:
-                if (FreeUnder(map, Facing) >= half) StartHangWalk();
-                else if (FreeUnder(map, -Facing) >= half) Begin(PetAction.HangTurn);
+                if (FreeUnder(map, Facing) >= stride) StartHangWalk();
+                else if (FreeUnder(map, -Facing) >= stride) Begin(PetAction.HangTurn);
                 else LetGo();
                 break;
             case PetAction.HangTurn when ActionTime > PivotLength:
@@ -218,16 +218,16 @@ public sealed partial class Pet
                 StartHangWalk();
                 break;
             case PetAction.HangWalk:
-                int before = (int)(_strides * 2);
-                _strides += step / tuning.StrideLength;
+                int before = (int)_strides;
+                _strides += step / stride;
                 X += Facing * Math.Clamp(FreeUnder(map, Facing), 0, step);
-                if ((int)(_strides * 2) == before) break;
+                if ((int)_strides == before) break;
                 if (_hangFor <= 0 || ActionTime > _decisionIn)
                 {
                     _decisionIn = Between(1, 3);
                     Begin(PetAction.Hang);
                 }
-                else if (FreeUnder(map, Facing) < half + step) Begin(PetAction.HangTurn);
+                else if (FreeUnder(map, Facing) < stride + step) Begin(PetAction.HangTurn);
                 break;
         }
 
