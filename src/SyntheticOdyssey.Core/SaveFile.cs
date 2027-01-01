@@ -30,6 +30,10 @@ public sealed record SavedGear
 {
     public int Scrap { get; set; }
     public int Cores { get; set; }
+    public int Credits { get; set; }
+
+    /// <summary>Seconds left of each boost. Null in a save from before the merchant.</summary>
+    public List<double>? Boosts { get; set; }
     public List<SavedItem?>? Worn { get; set; }
     public List<SavedItem?>? Bag { get; set; }
 }

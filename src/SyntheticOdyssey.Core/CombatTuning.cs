@@ -11,7 +11,36 @@ public sealed record CombatTuning
     public double TimeLimit { get; init; } = 15;
 
     /// <summary>Damage of one click of the owner, compared with one blow of the pet.</summary>
-    public double ClickPower { get; init; } = 1;
+    public double ClickPower { get; init; } = 0.6;
+
+    /// <summary>Credits dropped by a glitch that came alone, and by each one of a pair. A boss and a rival leave theirs in the reward.</summary>
+    public int MinCredits { get; init; } = 1;
+    public int MaxCredits { get; init; } = 3;
+    public int PairCredits { get; init; } = 1;
+
+    /// <summary>
+    /// After a defeat the next glitches are weaker, and each fight won brings a part of their strength back. Defeats in a row
+    /// add up to MaxRelief. Waves, bosses and duels do not change.
+    /// </summary>
+    public double ReliefPerDefeat { get; init; } = 0.12;
+    public double MaxRelief { get; init; } = 0.36;
+    public double ReliefLostPerWin { get; init; } = 0.03;
+
+    // Unique weapons.
+    /// <summary>Afterimage: a ghost blade follows each hit, this long after and with this part of its damage. It does not stun.</summary>
+    public double GhostDelay { get; init; } = 0.2;
+    public double GhostPower { get; init; } = 0.25;
+    /// <summary>Supernova: what each hit in a row on the same enemy adds, and the most it can add.</summary>
+    public double HeatPerHit { get; init; } = 0.05;
+    public double MaxHeat { get; init; } = 0.5;
+    /// <summary>Thunderclap: one punch out of this many stuns the enemies around.</summary>
+    public int ThunderEvery { get; init; } = 6;
+    public double ThunderStun { get; init; } = 0.6;
+    /// <summary>Last Word: part of its health under which it finishes an enemy off, and the same for a boss or a rival.</summary>
+    public double FinishBelow { get; init; } = 0.18;
+    public double FinishBigBelow { get; init; } = 0.08;
+    /// <summary>Twin Leeches: part of the health of the pet that each cut repairs.</summary>
+    public double LeechPart { get; init; } = 0.008;
 
     /// <summary>Rest after a blow of the pet at level 1. Each point of speed makes it strike a little more often.</summary>
     public double MinStrikeRest { get; init; } = 0.3;
@@ -70,8 +99,8 @@ public sealed record CombatTuning
     public int MaxPairHealth { get; init; } = 44;
 
     /// <summary>Health and damage of the glitches of a wave, compared with those of any other pair. The pet fights all of them in a row.</summary>
-    public double WaveHealth { get; init; } = 0.8;
-    public double WaveDamage { get; init; } = 0.8;
+    public double WaveHealth { get; init; } = 0.77;
+    public double WaveDamage { get; init; } = 0.78;
 
     // A boss: the pet needs its owner, who clicks its weak spots. They light up one at a time, each at another place.
     public double BossSize { get; init; } = 2.2;

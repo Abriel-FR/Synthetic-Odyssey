@@ -57,7 +57,7 @@ public class LootTests
         Assert.DoesNotContain(Items(19), item => item.Look.Id == Looks.Prototype);
         Assert.Contains(Items(19), item => item.Look.Id == Looks.Military);
         Assert.Contains(Items(20), item => item.Look.Id == Looks.Prototype);
-        Assert.Equal(9, Items(1).Where(item => !item.Look.Set).Select(item => item.Look).Distinct().Count());
+        Assert.Equal(9, Items(1).Where(item => !item.Look.Set && item.Rarity != Rarity.Unique).Select(item => item.Look).Distinct().Count());
     }
 
     [Fact]
