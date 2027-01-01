@@ -435,6 +435,8 @@ The levels, their order and the prices are a proposal, to adjust while playing. 
 - **Windows behind the one it hangs from** do not stop its boots any more: it passes in front of them.
 - **Magnetic boots:** under a window 180 to 460 pixels above its feet, for 10 to 25 seconds, then nothing for 40 seconds. It follows the window when it moves slowly, and comes down for a fight or a thief.
 
+**Smoother walk, added for version 1.0.0:** the walk no longer skips pictures. It has 24 a second, and Windows only woke the game 21 times: about one picture in eight was missing. The game now wakes up for each picture of a walk, on the ground or under a window. While the pet walks, the processor goes from 1.9 to 2.3% of one core.
+
 ## Backlog
 
 Ideas and requests not yet placed in a sprint. Add them here, sort them between two sprints.

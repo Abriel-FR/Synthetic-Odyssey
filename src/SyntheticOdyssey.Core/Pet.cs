@@ -74,6 +74,9 @@ public sealed partial class Pet(PetTuning tuning, Random random, double x, doubl
     /// <summary>Part of the current stride, from 0 (left foot just put down) to 1.</summary>
     public double Stride => _strides - Math.Floor(_strides);
 
+    /// <summary>How many times faster than a walk on the ground its steps follow each other.</summary>
+    public double StridePace => Action == PetAction.HangWalk ? _abilities.ValueOf(Ability.MagneticBoots) : 1;
+
     /// <summary>It jumps to hang from the edge of a high window.</summary>
     public bool ReachesForEdge => Action == PetAction.Jump && _climbing;
 
