@@ -348,7 +348,7 @@ The `.exe` goes from 19.9 to 36.7 MB: 16 more weapons, and 8 more moves drawn fo
 - [x] Pictures of the 5 unique weapons and of their effects
 - [x] Merchant, shop and unique weapons in the game
 - [x] RAM and CPU measured with the merchant on the screen
-- [x] Tried by Abriel-FR: approved on January 1, 2027
+- [x] Tried by Abriel-FR: approved on 2027-01-01
 
 **Rules chosen:**
 
