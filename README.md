@@ -154,3 +154,9 @@ You can play, share and change Synthetic Odyssey, as long as it is not for a com
 - **Code:** [PolyForm Noncommercial 1.0.0](LICENSE.md).
 - **Pictures:** [CC BY-NC 4.0](LICENSE-IMAGES.txt).
 - **Saira font:** [SIL Open Font License](src/SyntheticOdyssey.App/Menu/Saira-OFL.txt).
+
+## Still in development
+
+Synthetic Odyssey is playable from start to finish, but it is still growing. Your feedback is very welcome: [tell me what you think, or report a problem](https://github.com/Abriel-FR/Synthetic-Odyssey/issues/new/choose).
+
+**Coming next:** a feedback button in the game, a notice when a new version is out, and sounds (off by default). **Later:** new enemies, weapons, armor and events. See the [roadmap](https://github.com/Abriel-FR/Synthetic-Odyssey/blob/main/ROADMAP.md) for the details.

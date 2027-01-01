@@ -447,6 +447,7 @@ Asked by Abriel-FR on 2027-01-01, right after version 1.0.0:
 
 - **Feedback button:** a button in the game to give feedback or report a problem. It opens the matching GitHub form (`feedback.yml` or `bug_report.yml`).
 - **New version notice:** tell the players when a new version is available.
+- **Game sounds** (off by default)
 
 ### Later
 
@@ -455,7 +456,6 @@ Asked by Abriel-FR on 2027-01-01, right after version 1.0.0:
 - Combat balance: check with Abriel-FR whether the pet still loses often (left from sprint 10)
 - Larger pictures for screens set above 100%: the 150-pixel ones are enlarged there, so slightly blurry
 - 3D sources (Blender scripts) to store in the repository: they are only on Abriel-FR's PC
-- Game sounds (off by default)
 
 ## Keeping this up to date
 
