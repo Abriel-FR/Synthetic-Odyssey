@@ -6,7 +6,7 @@ using static SyntheticOdyssey.App.EffectShapes;
 namespace SyntheticOdyssey.App;
 
 /// <summary>
-/// What the effect of a unique weapon looks like, over the pet and the enemies: a second cut, a hotter and hotter impact, lightning,
+/// What the effect of a unique weapon looks like, over the pet and the enemies: a ghost blade, a hotter and hotter impact, lightning,
 /// a final cut, or what flows back to the pet. Its window only exists while there is something to see.
 /// </summary>
 /// <param name="pet">The window of the pet.</param>
@@ -14,49 +14,88 @@ internal sealed class UniqueEffects(nint pet) : IDisposable
 {
     private const double Rate = 24;
 
-    /// <summary>How long each one lasts, in seconds.</summary>
-    private static readonly double[] Lengths = [0.36, 0.32, 0.45, 0.5, 0.5];
+    /// <summary>How long each one lasts, in seconds. The first one is only the impact of the ghost blade.</summary>
+    private static readonly double[] Lengths = [0.3, 0.32, 0.45, 0.5, 0.5];
 
     private sealed record Effect(WeaponType Type, int Seed, double Start, Point Pet, Point Target, Point[] Others, double Heat);
 
+    /// <summary>A blade alone that cuts after the one of the pet. It hits at <see cref="GhostHit"/>, or fades when there is nothing to hit.</summary>
+    private sealed class GhostBlade(double start, Point from, Point to, int side)
+    {
+        public double Start => start;
+        public Point From => from;
+        public Point To => to;
+        public int Side => side;
+        public bool Hit;
+        public double GoneAt = double.PositiveInfinity;
+    }
+
+    private static readonly double GhostHit = new CombatTuning().GhostDelay;
+    private const double GhostEnd = 0.2, GhostFade = 0.07;
+
     private readonly List<Effect> _effects = [];
+    private readonly List<GhostBlade> _ghosts = [];
     private OverlayCanvas? _canvas;
     private Window? _window;
     private SpriteOverlay? _picture;
+    private double? _ghostIn;
     private double _time, _uniqueAgo = double.PositiveInfinity, _heat;
     private int _count, _drawn;
     private (double X, double Y) _from;
 
     /// <summary>Something moves fast.</summary>
-    public bool Active => _effects.Count > 0;
+    public bool Active => _effects.Count + _ghosts.Count > 0;
 
     public void Update(double seconds, Pet owner, Combat combat, WeaponType type, double scale)
     {
         _time += seconds;
         _effects.RemoveAll(effect => _time - effect.Start >= Lengths[(int)effect.Type]);
+        _ghosts.RemoveAll(ghost => _time >= Math.Min(ghost.Start + GhostHit + GhostEnd, ghost.GoneAt + GhostFade));
         bool hot = combat.Heat > _heat || combat.Heat >= 1 && combat.Glitches.Any(glitch => glitch.HitAgo <= seconds);
         var target = combat.UniqueAgo < _uniqueAgo ? combat.UniqueTarget : hot ? combat.Glitches.MinBy(glitch => glitch.HitAgo) : null;
         if (hot) type = WeaponType.Cannon;
         (_uniqueAgo, _heat) = (combat.UniqueAgo, combat.Heat);
+        if (!Active) _from = (owner.X, owner.Y); // the drawing stays there while the pet moves
+        FollowGhost(owner, combat, target is not null && type == WeaponType.Blade);
         if (target is not null)
         {
-            if (_effects.Count == 0) _from = (owner.X, owner.Y); // the drawing stays there while the pet moves
             _effects.Add(new Effect(type, _count++, _time, Place(owner.X, owner.Y, 78), Middle(target), [.. combat.Glitches.Where(other => other != target && other.StunnedFor > 0).Select(Middle)], combat.Heat));
         }
-        if (_effects.Count == 0)
+        if (!Active)
         {
             if (_window is not null) Dispose();
             return;
         }
 
         _canvas ??= new OverlayCanvas(270, 230, 24);
-        int step = (int)(_time * Rate) * 8 + _effects.Count;
-        if (_picture is null || step != _drawn) _picture = _canvas.Draw(scale, dc => { foreach (var effect in _effects) Draw(dc, effect); });
+        int step = (int)(_time * Rate) * 8 + _effects.Count + _ghosts.Count;
+        if (_picture is null || step != _drawn) _picture = _canvas.Draw(scale, dc =>
+            {
+                foreach (var ghost in _ghosts) Draw(dc, ghost);
+                foreach (var effect in _effects) Draw(dc, effect);
+            });
         _drawn = step;
         (_window ??= new Window(pet)).Draw(_picture, _from.X, _from.Y, scale);
 
         Point Middle(Glitch glitch) => Place(glitch.X, glitch.Y, glitch.Boss ? 150 : glitch.Outfit is not null ? 78 : 48);
         Point Place(double x, double y, double up) => new((x - _from.X) / scale, (y - _from.Y) / scale - up);
+
+        // It sets off when the blow of the pet lands, and arrives when the rules make it hit.
+        void FollowGhost(Pet owner, Combat combat, bool hits)
+        {
+            if (hits && _ghosts.Find(ghost => !ghost.Hit) is { } landed) landed.Hit = true;
+            else if (combat.GhostIn is null && _ghostIn is not null)
+                foreach (var ghost in _ghosts)
+                    if (!ghost.Hit) ghost.GoneAt = Math.Min(ghost.GoneAt, _time);
+            if (combat.GhostIn is { } left && (_ghostIn is not { } before || left > before))
+            {
+                int side = owner.Facing;
+                var enemy = combat.Glitches.Where(glitch => glitch.Active && (glitch.X - owner.X) * side > 0).MinBy(glitch => Math.Abs(glitch.X - owner.X));
+                var to = enemy is null ? Place(owner.X + side * 100 * scale, owner.Y, 60) : Middle(enemy);
+                _ghosts.Add(new GhostBlade(_time - (GhostHit - left), Place(owner.X, owner.Y, 84), to, side));
+            }
+            _ghostIn = combat.GhostIn;
+        }
     }
 
     public void Dispose()
@@ -64,7 +103,73 @@ internal sealed class UniqueEffects(nint pet) : IDisposable
         _window?.Dispose();
         (_window, _canvas, _picture) = (null, null, null);
         _effects.Clear();
+        _ghosts.Clear();
     }
+
+    /// <summary>It appears raised over the shoulder of the pet, flies to the enemy while it comes down, and goes through it.</summary>
+    private void Draw(DrawingContext dc, GhostBlade ghost)
+    {
+        double time = _time - ghost.Start, shown = Math.Clamp(time / (GhostHit * 0.35), 0, 1);
+        double swing = Math.Clamp((time / GhostHit - 0.3) / 0.7, 0, 1), after = Math.Clamp((time - GhostHit) / GhostEnd, 0, 1);
+        double opacity = shown * (1 - after * after) * Math.Clamp(1 - (_time - ghost.GoneAt) / GhostFade, 0, 1);
+        if (opacity <= 0) return;
+        var colors = UniqueColors[(int)WeaponType.Blade];
+        double angle = Raised + (Low - Raised) * (swing * swing * 0.72 + Out(after) * 0.28);
+        var hand = ghost.From + (ghost.To + new Vector(-ghost.Side * 58, -26) - ghost.From) * (swing * (2 - swing));
+        dc.PushTransform(new MatrixTransform(ghost.Side, 0, 0, 1, hand.X, hand.Y));
+        dc.PushOpacity(opacity);
+
+        // What it leaves behind itself, as wide as its way in the last moments.
+        double tail = Math.Max(Raised, angle - 1.5 * swing * (1 - after * 0.6));
+        for (int i = 0; i < 6; i++)
+        {
+            double from = tail + (angle - tail) * i / 6;
+            if (angle - from < 0.05) continue;
+            var points = new Point[24];
+            for (int p = 0; p < 12; p++)
+            {
+                double along = p / 11.0, at = from + (angle - from) * along;
+                points[p] = At(GhostLength, at);
+                points[^(p + 1)] = At(GhostLength * (1 - 0.62 * along), at);
+            }
+            Fill(dc, points, Color.FromArgb(26, colors[1].R, colors[1].G, colors[1].B));
+        }
+
+        dc.PushTransform(new RotateTransform(angle * 180 / Math.PI));
+        // A curved and thin blade, its guard and its grip, in a light that gets thinner and brighter.
+        for (int i = 6; i >= 1; i--) Sabre(dc, i * 1.5, -0.5, 0.5, Color.FromArgb(24, colors[1].R, colors[1].G, colors[1].B));
+        Sabre(dc, 0.8, -0.5, 0.5, colors[0]);
+        Sabre(dc, 0, -0.5, 0.5, colors[1]);
+        Sabre(dc, 0, -0.32, 0.02, colors[0]); // the groove
+        Sabre(dc, 0, 0.16, 0.5, colors[3]); // the edge
+        foreach (var (color, width) in Layers(colors, 5))
+        {
+            Lens(dc, new Point(-20, 1.5), new Point(5, 0), width * 1.3, color);
+            Lens(dc, new Point(1, -11), new Point(5, 13), width * 1.2, color);
+        }
+        dc.Pop();
+        dc.Pop();
+        dc.Pop();
+
+        static Point At(double far, double angle) => new(far * Math.Cos(angle), far * Math.Sin(angle));
+
+        // A strip of the blade, from -0.5 on its back to 0.5 on its edge.
+        static void Sabre(DrawingContext dc, double wider, double back, double edge, Color color)
+        {
+            const int steps = 16;
+            var points = new Point[steps * 2];
+            for (int i = 0; i < steps; i++)
+            {
+                double along = i / (steps - 1.0), x = 4 + (GhostLength - 4) * along, middle = -15 * along * along;
+                double width = 11 * (1 - 0.25 * along) * Math.Min(1, Math.Sqrt((1 - along) / 0.3)), lean = -4 * Math.Max(0, along - 0.7) / 0.3;
+                points[i] = new Point(x, middle + lean + width * back - wider);
+                points[^(i + 1)] = new Point(x, middle + lean + width * edge + wider);
+            }
+            Fill(dc, points, color);
+        }
+    }
+
+    private const double GhostLength = 98, Raised = -2.5, Low = 0.75;
 
     private void Draw(DrawingContext dc, Effect effect)
     {
@@ -77,15 +182,8 @@ internal sealed class UniqueEffects(nint pet) : IDisposable
         switch (effect.Type)
         {
             case WeaponType.Blade:
-                // Ghosts of the blade cut again, one after the other.
-                for (int i = 2; i >= 0; i--)
-                {
-                    double own = Math.Clamp(part * 1.5 - i * 0.16, 0, 1);
-                    if (own is <= 0 or >= 1) continue;
-                    dc.PushOpacity((1 - own * own) * (1 - i * 0.28));
-                    Crescent(dc, at + new Vector(-side * (26 + i * 13), 4), 66 - i * 4, side, own, colors, i == 0 ? 1 : 0.7);
-                    dc.Pop();
-                }
+                // The ghost blade comes out of the enemy.
+                Star(dc, random, at, 40 * (1 - part), colors);
                 Sparks(dc, random, at, part, colors, 9, side, 60);
                 break;
             case WeaponType.Cannon:
