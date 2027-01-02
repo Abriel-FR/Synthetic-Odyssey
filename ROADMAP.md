@@ -2,7 +2,7 @@
 
 One sprint = one version that Abriel-FR can run and try. Their feedback shapes what comes next.
 
-**Where we are:** design done, sprints 1 to 11 finished and approved by Abriel-FR. Version 1.0.0 is out, with sprints 10 and 11. The next changes are at the top of the [backlog](#backlog). No sprint is planned for them yet.
+**Where we are:** design done, sprints 1 to 11 finished and approved by Abriel-FR. Version 1.0.0 is out, with sprints 10 and 11. The [backlog](#backlog) sorts the next changes into versions 1.1.0, 1.2.0 and 1.3.0. None has started yet.
 
 ## Overview
 
@@ -441,30 +441,47 @@ The levels, their order and the prices are a proposal, to adjust while playing. 
 
 Ideas and requests not yet placed in a sprint. Add them here, sort them between two sprints.
 
-### Next
+Abriel-FR agreed on 2027-01-02 to sort them into the versions below. Nothing has started yet.
 
-Asked by Abriel-FR on 2027-01-01, right after version 1.0.0:
+### Version 1.1.0: comfort
 
-- **Bug, scan beam in front of long weapons:** when the pet faces right and scans for loot with a long weapon such as an axe, the beam must pass behind the weapon, because it comes from the hand at the back.
 - **Feedback button:** a button in the game to give feedback or report a problem. It opens the matching GitHub form (`feedback.yml` or `bug_report.yml`).
 - **New version notice:** tell the players when a new version is available.
-- **Game sounds** (off by default)
-- **Multiple selection in the inventory:** pick several items at once, to recycle or sell them together.
-- **Automatic recycling by rarity:** a checkbox for each rarity. The items of a checked rarity are recycled on their own.
-- **Steady buttons on an item:** they no longer move with the length of the text. A padlock at the top right, lit or gray, locks the item. Equip, Upgrade and Scrap stay on one line at the bottom, and the scrap icon replaces the word in the amounts.
 - **"Set item" label:** the details of an item say when it belongs to a set, to tell it from the separate pieces.
+- **Steady buttons on an item:** they no longer move with the length of the text. A padlock at the top right, lit or gray, locks the item. Equip, Upgrade and Scrap stay on one line at the bottom, and the scrap icon replaces the word in the amounts.
+- **Bug, scan beam in front of long weapons:** when the pet faces right and scans for loot with a long weapon such as an axe, the beam must pass behind the weapon, because it comes from the hand at the back.
+- **Automatic recycling by rarity:** a checkbox for each rarity. The items of a checked rarity are recycled on their own.
+- **Multiple selection in the inventory:** pick several items at once, to recycle or sell them together.
+
+### Version 1.2.0: goals, quests and sounds
+
+- **Zone bosses**, to design: a boss at levels 10, 20, 30 and so on, which the player starts and which opens the next zone. The three places of the game, the dump, the neon alley and the laboratory, become zones.
+  - Its stats are fixed, with a recommended level. The player can try at any time, and a defeat costs nothing.
+  - Each boss has a move that the player must counter: break its shield, interrupt its charge or throw a prop at it. Playing well makes up for a small delay, but not for everything.
+  - Reward: the next zone with its enemies and its loot, and one guaranteed good item.
+- **Story:** each boss gives back a fragment of the pet's memory. Where does it come from, and who made the glitches?
+- **Codex:** a collection of the enemies, items and sets found, to complete.
+- **Trophies:** for example, a boss beaten without a click, or with a full set.
+- **After the end:** the bosses can be fought again, stronger each time.
+- **Quests**, to design: see what kind of quests the pet could have.
+- **New events**, to design with the quests
+- **Game sounds** (off by default)
+
+### Version 1.3.0: new gear and enemies
+
 - **Heavy armor set:** massive, heavy armor.
 - **Rogue armor set:** light armor with a hood and a cape, and a mysterious look.
 - **Scythe and two-handed sword:** two new weapon types, each with its unique weapon.
 - **Corrupted Sentinel:** a humanoid enemy with armament plates around its body.
 - **Mechanical specter:** an enemy that floats, like a ghost made of metal. Its name is still to find.
-- **Goals and zone bosses**, to design: a goal that makes the player want to progress. For example, a boss at levels 10, 20, 30 and so on, which the player starts and which opens the next zone. Its stats could be fixed, so it takes enough progress and gear, and the player would have to help with specific actions.
-- **Quests**, to design: see what kind of quests the pet could have.
+
+### Separate project
+
+- **Assistant**, put off by Abriel-FR on 2027-01-01: read Windows notifications (needs a signed application), announce emails, appointments and system messages, with reactions of the pet that depend on the notification
 
 ### Later
 
-- **More content:** new enemies, weapons, armor (gear sets after the first 4), events and so on
-- **Assistant**, put off by Abriel-FR on 2027-01-01: read Windows notifications (needs a signed application), announce emails, appointments and system messages, with reactions of the pet that depend on the notification
+- **More content:** other enemies, weapons, armor (gear sets after the first 4), events and so on
 - Combat balance: check with Abriel-FR whether the pet still loses often (left from sprint 10)
 - Larger pictures for screens set above 100%: the 150-pixel ones are enlarged there, so slightly blurry
 - 3D sources (Blender scripts) to store in the repository: they are only on Abriel-FR's PC
