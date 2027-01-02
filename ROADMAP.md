@@ -458,6 +458,7 @@ Asked by Abriel-FR on 2027-01-01, right after version 1.0.0:
 - **Scythe and two-handed sword:** two new weapon types, each with its unique weapon.
 - **Corrupted Sentinel:** a humanoid enemy with armament plates around its body.
 - **Mechanical specter:** an enemy that floats, like a ghost made of metal. Its name is still to find.
+- **Goals and zone bosses**, to design: a goal that makes the player want to progress. For example, a boss at levels 10, 20, 30 and so on, which the player starts and which opens the next zone. Its stats could be fixed, so it takes enough progress and gear, and the player would have to help with specific actions.
 - **Quests**, to design: see what kind of quests the pet could have.
 
 ### Later
