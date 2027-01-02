@@ -453,6 +453,7 @@ Asked by Abriel-FR on 2027-01-01, right after version 1.0.0:
 - **Heavy armor set:** massive, heavy armor.
 - **Rogue armor set:** light armor with a hood and a cape, and a mysterious look.
 - **Corrupted Sentinel:** a humanoid enemy with armament plates around its body.
+- **Mechanical specter:** an enemy that floats, like a ghost made of metal. Its name is still to find.
 
 ### Later
 
