@@ -450,6 +450,9 @@ Asked by Abriel-FR on 2027-01-01, right after version 1.0.0:
 - **Game sounds** (off by default)
 - **Multiple selection in the inventory:** pick several items at once, to recycle or sell them together.
 - **Automatic recycling by rarity:** a checkbox for each rarity. The items of a checked rarity are recycled on their own.
+- **Heavy armor set:** massive, heavy armor.
+- **Rogue armor set:** light armor with a hood and a cape, and a mysterious look.
+- **Corrupted Sentinel:** a humanoid enemy with armament plates around its body.
 
 ### Later
 
