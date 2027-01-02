@@ -452,6 +452,7 @@ Asked by Abriel-FR on 2027-01-01, right after version 1.0.0:
 - **Multiple selection in the inventory:** pick several items at once, to recycle or sell them together.
 - **Automatic recycling by rarity:** a checkbox for each rarity. The items of a checked rarity are recycled on their own.
 - **Steady buttons on an item:** they no longer move with the length of the text. A padlock at the top right, lit or gray, locks the item. Equip, Upgrade and Scrap stay on one line at the bottom, and the scrap icon replaces the word in the amounts.
+- **"Set item" label:** the details of an item say when it belongs to a set, to tell it from the separate pieces.
 - **Heavy armor set:** massive, heavy armor.
 - **Rogue armor set:** light armor with a hood and a cape, and a mysterious look.
 - **Scythe and two-handed sword:** two new weapon types, each with its unique weapon.
