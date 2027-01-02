@@ -445,6 +445,7 @@ Ideas and requests not yet placed in a sprint. Add them here, sort them between 
 
 Asked by Abriel-FR on 2027-01-01, right after version 1.0.0:
 
+- **Bug, scan beam in front of long weapons:** when the pet faces right and scans for loot with a long weapon such as an axe, the beam must pass behind the weapon, because it comes from the hand at the back.
 - **Feedback button:** a button in the game to give feedback or report a problem. It opens the matching GitHub form (`feedback.yml` or `bug_report.yml`).
 - **New version notice:** tell the players when a new version is available.
 - **Game sounds** (off by default)
